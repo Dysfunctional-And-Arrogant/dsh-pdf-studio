@@ -1,0 +1,3 @@
+- insert:
+    - id: pdf-studio
+      name: '@local/dsh-pdf-studio'

@@ -1,0 +1,2228 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from './icons.jsx';
+import PageStage, { PageThumb, clearPageBitmapCache } from './page-stage.jsx';
+import PropertyPanel from './properties.jsx';
+import { CloseUnsavedDialog, ConfirmDialog, ConflictDialog, FileBrowser } from './file-browser.jsx';
+import { buildEditedPdf, inspectSourcePdf, precompressFont } from './pdf-export.js';
+import {
+  clamp,
+  cloneAnnotation,
+  makeId,
+  rotatePageStep,
+  translateAnnotation,
+} from './geometry.js';
+import { layoutAnnotationText } from './render.js';
+import {
+  attachAgentDocumentContext,
+  collectDocumentText,
+  detachAgentDocumentContext,
+  requestDocumentSummary,
+} from './document-summary.js';
+import { destroyPdfiumDocument, loadPdfiumDocument } from './pdfium-renderer.js';
+import { primeDocumentText } from './document-text.js';
+import { readPdfMarkupAnnotations } from './pdf-markup.js';
+import editorCss from './styles.css';
+
+const API_ROOT = '/api/pdf-studio';
+// Bust caches from older plugin releases. In particular, PDF.js 6 uses a new
+// worker protocol that a cached PDF.js 4 worker cannot understand.
+const PDFJS_ASSET_VERSION = '6.5.438';
+const pdfjsAssetUrl = (name) => `${API_ROOT}/assets/pdfjs/${name}?v=${PDFJS_ASSET_VERSION}`;
+const MAX_HISTORY = 60;
+const COALESCE_MS = 1100;
+
+const DEFAULT_STYLES = {
+  text: { fontSize: 16, bold: false, color: '#000000', width: 240 },
+  ink: { color: '#000000', width: 2.5 },
+  highlight: { color: '#000000', width: 18, opacity: 0.22 },
+  shape: { stroke: '#000000', strokeWidth: 1.5, fill: null },
+};
+
+const TOOL_DEFS = [
+  { id: 'text', label: '文本', icon: 'text', key: 'T' },
+  { id: 'ink', label: '画笔', icon: 'pen', key: 'P' },
+  { id: 'highlight', label: '高亮', icon: 'highlighter', key: 'H' },
+  { id: 'rect', label: '矩形', icon: 'square', key: 'R' },
+  { id: 'ellipse', label: '椭圆', icon: 'ellipse', key: 'E' },
+];
+
+let pdfjsPromise = null;
+
+// DSH keeps only the active main panel mounted. This in-memory hand-off lets a
+// PDF survive a trip to another sidebar destination; a full window reload is
+// still protected by the beforeunload prompt below.
+let panelDraft = null;
+
+// These caches outlive a sidebar switch on purpose. DSH unmounts the main
+// panel when another sidebar item is selected, while `panelDraft` keeps the
+// same loaded PDF document. Keys are the PDFDocumentProxy objects, so a new
+// open (even of the same file) still gets a fresh summary; only a return to an
+// already-opened document reuses it. WeakMaps let closed documents be collected.
+const documentTextCache = new WeakMap();
+const summaryCache = new WeakMap();
+
+function lossyStructureKinds(doc, edit) {
+  if (!doc || !edit) return null;
+  const kinds = [];
+  if (doc.features?.outlines) kinds.push('书签');
+  if (doc.features?.forms) kinds.push('表单域');
+  if (!kinds.length) return null;
+  const samePages = edit.pages.length === doc.pageCount
+    && edit.pages.every((page, index) => page.srcIndex === index);
+  return samePages ? null : kinds;
+}
+
+function loadPdfjs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = (async () => {
+      const mod = await import(/* @vite-ignore */ pdfjsAssetUrl('pdf.min.mjs'));
+      const lib = mod.getDocument ? mod : (mod.default || mod);
+      lib.GlobalWorkerOptions.workerSrc = pdfjsAssetUrl('pdf.worker.min.mjs');
+      return lib;
+    })().catch((error) => {
+      pdfjsPromise = null;
+      throw error;
+    });
+  }
+  return pdfjsPromise;
+}
+
+async function loadPdfjsDocument(bytes) {
+  const pdfjs = await loadPdfjs();
+  const data = new Uint8Array(bytes);
+  const task = pdfjs.getDocument({
+    // getDocument transfers the buffer to its worker, so always pass a copy.
+    data: data.slice(0),
+    cMapUrl: API_ROOT + '/assets/pdfjs/cmaps/',
+    cMapPacked: true,
+    standardFontDataUrl: API_ROOT + '/assets/pdfjs/standard_fonts/',
+    wasmUrl: API_ROOT + '/assets/pdfjs/wasm/',
+    iccUrl: API_ROOT + '/assets/pdfjs/iccs/',
+    // Page pixels are produced by the PDFium worker (pdfium-renderer.js).
+    // PDF.js remains the source of text geometry, annotations and links.
+    enableHWA: false,
+    enableWebGPU: false,
+  });
+  try {
+    const pdf = await task.promise;
+    await loadPdfiumDocument(pdf, bytes);
+    return pdf;
+  } catch (error) {
+    try { await task.destroy(); } catch { /* noop */ }
+    throw error;
+  }
+}
+
+const fontCache = new Map();
+const fontRequests = new Map();
+
+async function loadFontBytes(kind) {
+  const file = kind === 'bold' ? 'NotoSansSC-Bold.ttf' : 'NotoSansSC-Regular.ttf';
+  if (fontCache.has(file)) return fontCache.get(file);
+  if (!fontRequests.has(file)) {
+    const request = (async () => {
+      const response = await fetch(API_ROOT + '/assets/fonts/' + file, { cache: 'force-cache' });
+      if (!response.ok) throw new Error('字体资源加载失败，无法写入文本批注。');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      fontCache.set(file, bytes);
+      // Prepare the expensive FlateDecode pass while the user is still
+      // editing; the first save can then reuse it instead of stalling.
+      precompressFont(bytes);
+      return bytes;
+    })();
+    fontRequests.set(file, request);
+    request.finally(() => {
+      if (fontRequests.get(file) === request) fontRequests.delete(file);
+    }).catch(() => {});
+  }
+  return fontRequests.get(file);
+}
+
+function formatBytes(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return '';
+  if (value < 1024) return value + ' B';
+  if (value < 1024 * 1024) return (value / 1024).toFixed(value < 10240 ? 1 : 0) + ' KB';
+  return (value / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function parentDir(filePath) {
+  const text = String(filePath || '');
+  const index = Math.max(text.lastIndexOf('\\'), text.lastIndexOf('/'));
+  if (index < 0) return '';
+  const dir = text.slice(0, index + 1);
+  if (dir === '\\' || dir === '/' || /^[A-Za-z]:[\\/]$/.test(dir)) return dir;
+  return dir.replace(/[\\/]+$/, '');
+}
+
+function baseName(filePath) {
+  const text = String(filePath || '');
+  const index = Math.max(text.lastIndexOf('\\'), text.lastIndexOf('/'));
+  return index >= 0 ? text.slice(index + 1) : text;
+}
+
+function normalizeFileKey(filePath) {
+  return String(filePath || '')
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/\/$/, '')
+    .toLowerCase();
+}
+
+function suggestEditedName(name) {
+  const source = String(name || '未命名.pdf');
+  const stem = source.replace(/\.pdf$/i, '');
+  return /已编辑/i.test(stem) ? stem + '.pdf' : stem + ' - 已编辑.pdf';
+}
+
+function suggestAltName(name) {
+  const source = String(name || '未命名.pdf');
+  return source.replace(/\.pdf$/i, '') + ' (新).pdf';
+}
+
+function describeError(error) {
+  const raw = error instanceof Error ? error.message : String(error || '');
+  const name = error?.name || '';
+  if (name === 'PasswordException' || /password|encrypt/i.test(raw)) {
+    return '这个 PDF 受密码保护，当前版本暂不支持加密文档。';
+  }
+  if (name === 'InvalidPDFException' || /Invalid PDF|No PDF header|Failed to parse|Invalid object|Invalid XRef/i.test(raw)) {
+    return '无法读取这个 PDF：文件可能已损坏，或格式不受支持。';
+  }
+  if (/worker/i.test(raw) && /load|fetch|failed|error/i.test(raw)) {
+    return 'PDF 渲染引擎没有加载成功，请刷新页面后重试。';
+  }
+  if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) {
+    return '无法连接到 PDF 工作室的本地服务，请确认 DSH 正在运行。';
+  }
+  return raw || '发生未知错误。';
+}
+
+function decodeHeader(value) {
+  if (!value) return '';
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
+function Welcome({ meta, onOpenPath, onPickLocal, error, onDismissError }) {
+  const [dragOver, setDragOver] = useState(false);
+  const limitMb = Math.round((meta?.limits?.maxFileBytes || 200 * 1024 * 1024) / 1024 / 1024);
+
+  return (
+    <div className="pdfs-welcome">
+      <div className="pdfs-welcome-glow pdfs-welcome-glow-a" aria-hidden="true" />
+      <div className="pdfs-welcome-glow pdfs-welcome-glow-b" aria-hidden="true" />
+      <div className="pdfs-welcome-inner">
+        <div className="pdfs-welcome-copy">
+          <div className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />PDF 工作室</div>
+          <h1>把 PDF 变成<br /><em>你的工作稿。</em></h1>
+          <p className="pdfs-welcome-lede">
+            打开、批注、整理页面，再保存为一份真正可分享的 PDF。
+            排版、笔迹和文字都是真实写入文件的内容，不只是屏幕上的涂画。
+          </p>
+          <div className="pdfs-welcome-actions">
+            <button type="button" className="pdfs-btn pdfs-btn-primary pdfs-btn-large" onClick={onOpenPath}>
+              <Icon name="folderOpen" size={18} />打开 PDF…
+            </button>
+            <button type="button" className="pdfs-btn pdfs-btn-ghost pdfs-btn-large" onClick={onPickLocal}>
+              <Icon name="file" size={17} />选择本地文件
+            </button>
+          </div>
+          <div className="pdfs-welcome-drop-hint">也可以把 PDF 拖到窗口中的任意位置</div>
+          {error ? (
+            <div className="pdfs-welcome-error" role="alert">
+              <Icon name="alert" size={17} />
+              <span>{error}</span>
+              <button type="button" className="pdfs-icon-btn" onClick={onDismissError} aria-label="关闭提示">
+                <Icon name="x" size={15} />
+              </button>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="pdfs-welcome-art" aria-hidden="true">
+          <div className="pdfs-art-paper pdfs-art-paper-back">
+            <span className="pdfs-art-line w-60" /><span className="pdfs-art-line w-80" />
+          </div>
+          <div className="pdfs-art-paper pdfs-art-paper-mid">
+            <span className="pdfs-art-line w-70" /><span className="pdfs-art-line w-50" />
+          </div>
+          <div className="pdfs-art-paper pdfs-art-paper-front">
+            <div className="pdfs-art-topline">
+              <span className="pdfs-art-tag"><span className="pdfs-art-tag-dot" />批注</span>
+              <span className="pdfs-art-dots">···</span>
+            </div>
+            <span className="pdfs-art-heading">项目说明</span>
+            <span className="pdfs-art-line w-90" /><span className="pdfs-art-line w-75" />
+            <span className="pdfs-art-mark"><span className="pdfs-art-mark-ink">关键句被高亮了</span></span>
+            <span className="pdfs-art-line w-85" /><span className="pdfs-art-line w-55" />
+            <div className="pdfs-art-ink">
+              <svg viewBox="0 0 220 46" fill="none">
+                <path d="M5 34C35 2 55 45 82 23S125 6 149 26s38 15 62-12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                <path d="M174 16l9 5-8 5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="pdfs-art-sig">签名 / 手写</span>
+            </div>
+            <div className="pdfs-art-box">矩形批注</div>
+            <div className="pdfs-art-page-no">01</div>
+          </div>
+          <div className="pdfs-art-sticker pdfs-art-sticker-a"><Icon name="text" size={15} /> 文本框</div>
+          <div className="pdfs-art-sticker pdfs-art-sticker-b"><Icon name="highlighter" size={15} /> 荧光笔</div>
+        </div>
+      </div>
+
+      <div className="pdfs-feature-row">
+        <div className="pdfs-feature-card">
+          <div className="pdfs-feature-icon"><Icon name="text" size={19} /></div>
+          <div><strong>批注与标记</strong><span>文本、手写、荧光笔、矩形与椭圆</span></div>
+        </div>
+        <div className="pdfs-feature-card">
+          <div className="pdfs-feature-icon"><Icon name="stack" size={19} /></div>
+          <div><strong>页面整理</strong><span>旋转、重排、复制和删除页面</span></div>
+        </div>
+        <div className="pdfs-feature-card">
+          <div className="pdfs-feature-icon"><Icon name="shield" size={19} /></div>
+          <div><strong>本地保存</strong><span>写回原文件或另存为新的 PDF</span></div>
+        </div>
+      </div>
+
+      <div className="pdfs-welcome-foot">
+        <span><Icon name="shield" size={13} /> 本地处理 · 不上传云端</span>
+        <span>支持 PDF · 单份不超过 {limitMb} MB</span>
+      </div>
+    </div>
+  );
+}
+
+export default function App({ agentHost } = {}) {
+  const [meta, setMeta] = useState(null);
+  const [bootState, setBootState] = useState('loading');
+  const [bootError, setBootError] = useState('');
+
+  const [tabs, setTabs] = useState([]);
+  const tabsRef = useRef([]);
+  const [activeTabId, setActiveTabId] = useState(null);
+  const activeTabIdRef = useRef(null);
+
+  const [doc, setDoc] = useState(null);
+  const [pdfDoc, setPdfDoc] = useState(null);
+  const docRef = useRef(null);
+  const pdfDocRef = useRef(null);
+
+  const [edit, setEdit] = useState(null);
+  const editRef = useRef(null);
+  const baselineRef = useRef('');
+  const historyRef = useRef({ past: [], future: [] });
+  const coalesceRef = useRef({ key: null, time: 0 });
+  const dragBaseRef = useRef(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+
+  const [currentPageId, setCurrentPageId] = useState(null);
+  const currentPageIdRef = useRef(null);
+  const [pageJump, setPageJump] = useState('1');
+
+  const [tool, setTool] = useState('select');
+  const toolRef = useRef('select');
+  const [selectedId, setSelectedId] = useState(null);
+  const selectedIdRef = useRef(null);
+  const [focusTextId, setFocusTextId] = useState(null);
+  const [styles, setStyles] = useState(DEFAULT_STYLES);
+
+  const [zoomMode, setZoomMode] = useState('fit');
+  const [zoom, setZoom] = useState(1);
+  const [scaleInfo, setScaleInfo] = useState({ scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 });
+  const [showPages, setShowPages] = useState(true);
+  const [showProps, setShowProps] = useState(() => (
+    typeof window === 'undefined' ? true : window.innerWidth > 640
+  ));
+
+  const [fileBrowser, setFileBrowser] = useState(null);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  // null when closed; otherwise the id of the tab whose close was requested.
+  const [closeDialog, setCloseDialog] = useState(null);
+  const [conflict, setConflict] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+  const [lastOpenError, setLastOpenError] = useState('');
+
+  const [busy, setBusy] = useState(null);
+  const busyRef = useRef(null);
+  const [openingName, setOpeningName] = useState('');
+  const [agentAsk, setAgentAsk] = useState(null);
+  const agentHostRef = useRef(agentHost);
+  const summaryRequestRef = useRef({ seq: 0, controller: null });
+  const [summaryState, setSummaryState] = useState({
+    status: 'idle', text: '', model: '', provider: '', error: '', cached: false,
+  });
+  const [dragActive, setDragActive] = useState(false);
+  const dragDepthRef = useRef(0);
+  const fileInputRef = useRef(null);
+  const lastDirRef = useRef('');
+  const lossAcknowledgedRef = useRef(false);
+
+  selectedIdRef.current = selectedId;
+  currentPageIdRef.current = currentPageId;
+  toolRef.current = tool;
+  activeTabIdRef.current = activeTabId;
+  agentHostRef.current = agentHost;
+  const activeAgentSessionId = tabs.find((tab) => tab.id === activeTabId)?.agentSessionId || null;
+
+  const surviveRef = useRef(null);
+  surviveRef.current = {
+    doc: docRef.current,
+    pdfDoc: pdfDocRef.current,
+    edit: editRef.current,
+    baseline: baselineRef.current,
+    history: historyRef.current,
+    currentPageId: currentPageIdRef.current,
+    tool: toolRef.current,
+    selectedId: selectedIdRef.current,
+    styles,
+    showPages,
+    showProps,
+    zoomMode,
+    zoom,
+    scaleInfo,
+    lossAcknowledged: lossAcknowledgedRef.current,
+  };
+
+  const showToast = useCallback((text, kind = 'info', duration) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToast({ text, kind, id: Date.now() });
+    toastTimerRef.current = window.setTimeout(
+      () => setToast(null),
+      duration || (kind === 'error' ? 6000 : 3400),
+    );
+  }, []);
+
+  // Summary and Agent context both need the same page-by-page extraction.
+  // Share one promise per loaded PDF so opening a file only walks its text
+  // layer once, while retries still use the last complete extraction.
+  const readDocumentText = useCallback((targetPdf) => {
+    let pending = documentTextCache.get(targetPdf);
+    if (!pending) {
+      pending = collectDocumentText(targetPdf).catch((error) => {
+        documentTextCache.delete(targetPdf);
+        throw error;
+      });
+      documentTextCache.set(targetPdf, pending);
+    }
+    return pending;
+  }, []);
+
+  const runDocumentSummary = useCallback(async (targetPdf, force = false) => {
+    if (!targetPdf) return;
+    const request = summaryRequestRef.current;
+    request.controller?.abort();
+    const controller = new AbortController();
+    const seq = request.seq + 1;
+    summaryRequestRef.current = { seq, controller };
+
+    const cached = !force ? summaryCache.get(targetPdf) : null;
+    if (cached) {
+      setSummaryState({ status: 'success', ...cached, error: '' });
+      return;
+    }
+
+    setSummaryState({ status: 'loading', text: '', model: '', provider: '', error: '' });
+    try {
+      const collected = await readDocumentText(targetPdf);
+      if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+      if (!collected.text) {
+        throw new Error('这份 PDF 没有可提取的文字，可能是扫描件。当前版本不做 OCR，无法生成摘要。');
+      }
+      const result = await requestDocumentSummary({
+        text: collected.text,
+        title: docRef.current?.name || 'PDF 文档',
+        pageCount: collected.pageCount,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+      const next = { text: result.summary, model: result.model || '', provider: result.provider || '' };
+      summaryCache.set(targetPdf, next);
+      setSummaryState({ status: 'success', ...next, error: '' });
+    } catch (error) {
+      if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+      setSummaryState({
+        status: 'error',
+        text: '',
+        model: '',
+        provider: '',
+        error: error?.message || '无法生成摘要，请稍后重试。',
+      });
+    }
+  }, [readDocumentText]);
+
+  const refreshSummary = useCallback(() => {
+    if (pdfDocRef.current) runDocumentSummary(pdfDocRef.current, true);
+  }, [runDocumentSummary]);
+
+  useEffect(() => {
+    if (!pdfDoc) {
+      summaryRequestRef.current.controller?.abort();
+      summaryRequestRef.current.seq += 1;
+      setSummaryState({ status: 'idle', text: '', model: '', provider: '', error: '' });
+      return undefined;
+    }
+    runDocumentSummary(pdfDoc, false);
+    return () => {
+      summaryRequestRef.current.controller?.abort();
+      summaryRequestRef.current.seq += 1;
+    };
+  }, [pdfDoc, runDocumentSummary]);
+
+  // Keep the DSH session's system prompt in sync with this tab's PDF only.
+  // The host keys the excerpt by sessionId, so finishing a conversation in one
+  // tab can never teach another tab about the wrong paper.
+  useEffect(() => {
+    if (!activeAgentSessionId || !pdfDoc) return undefined;
+    const controller = new AbortController();
+    const targetTitle = doc?.name || 'PDF 文档';
+    (async () => {
+      try {
+        const collected = await readDocumentText(pdfDoc);
+        if (controller.signal.aborted) return;
+        await attachAgentDocumentContext({
+          sessionId: activeAgentSessionId,
+          title: targetTitle,
+          pageCount: collected.pageCount,
+          text: collected.text,
+          sampled: collected.sampled,
+          signal: controller.signal,
+        });
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          console.warn('[PDF Studio] 无法同步当前 PDF 会话上下文：', error);
+        }
+      }
+    })();
+    return () => controller.abort();
+  }, [activeAgentSessionId, pdfDoc, doc?.name, readDocumentText]);
+
+  const askAgent = useCallback((text) => {
+    const value = String(text || '').trim().slice(0, 12000);
+    if (!value) return;
+    setAgentAsk({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, text: value });
+    setShowProps(true);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    const current = captureActiveTab();
+    if (current) {
+      const snapshotTabs = tabsRef.current.map((tab) => (tab.id === current.id ? current : tab));
+      panelDraft = { tabs: snapshotTabs, activeTabId: current.id };
+    } else {
+      panelDraft = null;
+    }
+  }, []);
+
+  const applyEdit = useCallback((next) => {
+    editRef.current = next;
+    setEdit(next);
+  }, []);
+
+  const isDirty = useCallback(() => {
+    if (!editRef.current) return false;
+    return JSON.stringify(editRef.current) !== baselineRef.current;
+  }, []);
+
+  const loadMeta = useCallback(async () => {
+    setBootState('loading');
+    setBootError('');
+    try {
+      const response = await fetch(API_ROOT + '/meta', { cache: 'no-store' });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.ok) throw new Error(body.error || 'PDF 工作室的本地服务没有响应。');
+      setMeta(body);
+      setBootState('ready');
+    } catch (error) {
+      setBootError(describeError(error));
+      setBootState('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMeta();
+  }, [loadMeta]);
+
+  // Warm the measurement font once the host API is ready. Keep this off the
+  // PDF-open path: fetching and preparing the CJK faces there delayed the
+  // first visible page, while text annotation already needs them ready here.
+  useEffect(() => {
+    if (bootState !== 'ready' || typeof document === 'undefined' || !document.fonts?.load) return;
+    document.fonts.load('400 16px "PDF Studio Noto"').catch(() => {});
+    document.fonts.load('700 16px "PDF Studio Noto"').catch(() => {});
+  }, [bootState]);
+
+  // The library module is a separate ~2 MB fetch. Load it after the welcome
+  // screen has painted so choosing a file does not wait for that network work.
+  useEffect(() => {
+    if (bootState !== 'ready') return undefined;
+    let idleId = null;
+    let timer = null;
+    const schedule = () => { void loadPdfjs().catch(() => {}); };
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(schedule, { timeout: 900 });
+    } else {
+      timer = window.setTimeout(schedule, 250);
+    }
+    return () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [bootState]);
+
+  const beginBusy = useCallback((kind) => {
+    busyRef.current = kind;
+    setBusy(kind);
+  }, []);
+
+  const endBusy = useCallback(() => {
+    busyRef.current = null;
+    setBusy(null);
+  }, []);
+
+  const bumpHistory = useCallback(() => setHistoryVersion((v) => v + 1), []);
+
+  // The tab strip stores snapshots, while the editor always edits the one
+  // active snapshot through the refs above. Switching tabs captures the live
+  // editor state before activating another snapshot.
+  const captureActiveTab = () => {
+    const id = activeTabIdRef.current;
+    if (!id || !docRef.current || !editRef.current || !pdfDocRef.current) return null;
+    const live = surviveRef.current || {};
+    const liveTab = tabsRef.current.find((tab) => tab.id === id);
+    const history = historyRef.current || { past: [], future: [] };
+    return {
+      id,
+      agentSessionId: liveTab?.agentSessionId || makeId('agent'),
+      doc: docRef.current,
+      pdfDoc: pdfDocRef.current,
+      edit: editRef.current,
+      baseline: baselineRef.current,
+      history: { past: history.past.slice(), future: history.future.slice() },
+      currentPageId: currentPageIdRef.current,
+      tool: toolRef.current || 'select',
+      selectedId: selectedIdRef.current || null,
+      styles: live.styles || DEFAULT_STYLES,
+      showPages: live.showPages !== false,
+      showProps: live.showProps !== false,
+      zoomMode: live.zoomMode || 'fit',
+      zoom: Number.isFinite(live.zoom) ? live.zoom : 1,
+      scaleInfo: live.scaleInfo || { scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 },
+      lossAcknowledged: Boolean(lossAcknowledgedRef.current),
+      dirty: JSON.stringify(editRef.current) !== baselineRef.current,
+    };
+  };
+
+  const flushActiveTab = () => {
+    const snapshot = captureActiveTab();
+    if (!snapshot) return tabsRef.current;
+    const next = tabsRef.current.map((tab) => (tab.id === snapshot.id ? snapshot : tab));
+    tabsRef.current = next;
+    setTabs(next);
+    return next;
+  };
+
+  const commit = useCallback((updater, options = {}) => {
+    const previous = editRef.current;
+    if (!previous) return false;
+    const next = typeof updater === 'function' ? updater(previous) : updater;
+    if (!next || next === previous) return false;
+    let push = true;
+    if (options.coalesceKey) {
+      const now = Date.now();
+      if (coalesceRef.current.key === options.coalesceKey && now - coalesceRef.current.time < COALESCE_MS) {
+        push = false;
+      }
+      coalesceRef.current = { key: options.coalesceKey, time: now };
+    } else {
+      coalesceRef.current = { key: null, time: 0 };
+    }
+    if (push) {
+      const past = historyRef.current.past.slice(-(MAX_HISTORY - 1));
+      past.push(previous);
+      historyRef.current.past = past;
+    }
+    historyRef.current.future = [];
+    applyEdit(next);
+    bumpHistory();
+    return true;
+  }, [applyEdit, bumpHistory]);
+
+  const resetHistory = useCallback(() => {
+    historyRef.current = { past: [], future: [] };
+    coalesceRef.current = { key: null, time: 0 };
+    dragBaseRef.current = null;
+    bumpHistory();
+  }, [bumpHistory]);
+
+  const clearEditorState = useCallback(() => {
+    // A close is an intentional discard, not a temporary sidebar switch.
+    // Clear the hand-off before React unmounts PageStage so the welcome screen
+    // stays empty when DSH remounts this panel.
+    panelDraft = null;
+    surviveRef.current = null;
+    docRef.current = null;
+    setDoc(null);
+    pdfDocRef.current = null;
+    setPdfDoc(null);
+    editRef.current = null;
+    setEdit(null);
+    baselineRef.current = '';
+    currentPageIdRef.current = null;
+    setCurrentPageId(null);
+    setPageJump('1');
+    selectedIdRef.current = null;
+    setSelectedId(null);
+    setFocusTextId(null);
+    toolRef.current = 'select';
+    setTool('select');
+    setZoomMode('fit');
+    setZoom(1);
+    setScaleInfo({ scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 });
+    resetHistory();
+    setFileBrowser(null);
+    setConfirmDialog(null);
+    setCloseDialog(null);
+    setConflict(null);
+    lossAcknowledgedRef.current = false;
+    setLastOpenError('');
+    dragDepthRef.current = 0;
+    setDragActive(false);
+    setOpeningName('');
+  }, [resetHistory]);
+
+  const destroyPdfLater = (pdf) => {
+    if (!pdf) return;
+    window.setTimeout(() => {
+      try {
+        clearPageBitmapCache(pdf);
+        destroyPdfiumDocument(pdf);
+        const result = pdf.destroy?.();
+        if (result?.catch) result.catch(() => {});
+      } catch { /* already destroyed */ }
+    }, 0);
+  };
+
+  const activateTab = useCallback((tab) => {
+    if (!tab?.doc || !tab.edit || !tab.pdfDoc) return;
+    activeTabIdRef.current = tab.id;
+    setActiveTabId(tab.id);
+    docRef.current = tab.doc;
+    setDoc(tab.doc);
+    pdfDocRef.current = tab.pdfDoc;
+    setPdfDoc(tab.pdfDoc);
+    editRef.current = tab.edit;
+    setEdit(tab.edit);
+    baselineRef.current = tab.baseline || JSON.stringify(tab.edit);
+    historyRef.current = {
+      past: (tab.history?.past || []).slice(),
+      future: (tab.history?.future || []).slice(),
+    };
+    const pageId = tab.edit.pages.some((page) => page.id === tab.currentPageId)
+      ? tab.currentPageId
+      : tab.edit.pages[0]?.id || null;
+    currentPageIdRef.current = pageId;
+    setCurrentPageId(pageId);
+    toolRef.current = tab.tool || 'select';
+    setTool(tab.tool || 'select');
+    selectedIdRef.current = tab.selectedId || null;
+    setSelectedId(tab.selectedId || null);
+    setFocusTextId(null);
+    setStyles(tab.styles || DEFAULT_STYLES);
+    setShowPages(tab.showPages !== false);
+    setShowProps(tab.showProps !== false);
+    setZoomMode(tab.zoomMode || 'fit');
+    setZoom(Number.isFinite(tab.zoom) ? tab.zoom : 1);
+    setScaleInfo(tab.scaleInfo || { scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 });
+    lossAcknowledgedRef.current = Boolean(tab.lossAcknowledged);
+    coalesceRef.current = { key: null, time: 0 };
+    dragBaseRef.current = null;
+    setFileBrowser(null);
+    setConfirmDialog(null);
+    setCloseDialog(null);
+    setConflict(null);
+    setLastOpenError('');
+    bumpHistory();
+  }, [bumpHistory]);
+
+  const switchTab = useCallback((tabId) => {
+    if (busyRef.current) return false;
+    if (tabId === activeTabIdRef.current) return true;
+    const records = flushActiveTab();
+    const target = records.find((tab) => tab.id === tabId);
+    if (!target) return false;
+    setAgentAsk(null);
+    activateTab(target);
+    return true;
+  }, [activateTab]);
+
+  const closeTabNow = useCallback((tabId, message = '已关闭 PDF 标签。') => {
+    const records = tabsRef.current;
+    const index = records.findIndex((tab) => tab.id === tabId);
+    if (index < 0) return;
+    const target = records[index];
+    const remaining = records.filter((tab) => tab.id !== tabId);
+    const wasActive = activeTabIdRef.current === tabId;
+    const closingAgentSessionId = target.agentSessionId;
+    setCloseDialog(null);
+    setConfirmDialog(null);
+    setFileBrowser(null);
+    setConflict(null);
+    tabsRef.current = remaining;
+    setTabs(remaining);
+    if (wasActive) {
+      setAgentAsk(null);
+      if (remaining.length) {
+        activateTab(remaining[Math.min(index, remaining.length - 1)]);
+      } else {
+        activeTabIdRef.current = null;
+        setActiveTabId(null);
+        clearEditorState();
+      }
+    }
+    if (closingAgentSessionId) {
+      void detachAgentDocumentContext(closingAgentSessionId);
+      try {
+        Promise.resolve(agentHostRef.current?.archiveAgentSession?.(closingAgentSessionId))
+          .catch((error) => console.warn('[PDF Studio] 关闭 PDF 会话失败：', error));
+      } catch (error) {
+        console.warn('[PDF Studio] 关闭 PDF 会话失败：', error);
+      }
+    }
+    destroyPdfLater(target.pdfDoc);
+    showToast(message, 'info');
+  }, [activateTab, clearEditorState, showToast]);
+
+  const requestCloseTab = useCallback((tabId) => {
+    if (busyRef.current) return;
+    const records = tabsRef.current;
+    const tab = records.find((item) => item.id === tabId);
+    if (!tab) return;
+    if (tabId !== activeTabIdRef.current) {
+      if (!tab.dirty) {
+        closeTabNow(tabId, `已关闭 ${tab.doc.name}。`);
+        return;
+      }
+      // Show the dirty tab and its close confirmation; cancelling leaves the
+      // user on that tab, with its edits still intact.
+      if (switchTab(tabId)) setCloseDialog(tabId);
+      return;
+    }
+    if (!isDirty()) {
+      closeTabNow(tabId, `已关闭 ${docRef.current?.name || 'PDF'}。`);
+      return;
+    }
+    setCloseDialog(tabId);
+  }, [closeTabNow, isDirty, switchTab]);
+
+  // Restore all open tabs that were live when DSH unmounted this panel to show
+  // a different sidebar destination. Bytes, PDF.js docs and undo histories
+  // stay in memory, so returning is instant and unsaved edits are preserved.
+  useEffect(() => {
+    const draft = panelDraft;
+    if (!draft || !Array.isArray(draft.tabs) || !draft.tabs.length) return;
+    const records = draft.tabs
+      .filter((tab) => tab?.doc && tab?.edit && tab?.pdfDoc)
+      .map((tab) => (tab.agentSessionId ? tab : { ...tab, agentSessionId: makeId('agent') }));
+    if (!records.length) return;
+    tabsRef.current = records;
+    setTabs(records);
+    const target = records.find((tab) => tab.id === draft.activeTabId) || records[0];
+    activateTab(target);
+    if (records.some((tab) => tab.dirty || JSON.stringify(tab.edit) !== tab.baseline)) {
+      showToast(`已恢复 ${records.length} 个标签页，并保留了未保存的修改。`, 'info', 4600);
+    }
+  }, [activateTab, showToast]);
+
+  const ensureCurrentPage = useCallback((target) => {
+    const currentId = currentPageIdRef.current;
+    if (target.pages.some((page) => page.id === currentId)) return;
+    const fallback = target.pages[0]?.id || null;
+    currentPageIdRef.current = fallback;
+    setCurrentPageId(fallback);
+  }, []);
+
+  const restoreHistory = useCallback((target, id) => {
+    applyEdit(target);
+    ensureCurrentPage(target);
+    setSelectedId((current) => (current && target.annotations.some((ann) => ann.id === id) ? current : null));
+    coalesceRef.current = { key: null, time: 0 };
+    bumpHistory();
+  }, [applyEdit, ensureCurrentPage, bumpHistory]);
+
+  const undo = useCallback(() => {
+    if (busyRef.current || !editRef.current) return;
+    const history = historyRef.current;
+    if (!history.past.length) return;
+    const previous = history.past[history.past.length - 1];
+    history.past = history.past.slice(0, -1);
+    history.future = [editRef.current, ...history.future].slice(0, MAX_HISTORY);
+    restoreHistory(previous, selectedIdRef.current);
+  }, [restoreHistory]);
+
+  const redo = useCallback(() => {
+    if (busyRef.current || !editRef.current) return;
+    const history = historyRef.current;
+    if (!history.future.length) return;
+    const next = history.future[0];
+    history.future = history.future.slice(1);
+    history.past = [...history.past.slice(-(MAX_HISTORY - 1)), editRef.current];
+    restoreHistory(next, selectedIdRef.current);
+  }, [restoreHistory]);
+
+  const addDocumentTab = useCallback(async (payload, info, nextPdf) => {
+    // Index text once as soon as the PDF opens. Selection, zooming, summary and
+    // the Agent dialog all reuse this snapshot instead of re-analysing pages.
+    primeDocumentText(nextPdf);
+    const pages = Array.from({ length: info.pageCount }, (_, index) => ({
+      id: makeId('page'),
+      srcIndex: index,
+      extraRotation: 0,
+    }));
+    // Import Acrobat-style text markups (PDF annotations, not page ink) once,
+    // at open time, so they stay editable and can carry comments.
+    let importedAnnotations = [];
+    try {
+      importedAnnotations = await readPdfMarkupAnnotations(nextPdf, pages);
+    } catch {
+      // An exotic annotation must never prevent a readable PDF from opening.
+    }
+    const nextEdit = {
+      pages,
+      annotations: importedAnnotations,
+      meta: { ...info.meta },
+    };
+    const nextDoc = {
+      bytes: payload.bytes,
+      name: payload.name || '未命名.pdf',
+      path: payload.path || null,
+      revision: payload.revision || null,
+      size: payload.size ?? payload.bytes.byteLength,
+      modifiedAt: payload.modifiedAt || null,
+      pageCount: info.pageCount,
+      features: info.features || { outlines: false, forms: false },
+    };
+    const live = surviveRef.current || {};
+    const initialTab = {
+      id: makeId('tab'),
+      agentSessionId: makeId('agent'),
+      doc: nextDoc,
+      pdfDoc: nextPdf,
+      edit: nextEdit,
+      baseline: JSON.stringify(nextEdit),
+      history: { past: [], future: [] },
+      currentPageId: pages[0]?.id || null,
+      tool: 'select',
+      selectedId: null,
+      styles: live.styles || DEFAULT_STYLES,
+      showPages: live.showPages !== false,
+      showProps: live.showProps !== false,
+      zoomMode: 'fit',
+      zoom: 1,
+      scaleInfo: { scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 },
+      lossAcknowledged: false,
+      dirty: false,
+    };
+    const existing = flushActiveTab();
+    const nextTabs = [...existing, initialTab];
+    tabsRef.current = nextTabs;
+    setTabs(nextTabs);
+    activateTab(initialTab);
+    if (payload.path) lastDirRef.current = parentDir(payload.path);
+  }, [activateTab]);
+
+  const openFileObject = useCallback(async (file) => {
+    if (!file || busyRef.current) return;
+    const maxBytes = meta?.limits?.maxFileBytes || 200 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      const message = `这个文件超过 ${Math.round(maxBytes / 1024 / 1024)} MB 上限，无法打开。`;
+      setLastOpenError(message);
+      showToast(message, 'error');
+      return;
+    }
+    if (!/\.pdf$/i.test(file.name || '') && file.type !== 'application/pdf') {
+      showToast('请选择 PDF 文件（.pdf）。', 'error');
+      return;
+    }
+    beginBusy('opening');
+    setOpeningName(file.name || 'PDF');
+    setLastOpenError('');
+    let nextPdf = null;
+    let loadingPdf = null;
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      loadingPdf = loadPdfjsDocument(bytes);
+      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(bytes), loadingPdf]);
+      nextPdf = loadedPdf;
+      loadingPdf = null;
+      if (!info.pageCount) throw new Error('这个 PDF 没有可显示的页面。');
+      await addDocumentTab({
+        bytes,
+        name: file.name || '未命名.pdf',
+        path: null,
+        revision: null,
+        size: file.size,
+        modifiedAt: file.lastModified ? new Date(file.lastModified).toISOString() : null,
+      }, info, nextPdf);
+      nextPdf = null;
+      showToast(`已打开 ${file.name || 'PDF'}`, 'success');
+    } catch (error) {
+      if (loadingPdf) loadingPdf.then((pdf) => pdf.destroy()).catch(() => {});
+      if (nextPdf) {
+        try { await nextPdf.destroy(); } catch { /* noop */ }
+      }
+      const message = describeError(error);
+      setLastOpenError(message);
+      showToast(message, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [addDocumentTab, beginBusy, endBusy, meta, showToast]);
+
+  const openPath = useCallback(async (path) => {
+    if (!path || busyRef.current) return;
+    const existing = flushActiveTab().find((tab) => (
+      tab.doc?.path && normalizeFileKey(tab.doc.path) === normalizeFileKey(path)
+    ));
+    if (existing) {
+      switchTab(existing.id);
+      showToast('这个 PDF 已经在一个标签页中打开。', 'info');
+      return;
+    }
+    beginBusy('opening');
+    setOpeningName(baseName(path));
+    setLastOpenError('');
+    let nextPdf = null;
+    let loadingPdf = null;
+    try {
+      const response = await fetch(API_ROOT + '/file?path=' + encodeURIComponent(path), { cache: 'no-store' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `无法打开这个文件（HTTP ${response.status}）。`);
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      loadingPdf = loadPdfjsDocument(bytes);
+      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(bytes), loadingPdf]);
+      nextPdf = loadedPdf;
+      loadingPdf = null;
+      if (!info.pageCount) throw new Error('这个 PDF 没有可显示的页面。');
+      const openedPath = decodeHeader(response.headers.get('x-pdf-path')) || path;
+      const name = decodeHeader(response.headers.get('x-pdf-name')) || baseName(path);
+      const revision = response.headers.get('x-pdf-revision') || null;
+      const sizeHeader = Number(response.headers.get('x-pdf-size'));
+      const modifiedAt = decodeHeader(response.headers.get('x-pdf-modified')) || null;
+      await addDocumentTab({
+        bytes,
+        name,
+        path: openedPath,
+        revision,
+        size: Number.isFinite(sizeHeader) ? sizeHeader : bytes.byteLength,
+        modifiedAt,
+      }, info, nextPdf);
+      nextPdf = null;
+      lastDirRef.current = parentDir(openedPath);
+      showToast(`已打开 ${name}`, 'success');
+    } catch (error) {
+      if (loadingPdf) loadingPdf.then((pdf) => pdf.destroy()).catch(() => {});
+      if (nextPdf) {
+        try { await nextPdf.destroy(); } catch { /* noop */ }
+      }
+      const message = describeError(error);
+      setLastOpenError(message);
+      showToast(message, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [addDocumentTab, beginBusy, endBusy, showToast, switchTab]);
+
+  const defaultOpenDir = useCallback(() => {
+    if (docRef.current?.path) return parentDir(docRef.current.path);
+    if (lastDirRef.current) return lastDirRef.current;
+    return meta?.homedir || meta?.cwd || '';
+  }, [meta]);
+
+  const openBrowser = useCallback((mode, options = {}) => {
+    setFileBrowser({
+      mode,
+      initialPath: options.initialPath ?? defaultOpenDir(),
+      initialFileName: options.initialFileName ?? '未命名.pdf',
+      closeOnSuccess: Boolean(options.closeOnSuccess),
+    });
+  }, [defaultOpenDir]);
+
+  const requestOpen = useCallback(() => {
+    if (busyRef.current || !meta) return;
+    openBrowser('open');
+  }, [meta, openBrowser]);
+
+  const onPickOpen = useCallback((path) => {
+    setFileBrowser(null);
+    void openPath(path);
+  }, [openPath]);
+
+  const buildOutputFor = useCallback(async (editSnapshot, docSnapshot) => {
+    return buildEditedPdf({
+      sourceBytes: docSnapshot.bytes,
+      present: editSnapshot,
+      loadFont: loadFontBytes,
+      now: new Date(),
+      fontSubset: false,
+    });
+  }, []);
+
+  // Reordering/deleting/duplicating pages rebuilds the PDF from copied pages.
+  // pdf-lib does not carry outlines or AcroForm data through that rebuild, so
+  // make sure the user knows before that becomes a saved change.
+  const guardStructureLoss = useCallback((action) => {
+    const kinds = lossyStructureKinds(docRef.current, editRef.current);
+    if (!kinds) {
+      lossAcknowledgedRef.current = false;
+      action();
+      return;
+    }
+    if (lossAcknowledgedRef.current) {
+      action();
+      return;
+    }
+    setConfirmDialog({
+      title: '重新生成 PDF 会丢失部分结构',
+      message: `这份文档含有${kinds.join('和')}。调整、增加、复制或删除页面后，当前版本只能重建页面，无法保留这些结构。`,
+      details: '继续会生成一个不含上述结构的副本。建议先取消并撤销页面整理，或使用其他工具保留它们。',
+      confirmLabel: '我已知晓，继续保存',
+      cancelLabel: '取消',
+      tone: 'danger',
+      onConfirm: () => {
+        lossAcknowledgedRef.current = true;
+        action();
+      },
+    });
+  }, []);
+
+  const saveToPath = useCallback(async (targetPath, options = {}) => {
+    const currentDoc = docRef.current;
+    const editAtStart = editRef.current;
+    if (!currentDoc || !editAtStart || busyRef.current) return;
+    if (!options.structureLossAcknowledged) {
+      guardStructureLoss(() => {
+        void saveToPath(targetPath, { ...options, structureLossAcknowledged: true });
+      });
+      return;
+    }
+    beginBusy('saving');
+    try {
+      const output = await buildOutputFor(editAtStart, currentDoc);
+      const params = new URLSearchParams({ path: targetPath });
+      if (options.baseRevision) params.set('baseRevision', options.baseRevision);
+      if (options.overwrite) params.set('overwrite', '1');
+      const response = await fetch(API_ROOT + '/file?' + params.toString(), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/pdf' },
+        body: output,
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.ok && body.ok) {
+        const nextDoc = {
+          ...currentDoc,
+          path: body.path || targetPath,
+          name: body.name || baseName(targetPath),
+          revision: body.revision || null,
+          size: body.size ?? output.byteLength,
+          modifiedAt: body.modifiedAt || new Date().toISOString(),
+        };
+        docRef.current = nextDoc;
+        setDoc(nextDoc);
+        baselineRef.current = JSON.stringify(editAtStart);
+        lastDirRef.current = parentDir(nextDoc.path || targetPath);
+        if (options.closeOnSuccess) {
+          closeTabNow(activeTabIdRef.current, '已保存并关闭当前 PDF。');
+          return;
+        }
+        showToast(`已保存到 ${nextDoc.name}`, 'success');
+        return;
+      }
+      if (response.status === 409 && (body.code === 'REVISION_CONFLICT' || body.code === 'NEEDS_OVERWRITE')) {
+        setConflict({
+          code: body.code,
+          title: body.code === 'REVISION_CONFLICT' ? '磁盘上的文件已经变化' : '覆盖这个文件？',
+          message: body.code === 'REVISION_CONFLICT'
+            ? '这个 PDF 在打开后已被其他程序修改。直接覆盖会丢失那次修改，建议另存为新文件。'
+            : '同名文件已经存在。确认后才会覆盖它。',
+          path: targetPath,
+          closeOnSuccess: Boolean(options.closeOnSuccess),
+        });
+        return;
+      }
+      throw new Error(body.error || `保存失败（HTTP ${response.status}）。`);
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : String(error || '');
+      const message = /font|字体/i.test(raw) ? raw : `保存失败：${describeError(error)}`;
+      showToast(message, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, closeTabNow, endBusy, guardStructureLoss, showToast]);
+
+  const downloadCurrent = useCallback(async (options = {}) => {
+    const currentDoc = docRef.current;
+    const editAtStart = editRef.current;
+    if (!currentDoc || !editAtStart || busyRef.current) return;
+    if (!options.structureLossAcknowledged) {
+      guardStructureLoss(() => {
+        void downloadCurrent({ ...options, structureLossAcknowledged: true });
+      });
+      return;
+    }
+    beginBusy('saving');
+    try {
+      const output = await buildOutputFor(editAtStart, currentDoc);
+      const blob = new Blob([output], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = suggestEditedName(currentDoc.name);
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      showToast('已下载编辑后的 PDF。', 'success');
+    } catch (error) {
+      const raw = error instanceof Error ? error.message : String(error || '');
+      showToast(/font|字体/i.test(raw) ? raw : `生成 PDF 失败：${describeError(error)}`, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, endBusy, guardStructureLoss, showToast]);
+
+  const requestSaveAs = useCallback(() => {
+    const currentDoc = docRef.current;
+    if (!currentDoc || busyRef.current) return;
+    const currentPath = currentDoc.path;
+    const initialPath = currentPath ? parentDir(currentPath) : (meta?.homedir || meta?.cwd || '');
+    const initialFileName = currentPath ? currentDoc.name : suggestEditedName(currentDoc.name);
+    openBrowser('saveAs', { initialPath, initialFileName });
+  }, [meta, openBrowser]);
+
+  const onPickSave = useCallback((path) => {
+    const closeOnSuccess = Boolean(fileBrowser?.closeOnSuccess);
+    setFileBrowser(null);
+    void saveToPath(path, { overwrite: false, closeOnSuccess });
+  }, [fileBrowser?.closeOnSuccess, saveToPath]);
+
+  const saveCurrent = useCallback(() => {
+    const currentDoc = docRef.current;
+    if (!currentDoc || busyRef.current) return;
+    if (!isDirty()) {
+      showToast('没有需要保存的修改。', 'info');
+      return;
+    }
+    if (currentDoc.path) {
+      void saveToPath(currentDoc.path, { baseRevision: currentDoc.revision, overwrite: false });
+    } else {
+      void downloadCurrent();
+    }
+  }, [downloadCurrent, isDirty, saveToPath, showToast]);
+
+  const saveAndClose = useCallback(() => {
+    const currentDoc = docRef.current;
+    if (!currentDoc || busyRef.current) return;
+    if (!isDirty()) {
+      closeTabNow(activeTabIdRef.current, '已关闭当前 PDF。');
+      return;
+    }
+    if (currentDoc.path) {
+      void saveToPath(currentDoc.path, {
+        baseRevision: currentDoc.revision,
+        overwrite: false,
+        closeOnSuccess: true,
+      });
+      return;
+    }
+    openBrowser('saveAs', {
+      initialPath: meta?.homedir || meta?.cwd || '',
+      initialFileName: suggestEditedName(currentDoc.name),
+      closeOnSuccess: true,
+    });
+  }, [closeTabNow, isDirty, meta, openBrowser, saveToPath]);
+
+  const overwriteConflict = useCallback(() => {
+    const current = conflict;
+    if (!current) return;
+    setConflict(null);
+    void saveToPath(current.path, { overwrite: true, closeOnSuccess: Boolean(current.closeOnSuccess) });
+  }, [conflict, saveToPath]);
+
+  const saveConflictAs = useCallback(() => {
+    const current = conflict;
+    if (!current) return;
+    setConflict(null);
+    openBrowser('saveAs', {
+      initialPath: parentDir(current.path) || meta?.homedir || meta?.cwd || '',
+      initialFileName: suggestAltName(baseName(current.path)),
+      closeOnSuccess: Boolean(current.closeOnSuccess),
+    });
+  }, [conflict, meta, openBrowser]);
+
+  // ----- Editing operations -------------------------------------------------
+  const updateAnnotation = useCallback((annotation, options = {}) => {
+    if (!annotation) return;
+    if (options.transient) {
+      const previous = editRef.current;
+      if (!previous) return;
+      applyEdit({
+        ...previous,
+        annotations: previous.annotations.map((ann) => (ann.id === annotation.id ? annotation : ann)),
+      });
+      return;
+    }
+    commit((previous) => ({
+      ...previous,
+      annotations: previous.annotations.map((ann) => (ann.id === annotation.id ? annotation : ann)),
+    }), { coalesceKey: options.coalesceKey });
+  }, [applyEdit, commit]);
+
+  const addAnnotation = useCallback((annotationOrList, options = {}) => {
+    const list = (Array.isArray(annotationOrList) ? annotationOrList : [annotationOrList])
+      .filter(Boolean);
+    if (!list.length) return;
+    commit((previous) => ({
+      ...previous,
+      annotations: [...previous.annotations, ...list],
+    }));
+    setSelectedId(list[0].id);
+    setShowProps(true);
+    if (options.focusText) setFocusTextId(list[0].id);
+  }, [commit]);
+
+  const selectAnnotation = useCallback((id) => {
+    setSelectedId(id);
+    if (id) setShowProps(true);
+  }, []);
+
+  const focusMarkupComment = useCallback((id) => {
+    setSelectedId(id);
+    setShowProps(true);
+    setFocusTextId(id);
+  }, []);
+
+  const beginDrag = useCallback(() => {
+    dragBaseRef.current = editRef.current;
+  }, []);
+
+  const endDrag = useCallback(() => {
+    const base = dragBaseRef.current;
+    dragBaseRef.current = null;
+    const current = editRef.current;
+    if (!base || !current || base === current) return;
+    if (JSON.stringify(base) === JSON.stringify(current)) return;
+    historyRef.current.past = [...historyRef.current.past.slice(-(MAX_HISTORY - 1)), base];
+    historyRef.current.future = [];
+    coalesceRef.current = { key: null, time: 0 };
+    bumpHistory();
+  }, [bumpHistory]);
+
+  const patchSelected = useCallback((patch, coalesceKey) => {
+    const id = selectedIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    const current = previous.annotations.find((ann) => ann.id === id);
+    if (!current) return;
+    const merged = { ...current, ...patch };
+    if (merged.type === 'text') {
+      merged.lines = layoutAnnotationText(merged.text, merged.fontSize, merged.width, Boolean(merged.bold));
+    }
+    updateAnnotation(merged, { coalesceKey });
+  }, [updateAnnotation]);
+
+  const deleteSelected = useCallback(() => {
+    const id = selectedIdRef.current;
+    if (!id || busyRef.current) return;
+    commit((previous) => ({
+      ...previous,
+      annotations: previous.annotations.filter((ann) => ann.id !== id),
+    }));
+    setSelectedId(null);
+    setFocusTextId(null);
+  }, [commit]);
+
+  const duplicateSelected = useCallback(() => {
+    const id = selectedIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    const source = previous.annotations.find((ann) => ann.id === id);
+    if (!source) return;
+    const copy = cloneAnnotation(source);
+    copy.id = makeId(source.type);
+    if (Array.isArray(copy.points)) {
+      copy.points = copy.points.map((point) => ({ x: point.x + 12, y: point.y - 12 }));
+    } else if (Array.isArray(copy.rects)) {
+      copy.rects = copy.rects.map((rect) => ({
+        ...rect,
+        x: (Number(rect.x) || 0) + 8,
+        y: (Number(rect.y) || 0) - 8,
+      }));
+    } else {
+      copy.x = (Number(copy.x) || 0) + 12;
+      copy.y = (Number(copy.y) || 0) - 12;
+    }
+    commit((state) => ({
+      ...state,
+      annotations: [...state.annotations, copy],
+    }));
+    setSelectedId(copy.id);
+    showToast('已复制选中的批注。', 'success');
+  }, [commit, showToast]);
+
+  const nudgeSelected = useCallback((dx, dy) => {
+    const id = selectedIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    const current = previous.annotations.find((ann) => ann.id === id);
+    if (!current) return;
+    updateAnnotation(translateAnnotation(current, dx, dy), { coalesceKey: 'nudge:' + id });
+  }, [updateAnnotation]);
+
+  const changeMeta = useCallback((field, value) => {
+    const previous = editRef.current;
+    if (!previous) return;
+    if ((previous.meta?.[field] || '') === value) return;
+    commit((state) => ({ ...state, meta: { ...state.meta, [field]: value } }), { coalesceKey: 'meta:' + field });
+  }, [commit]);
+
+  const changeStyle = useCallback((kind, patch) => {
+    setStyles((previous) => {
+      const key = kind === 'rect' || kind === 'ellipse' ? 'shape' : kind;
+      if (!Object.prototype.hasOwnProperty.call(previous, key)) return previous;
+      return {
+        ...previous,
+        [key]: { ...previous[key], ...patch },
+      };
+    });
+  }, []);
+
+  const chooseTool = useCallback((nextTool) => {
+    if (!editRef.current) return;
+    if (nextTool !== 'select' && !TOOL_DEFS.some((item) => item.id === nextTool)) return;
+    if (nextTool === toolRef.current) return;
+    toolRef.current = nextTool;
+    setTool(nextTool);
+    setFocusTextId(null);
+    if (nextTool !== 'select') setSelectedId(null);
+  }, []);
+
+  const selectPage = useCallback((pageId) => {
+    if (!pageId || pageId === currentPageIdRef.current) return;
+    currentPageIdRef.current = pageId;
+    setCurrentPageId(pageId);
+    setSelectedId(null);
+    setFocusTextId(null);
+  }, []);
+
+  // ----- Page operations ----------------------------------------------------
+  const rotateCurrent = useCallback((delta) => {
+    const id = currentPageIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    commit((state) => ({
+      ...state,
+      pages: state.pages.map((page) => (
+        page.id === id ? { ...page, extraRotation: rotatePageStep(page.extraRotation, delta) } : page
+      )),
+    }));
+  }, [commit]);
+
+  const moveCurrentPage = useCallback((direction) => {
+    const id = currentPageIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    const index = previous.pages.findIndex((page) => page.id === id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= previous.pages.length) return;
+    commit((state) => {
+      const pages = state.pages.slice();
+      [pages[index], pages[target]] = [pages[target], pages[index]];
+      return { ...state, pages };
+    });
+  }, [commit]);
+
+  const duplicateCurrentPage = useCallback(() => {
+    const id = currentPageIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    const index = previous.pages.findIndex((page) => page.id === id);
+    if (index < 0) return;
+    const sourcePage = previous.pages[index];
+    const newPage = { ...sourcePage, id: makeId('page') };
+    const copies = previous.annotations
+      .filter((ann) => ann.page === id)
+      .map((ann) => {
+        const copy = cloneAnnotation(ann);
+        copy.id = makeId(ann.type);
+        copy.page = newPage.id;
+        return copy;
+      });
+    commit((state) => {
+      const pages = state.pages.slice();
+      pages.splice(index + 1, 0, newPage);
+      return { ...state, pages, annotations: [...state.annotations, ...copies] };
+    });
+    currentPageIdRef.current = newPage.id;
+    setCurrentPageId(newPage.id);
+    setSelectedId(null);
+    setFocusTextId(null);
+    showToast('已复制当前页。', 'success');
+  }, [commit, showToast]);
+
+  const deleteCurrentPage = useCallback(() => {
+    const id = currentPageIdRef.current;
+    const previous = editRef.current;
+    if (!id || !previous) return;
+    if (previous.pages.length <= 1) {
+      showToast('PDF 至少需要保留一页。', 'error');
+      return;
+    }
+    const index = previous.pages.findIndex((page) => page.id === id);
+    if (index < 0) return;
+    const nextPages = previous.pages.filter((page) => page.id !== id);
+    const nextPage = nextPages[Math.min(index, nextPages.length - 1)];
+    commit((state) => ({
+      ...state,
+      pages: state.pages.filter((page) => page.id !== id),
+      annotations: state.annotations.filter((ann) => ann.page !== id),
+    }));
+    currentPageIdRef.current = nextPage.id;
+    setCurrentPageId(nextPage.id);
+    setSelectedId(null);
+    setFocusTextId(null);
+    showToast(`已删除第 ${index + 1} 页，可按 Ctrl+Z 撤销。`, 'info');
+  }, [commit, showToast]);
+
+  const jumpToPage = useCallback((number) => {
+    const previous = editRef.current;
+    if (!previous) return;
+    const index = previous.pages.findIndex((page) => page.id === currentPageIdRef.current);
+    const n = Math.round(Number(number));
+    if (!Number.isFinite(n) || n < 1 || n > previous.pages.length) {
+      setPageJump(String(index >= 0 ? index + 1 : 1));
+      return;
+    }
+    const target = previous.pages[n - 1];
+    currentPageIdRef.current = target.id;
+    setCurrentPageId(target.id);
+    setPageJump(String(n));
+    setSelectedId(null);
+    setFocusTextId(null);
+  }, []);
+
+  const stepPage = useCallback((delta) => {
+    const previous = editRef.current;
+    if (!previous) return;
+    const index = previous.pages.findIndex((page) => page.id === currentPageIdRef.current);
+    const target = index + delta;
+    if (target < 0 || target >= previous.pages.length) return;
+    const pageId = previous.pages[target].id;
+    currentPageIdRef.current = pageId;
+    setCurrentPageId(pageId);
+    setSelectedId(null);
+    setFocusTextId(null);
+  }, []);
+
+  const navigateToLinkedPage = useCallback((sourcePageIndex) => {
+    const previous = editRef.current;
+    if (!previous) return;
+    const target = previous.pages.find((page) => page.srcIndex === sourcePageIndex);
+    if (!target) {
+      showToast('链接的目标页已不在当前文档中。', 'error');
+      return;
+    }
+    currentPageIdRef.current = target.id;
+    setCurrentPageId(target.id);
+    setSelectedId(null);
+    setFocusTextId(null);
+  }, [showToast]);
+
+  // ----- Zoom ----------------------------------------------------------------
+  const onViewInfo = useCallback((info) => {
+    setScaleInfo((previous) => (
+      previous.scale === info.scale &&
+      previous.fitScale === info.fitScale &&
+      previous.baseWidth === info.baseWidth &&
+      previous.baseHeight === info.baseHeight
+        ? previous
+        : info
+    ));
+  }, []);
+
+  const zoomBy = useCallback((factor) => {
+    setZoomMode('custom');
+    setZoom((current) => {
+      const currentDisplay = zoomModeRef.current === 'fit' ? scaleInfoRef.current.fitScale : scaleInfoRef.current.scale;
+      const next = clamp((currentDisplay || scaleInfoRef.current.scale || 1) * factor, 0.25, 4);
+      return Math.round(next * 1000) / 1000;
+    });
+  }, []);
+
+  const setActualSize = useCallback(() => {
+    setZoomMode('custom');
+    setZoom(1);
+  }, []);
+
+  const fitPage = useCallback(() => {
+    setZoomMode('fit');
+  }, []);
+
+  // Refs used by stable callbacks above.
+  const zoomModeRef = useRef(zoomMode);
+  const scaleInfoRef = useRef(scaleInfo);
+  zoomModeRef.current = zoomMode;
+  scaleInfoRef.current = scaleInfo;
+
+  // Keep the page-jump field in sync with actual navigation and page edits.
+  useEffect(() => {
+    if (!edit) {
+      setPageJump('1');
+      return;
+    }
+    const index = edit.pages.findIndex((page) => page.id === currentPageId);
+    setPageJump(String(index >= 0 ? index + 1 : 1));
+  }, [edit, currentPageId]);
+
+  const pages = edit?.pages || [];
+  const currentIndex = pages.findIndex((page) => page.id === currentPageId);
+  const currentPage = currentIndex >= 0 ? pages[currentIndex] : null;
+  const pageAnnotations = useMemo(
+    () => (edit?.annotations || []).filter((ann) => ann.page === currentPage?.id),
+    [edit, currentPage?.id],
+  );
+  const selected = useMemo(
+    () => (edit?.annotations || []).find((ann) => ann.id === selectedId) || null,
+    [edit, selectedId],
+  );
+  const dirty = Boolean(doc && edit) && JSON.stringify(edit) !== baselineRef.current;
+  const maxBytes = meta?.limits?.maxFileBytes || 200 * 1024 * 1024;
+  const displayTabs = tabs.map((tab) => {
+    const active = tab.id === activeTabId;
+    return {
+      ...tab,
+      displayName: active ? (doc?.name || tab.doc?.name || '未命名.pdf') : (tab.doc?.name || '未命名.pdf'),
+      unsaved: active ? dirty : Boolean(tab.dirty),
+    };
+  });
+  const hasUnsavedTabs = displayTabs.some((tab) => tab.unsaved);
+
+  // ----- File input and drag/drop -------------------------------------------
+  const handleFileInput = useCallback((event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    void openFileObject(file);
+  }, [openFileObject]);
+
+  const pickLocalFile = useCallback(() => {
+    if (busyRef.current) return;
+    fileInputRef.current?.click();
+  }, []);
+
+  const onWindowDragEnter = (event) => {
+    if (!event.dataTransfer?.types?.includes('Files')) return;
+    event.preventDefault();
+    dragDepthRef.current += 1;
+    setDragActive(true);
+  };
+  const onWindowDragOver = (event) => {
+    if (!event.dataTransfer?.types?.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  };
+  const onWindowDragLeave = (event) => {
+    if (!event.dataTransfer?.types?.includes('Files')) return;
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) setDragActive(false);
+  };
+  const onWindowDrop = (event) => {
+    if (!event.dataTransfer?.files?.length) return;
+    event.preventDefault();
+    dragDepthRef.current = 0;
+    setDragActive(false);
+    const file = event.dataTransfer.files[0];
+    if (busyRef.current) return;
+    if (!/\.pdf$/i.test(file.name || '') && file.type !== 'application/pdf') {
+      showToast('请拖入一个 PDF 文件（.pdf）。', 'error');
+      return;
+    }
+    if (file.size > maxBytes) {
+      showToast(`这个文件超过 ${Math.round(maxBytes / 1024 / 1024)} MB 上限，无法打开。`, 'error');
+      return;
+    }
+    void openFileObject(file);
+  };
+
+  // Warn on tab close / navigation when there are unsaved edits.
+  useEffect(() => {
+    if (!hasUnsavedTabs) return undefined;
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+      return '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedTabs]);
+
+  // ----- Global keyboard shortcuts ------------------------------------------
+  const actionsRef = useRef({});
+  actionsRef.current = {
+    isBlocked: () => Boolean(fileBrowser || confirmDialog || closeDialog || conflict || bootState !== 'ready'),
+    hasSelection: () => Boolean(selectedIdRef.current),
+    hasDocument: () => Boolean(docRef.current),
+    saveCurrent,
+    requestOpen,
+    undo,
+    redo,
+    deleteSelected,
+    nudgeSelected,
+    chooseTool,
+    escape: () => {
+      if (!docRef.current) return;
+      setFocusTextId(null);
+      if (selectedIdRef.current) {
+        setSelectedId(null);
+        return;
+      }
+      if (toolRef.current !== 'select') {
+        toolRef.current = 'select';
+        setTool('select');
+      }
+    },
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      const actions = actionsRef.current;
+      if (actions.isBlocked()) return;
+      const target = event.target;
+      const tag = target?.tagName;
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable;
+      const mod = event.ctrlKey || event.metaKey;
+      const key = String(event.key || '').toLowerCase();
+
+      if (mod && key === 's') {
+        event.preventDefault();
+        actions.saveCurrent();
+        return;
+      }
+      if (mod && key === 'o') {
+        event.preventDefault();
+        actions.requestOpen();
+        return;
+      }
+      if (typing) return;
+      if (mod && key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) actions.redo();
+        else actions.undo();
+        return;
+      }
+      if (mod && key === 'y') {
+        event.preventDefault();
+        actions.redo();
+        return;
+      }
+      if (event.altKey) return;
+      if (event.key === 'Escape') {
+        actions.escape();
+        return;
+      }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && actions.hasSelection()) {
+        event.preventDefault();
+        actions.deleteSelected();
+        return;
+      }
+      if (event.key.startsWith('Arrow') && actions.hasSelection()) {
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        if (event.key === 'ArrowLeft') actions.nudgeSelected(-step, 0);
+        else if (event.key === 'ArrowRight') actions.nudgeSelected(step, 0);
+        else if (event.key === 'ArrowUp') actions.nudgeSelected(0, step);
+        else if (event.key === 'ArrowDown') actions.nudgeSelected(0, -step);
+        return;
+      }
+      if (!mod) {
+        if (key === 'v' || key === 's') {
+          if (actions.hasDocument()) actions.chooseTool('select');
+          return;
+        }
+        const toolForKey = TOOL_DEFS.find((item) => item.key.toLowerCase() === key);
+        if (toolForKey && actions.hasDocument()) actions.chooseTool(toolForKey.id);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // ----- Render --------------------------------------------------------------
+  const rootProps = {
+    className: `pdfs-root${dragActive ? ' is-drag-active' : ''}`,
+    onDragEnter: onWindowDragEnter,
+    onDragOver: onWindowDragOver,
+    onDragLeave: onWindowDragLeave,
+    onDrop: onWindowDrop,
+  };
+
+  const styleTag = <style dangerouslySetInnerHTML={{ __html: editorCss }} />;
+  const hiddenFileInput = (
+    <input
+      ref={fileInputRef}
+      type="file"
+      accept="application/pdf,.pdf"
+      className="pdfs-visually-hidden"
+      onChange={handleFileInput}
+      aria-hidden="true"
+      tabIndex={-1}
+    />
+  );
+
+  if (bootState === 'loading') {
+    return (
+      <div {...rootProps}>
+        {styleTag}
+        <div className="pdfs-boot" role="status">
+          <div className="pdfs-boot-mark"><Icon name="file" size={26} /></div>
+          <div className="pdfs-boot-title">PDF 工作室</div>
+          <span className="pdfs-spinner" aria-hidden="true" />
+          <p>正在准备编辑器…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (bootState === 'error') {
+    return (
+      <div {...rootProps}>
+        {styleTag}
+        <div className="pdfs-boot" role="alert">
+          <div className="pdfs-boot-mark pdfs-boot-mark-error"><Icon name="alert" size={26} /></div>
+          <div className="pdfs-boot-title">没能连接到 PDF 工作室</div>
+          <p>{bootError}</p>
+          <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={() => void loadMeta()}>
+            <Icon name="refresh" size={16} />重试
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+
+  return (
+    <div {...rootProps}>
+      {styleTag}
+      {hiddenFileInput}
+
+      {!doc || !edit || !pdfDoc ? (
+        <Welcome
+          meta={meta}
+          error={lastOpenError}
+          onOpenPath={requestOpen}
+          onPickLocal={pickLocalFile}
+          onDismissError={() => setLastOpenError('')}
+        />
+      ) : (
+        <div className="pdfs-app">
+          <header className="pdfs-topbar">
+            <div className="pdfs-brand">
+              <span className="pdfs-brand-mark"><Icon name="file" size={18} /></span>
+              <span className="pdfs-brand-name">PDF 工作室</span>
+            </div>
+            <span className="pdfs-topbar-sep" aria-hidden="true" />
+            <div className="pdfs-workspace-summary" title={doc.path || doc.name}>
+              <span className="pdfs-workspace-title">{tabs.length} 个标签</span>
+              <span className="pdfs-doc-status">
+                {busy === 'saving' ? '正在保存…' : dirty ? '有未保存的修改' : doc.path ? '本地文件 · 已保存' : '浏览器本地副本'}
+              </span>
+            </div>
+            <span className="pdfs-topbar-spacer" />
+            <div className="pdfs-topbar-actions">
+              <button type="button" className="pdfs-btn pdfs-btn-ghost" onClick={requestOpen} disabled={Boolean(busy)} title="打开另一个 PDF (Ctrl+O)">
+                <Icon name="folderOpen" size={16} /><span className="pdfs-btn-label">打开</span>
+              </button>
+              <button type="button" className="pdfs-btn pdfs-btn-ghost" onClick={requestSaveAs} disabled={Boolean(busy)} title="另存为新的文件">
+                <Icon name="save" size={16} /><span className="pdfs-btn-label">另存为</span>
+              </button>
+              <button type="button" className="pdfs-btn pdfs-btn-ghost" onClick={() => void downloadCurrent()} disabled={Boolean(busy)} title="下载编辑后的 PDF 副本">
+                <Icon name="download" size={16} /><span className="pdfs-btn-label">下载</span>
+              </button>
+              <span className="pdfs-topbar-action-sep" aria-hidden="true" />
+              <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={saveCurrent} disabled={Boolean(busy) || !dirty} title="保存到原文件 (Ctrl+S)">
+                {busy === 'saving' ? <span className="pdfs-spinner pdfs-spinner-small" aria-hidden="true" /> : <Icon name="save" size={16} />}
+                <span>{busy === 'saving' ? '保存中…' : '保存'}</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="pdfs-tabbar">
+            <div className="pdfs-tabs" role="tablist" aria-label="已打开的 PDF 标签页">
+              {displayTabs.map((tab) => (
+                <div
+                  key={tab.id}
+                  className={`pdfs-tab${tab.id === activeTabId ? ' is-active' : ''}${tab.unsaved ? ' is-dirty' : ''}`}
+                  data-tab-id={tab.id}
+                  data-dirty={tab.unsaved ? 'true' : 'false'}
+                  title={tab.doc?.path || tab.displayName}
+                >
+                  <button
+                    type="button"
+                    className="pdfs-tab-main"
+                    id={`pdfs-tab-${tab.id}`}
+                    role="tab"
+                    aria-selected={tab.id === activeTabId}
+                    aria-controls="pdfs-main-stage"
+                    aria-label={`${tab.displayName}${tab.unsaved ? '，有未保存的修改' : ''}`}
+                    onClick={() => switchTab(tab.id)}
+                    disabled={Boolean(busy)}
+                  >
+                    <Icon name="file" size={14} />
+                    <span className="pdfs-tab-name">{tab.displayName}</span>
+                    {tab.unsaved ? <span className="pdfs-tab-unsaved" aria-hidden="true" /> : null}
+                  </button>
+                  <button
+                    type="button"
+                    className="pdfs-tab-close"
+                    aria-label={`关闭标签：${tab.displayName}`}
+                    title="关闭这个 PDF 标签"
+                    onClick={() => requestCloseTab(tab.id)}
+                    disabled={Boolean(busy)}
+                  >
+                    <Icon name="x" size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="pdfs-tab-add"
+              onClick={requestOpen}
+              disabled={Boolean(busy)}
+              aria-label="打开新 PDF 标签"
+              title="打开新 PDF 标签 (Ctrl+O)"
+            >
+              <Icon name="plus" size={16} />
+            </button>
+            <span className="pdfs-tabbar-hint">打开多个 PDF，分别保留各自的修改与撤销记录</span>
+          </div>
+
+          <div className="pdfs-body">
+            <nav className="pdfs-rail" aria-label="编辑工具">
+              <div className="pdfs-rail-tools">
+                {TOOL_DEFS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`pdfs-tool-btn${tool === item.id ? ' is-active' : ''}`}
+                    aria-pressed={tool === item.id}
+                    title={`${item.id === 'highlight' ? '荧光笔' : item.label} (${item.key})`}
+                    onClick={() => chooseTool(item.id)}
+                  >
+                    <Icon name={item.icon} size={19} />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="pdfs-rail-bottom">
+                <button
+                  type="button"
+                  className="pdfs-tool-btn pdfs-tool-btn-plain"
+                  onClick={undo}
+                  disabled={Boolean(busy) || historyVersion < 0 || !(historyRef.current?.past.length)}
+                  title="撤销 (Ctrl+Z)"
+                  aria-label="撤销"
+                >
+                  <Icon name="undo" size={18} />
+                  <span>撤销</span>
+                </button>
+                <button
+                  type="button"
+                  className="pdfs-tool-btn pdfs-tool-btn-plain"
+                  onClick={redo}
+                  disabled={Boolean(busy) || !(historyRef.current?.future.length)}
+                  title="重做 (Ctrl+Y)"
+                  aria-label="重做"
+                >
+                  <Icon name="redo" size={18} />
+                  <span>重做</span>
+                </button>
+              </div>
+            </nav>
+
+            {showPages ? (
+              <aside className="pdfs-pages" aria-label="页面列表">
+                <div className="pdfs-pages-head">
+                  <div className="pdfs-pages-title">
+                    <span>页面</span>
+                    <span className="pdfs-pages-count">{pages.length}</span>
+                  </div>
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => setShowPages(false)} title="收起页面栏" aria-label="收起页面栏">
+                    <Icon name="panelLeft" size={16} />
+                  </button>
+                </div>
+                <div className="pdfs-page-ops" role="toolbar" aria-label="当前页操作">
+                  <button type="button" className="pdfs-page-op" onClick={() => rotateCurrent(-90)} title="向左旋转 90°" aria-label="向左旋转当前页">
+                    <Icon name="rotateCcw" size={15} />
+                  </button>
+                  <button type="button" className="pdfs-page-op" onClick={() => rotateCurrent(90)} title="向右旋转 90°" aria-label="向右旋转当前页">
+                    <Icon name="rotateCw" size={15} />
+                  </button>
+                  <button type="button" className="pdfs-page-op" onClick={() => moveCurrentPage(-1)} disabled={currentIndex <= 0} title="上移一页" aria-label="当前页上移一页">
+                    <Icon name="arrowUp" size={15} />
+                  </button>
+                  <button type="button" className="pdfs-page-op" onClick={() => moveCurrentPage(1)} disabled={currentIndex < 0 || currentIndex >= pages.length - 1} title="下移一页" aria-label="当前页下移一页">
+                    <Icon name="arrowDown" size={15} />
+                  </button>
+                  <button type="button" className="pdfs-page-op" onClick={duplicateCurrentPage} title="复制这一页" aria-label="复制当前页">
+                    <Icon name="copy" size={15} />
+                  </button>
+                  <button type="button" className="pdfs-page-op" onClick={deleteCurrentPage} disabled={pages.length <= 1} title="删除这一页" aria-label="删除当前页">
+                    <Icon name="trash" size={15} />
+                  </button>
+                </div>
+                <div className="pdfs-thumb-list">
+                  {pages.map((page, index) => (
+                    <PageThumb
+                      key={page.id}
+                      pdfDoc={pdfDoc}
+                      page={page}
+                      pageNumber={index + 1}
+                      active={page.id === currentPageId}
+                      onSelect={selectPage}
+                    />
+                  ))}
+                </div>
+                <div className="pdfs-pages-foot">Ctrl+Z 可撤销页面修改</div>
+              </aside>
+            ) : null}
+
+            <main
+              className="pdfs-center"
+              id="pdfs-main-stage"
+              role="tabpanel"
+              aria-labelledby={activeTabId ? `pdfs-tab-${activeTabId}` : undefined}
+            >
+              {currentPage ? (
+                <PageStage
+                  pdfDoc={pdfDoc}
+                  pdfBytes={doc.bytes}
+                  pageState={currentPage}
+                  pages={pages}
+                  annotations={edit.annotations}
+                  selectedId={selectedId}
+                  tool={tool}
+                  styles={styles}
+    brandColor="#000000"
+                  zoomMode={zoomMode}
+                  zoom={zoom}
+                  onViewInfo={onViewInfo}
+                  onSelect={selectAnnotation}
+                  onUpdateAnnotation={updateAnnotation}
+                  onAddAnnotation={addAnnotation}
+                  onBeginDrag={beginDrag}
+                  onEndDrag={endDrag}
+                  onError={(message) => showToast(message, 'error')}
+                  onStepPage={stepPage}
+                  onLinkNavigate={navigateToLinkedPage}
+                  onAskSelection={askAgent}
+                  onZoomBy={zoomBy}
+                  onCommentRequest={focusMarkupComment}
+                />
+              ) : (
+                <div className="pdfs-stage-empty">没有可显示的页面</div>
+              )}
+              <footer className="pdfs-statusbar" aria-label="页面与缩放">
+                <div className="pdfs-status-left">
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => setShowPages((value) => !value)} title={showPages ? '隐藏页面栏' : '显示页面栏'} aria-label={showPages ? '隐藏页面栏' : '显示页面栏'}>
+                    <Icon name="panelLeft" size={16} />
+                  </button>
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => setShowProps((value) => !value)} title={showProps ? '隐藏属性面板' : '显示属性面板'} aria-label={showProps ? '隐藏属性面板' : '显示属性面板'}>
+                    <Icon name="panelRight" size={16} />
+                  </button>
+                  <span className="pdfs-status-sep" aria-hidden="true" />
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => stepPage(-1)} disabled={currentIndex <= 0} title="上一页" aria-label="上一页">
+                    <Icon name="chevronLeft" size={17} />
+                  </button>
+                  <label className="pdfs-page-jump">
+                    <span className="pdfs-visually-hidden">跳到页码</span>
+                    <input
+                      value={pageJump}
+                      inputMode="numeric"
+                      aria-label="当前页码"
+                      onChange={(event) => setPageJump(event.target.value.replace(/[^\d]/g, '').slice(0, 4))}
+                      onBlur={() => jumpToPage(pageJump)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          jumpToPage(pageJump);
+                          event.currentTarget.blur();
+                        }
+                      }}
+                    />
+                    <span>/ {pages.length}</span>
+                  </label>
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => stepPage(1)} disabled={currentIndex < 0 || currentIndex >= pages.length - 1} title="下一页" aria-label="下一页">
+                    <Icon name="chevronRight" size={17} />
+                  </button>
+                </div>
+                <div className="pdfs-status-center">
+                  <Icon name="shield" size={13} />
+                  <span>PDFium · 本地处理 · 不上传云端</span>
+                </div>
+                <div className="pdfs-status-right">
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => zoomBy(1 / 1.15)} disabled={scaleInfo.scale <= 0.2501} title="缩小" aria-label="缩小">
+                    <Icon name="zoomOut" size={17} />
+                  </button>
+                  <button type="button" className="pdfs-zoom-percent" onClick={setActualSize} title="点击切换到实际大小（100%）">
+                    {Math.round((scaleInfo.scale || 1) * 100)}%
+                  </button>
+                  <button type="button" className="pdfs-icon-btn pdfs-icon-btn-small" onClick={() => zoomBy(1.15)} disabled={scaleInfo.scale >= 3.999} title="放大" aria-label="放大">
+                    <Icon name="zoomIn" size={17} />
+                  </button>
+                  <button type="button" className={`pdfs-fit-btn${zoomMode === 'fit' ? ' is-active' : ''}`} onClick={fitPage} title="适合页面">
+                    <Icon name="fit" size={15} />
+                    <span>适合页面</span>
+                  </button>
+                </div>
+              </footer>
+            </main>
+
+            {showProps ? (
+              <PropertyPanel
+                edit={edit}
+                selected={selected}
+                tool={tool}
+                styles={styles}
+                onClose={() => setShowProps(false)}
+                focusTextId={focusTextId}
+                onFocusTextConsumed={() => setFocusTextId(null)}
+                onStyleChange={changeStyle}
+                onSelectedPatch={patchSelected}
+                onDeleteSelected={deleteSelected}
+                onDuplicateSelected={duplicateSelected}
+                onMetaChange={changeMeta}
+                summaryState={summaryState}
+                onRefreshSummary={refreshSummary}
+                agentHost={agentHost}
+                agentSessionId={activeAgentSessionId}
+                agentTitle={doc.name}
+                agentAsk={agentAsk}
+                onAgentAskHandled={() => setAgentAsk(null)}
+              />
+            ) : null}
+          </div>
+
+          {dragActive ? (
+            <div className="pdfs-drop-overlay" aria-hidden="true">
+              <div className="pdfs-drop-overlay-card">
+                <Icon name="file" size={30} />
+                <strong>松开以打开 PDF</strong>
+                <span>文件会作为新标签打开，当前标签保持不变</span>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {dragActive && (!doc || !edit || !pdfDoc) ? (
+        <div className="pdfs-drop-overlay" aria-hidden="true">
+          <div className="pdfs-drop-overlay-card">
+            <Icon name="file" size={30} />
+            <strong>松开以打开 PDF</strong>
+            <span>也可以在稍后把文件拖进来</span>
+          </div>
+        </div>
+      ) : null}
+
+      {busy === 'opening' ? (
+        <div className="pdfs-opening-mask" role="status" aria-live="polite">
+          <div className="pdfs-opening-card">
+            <span className="pdfs-spinner" aria-hidden="true" />
+            <div>
+              <strong>正在打开 PDF</strong>
+              <span>{openingName || '请稍候…'}</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {fileBrowser ? (
+        <FileBrowser
+          mode={fileBrowser.mode}
+          meta={meta}
+          initialPath={fileBrowser.initialPath}
+          initialFileName={fileBrowser.initialFileName}
+          onClose={() => setFileBrowser(null)}
+          onPickOpen={onPickOpen}
+          onPickSave={onPickSave}
+          onSystemPick={() => {
+            setFileBrowser(null);
+            window.setTimeout(() => fileInputRef.current?.click(), 0);
+          }}
+        />
+      ) : null}
+
+      {confirmDialog ? (
+        <ConfirmDialog
+          title={confirmDialog.title}
+          message={confirmDialog.message}
+          details={confirmDialog.details}
+          confirmLabel={confirmDialog.confirmLabel}
+          cancelLabel={confirmDialog.cancelLabel}
+          tone={confirmDialog.tone}
+          onClose={() => setConfirmDialog(null)}
+          onConfirm={() => {
+            const action = confirmDialog.onConfirm;
+            setConfirmDialog(null);
+            window.setTimeout(() => action?.(), 0);
+          }}
+        />
+      ) : null}
+
+      {closeDialog ? (
+        <CloseUnsavedDialog
+          fileName={doc?.name}
+          onClose={() => setCloseDialog(null)}
+          onDiscard={() => {
+            const tabId = closeDialog;
+            setCloseDialog(null);
+            closeTabNow(tabId);
+          }}
+          onSave={() => {
+            setCloseDialog(null);
+            saveAndClose();
+          }}
+        />
+      ) : null}
+
+      {conflict ? (
+        <ConflictDialog
+          title={conflict.title}
+          message={conflict.message}
+          path={conflict.path}
+          onClose={() => setConflict(null)}
+          onOverwrite={overwriteConflict}
+          onSaveAs={saveConflictAs}
+        />
+      ) : null}
+
+      {toast ? (
+        <div className={`pdfs-toast pdfs-toast-${toast.kind || 'info'}`} role={toast.kind === 'error' ? 'alert' : 'status'}>
+          <span className="pdfs-toast-icon">
+            <Icon name={toast.kind === 'error' ? 'alert' : toast.kind === 'success' ? 'check' : 'info'} size={16} />
+          </span>
+          <span className="pdfs-toast-text">{toast.text}</span>
+          <button type="button" className="pdfs-toast-close" onClick={() => setToast(null)} aria-label="关闭通知">
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

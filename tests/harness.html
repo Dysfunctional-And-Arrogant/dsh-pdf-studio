@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF Studio — test harness</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html, body, #root { margin: 0; width: 100%; height: 100%; }
+    body { background: #f4f1eb; }
+    /* Mirror the real DSH token pair: brand-primary is the near-black
+       foreground, while the blue accent is the long "new-color…" token.
+       The plugin should use the former for its neutral black/white theme,
+       and must keep white labels on dark primary buttons. */
+    :root {
+      --dsw-alias-brand-primary: #111827;
+      --dsw-alias-brand-primary-new-colorprimary-new-color: #4176e6;
+    }
+    #root { display: flex; }
+    #boot-error { padding: 24px; color: #a33; font: 14px/1.6 "Segoe UI", sans-serif; white-space: pre-wrap; }
+  </style>
+  <script src="/__test/react.development.js"></script>
+  <script src="/__test/react-dom.development.js"></script>
+  <script>
+    window.__dshPDFTest = { registrations: [], module: null };
+    window.__ModuleLoader__ = {
+      load(entry) {
+        window.__dshPDFTest.module = {
+          id: entry.id,
+          ...entry.factory((name) => {
+            if (name === 'react') return window.React;
+            throw new Error('Unexpected require: ' + name);
+          }),
+        };
+      },
+    };
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="/client.js"></script>
+  <script>
+    (function mountTestPlugin() {
+      try {
+        const mod = window.__dshPDFTest.module;
+        if (!mod) throw new Error('client bundle was not loaded');
+        const captured = [];
+        const slots = {
+          inject(name, generator) {
+            window.__dshPDFTest.sidebarNamespace = name;
+            const iterator = generator();
+            for (;;) {
+              const step = iterator.next();
+              if (step.done) break;
+            }
+          },
+          register(spec, render) {
+            const entry = { spec, render };
+            captured.push(entry);
+            return entry;
+          },
+        };
+        // A tiny in-memory stand-in for DSH's per-workspace session service.
+        // The real session runtime is still exercised by the manual DSH check;
+        // here we verify the plugin creates one session per tab, retains it,
+        // marks it as a sidebar row, and archives it when the PDF is closed.
+        const fake = window.__dshPDFTest.agent = {
+          created: [], retained: [], released: [], renamed: [], mutated: [], archived: [], unarchived: [],
+          sessions: new Map(),
+          engagedSessions: new Set(),
+        };
+        const listListeners = new Set();
+        const notifyList = () => {
+          for (const listener of [...listListeners]) {
+            try { listener(); } catch (error) { console.warn(error); }
+          }
+        };
+        let creationSequence = 0;
+        const fakeManager = {
+          engagedSessions: fake.engagedSessions,
+          get(sessionId) {
+            return {
+              handleBlank(blank) {
+                const session = fake.sessions.get(sessionId);
+                if (session && session.blank !== Boolean(blank)) {
+                  session.blank = Boolean(blank);
+                  notifyList();
+                }
+              },
+            };
+          },
+          recordMutation(mutation) { fake.mutated.push(mutation); },
+        };
+        const fakeSessions = {
+          manager: fakeManager,
+          list: {
+            getSnapshot() {
+              const byId = {};
+              for (const [sessionId, session] of fake.sessions) {
+                byId[sessionId] = { ...session, sessionId };
+              }
+              return { ids: [...fake.sessions.keys()], byId };
+            },
+            subscribe(listener) {
+              listListeners.add(listener);
+              return () => { listListeners.delete(listener); };
+            },
+          },
+          async refresh() {},
+          async create({ workspaceId, sessionId }) {
+            if (fake.sessions.has(sessionId)) throw new Error('session already exists');
+            const session = {
+              sessionId,
+              workspaceId,
+              title: '新会话',
+              blank: true,
+              createdAt: Date.now() + (++creationSequence),
+            };
+            fake.sessions.set(sessionId, session);
+            fake.created.push({ workspaceId, sessionId });
+            notifyList();
+            return sessionId;
+          },
+          async retain(sessionId, options) {
+            if (!fake.sessions.has(sessionId)) throw new Error('unknown session: ' + sessionId);
+            fake.retained.push({ sessionId, options });
+            const session = fake.sessions.get(sessionId);
+            const reference = {
+              sessionId,
+              ready: Promise.resolve(),
+              binding: {
+                sessionId,
+                session: {
+                  async rename(title) {
+                    fake.renamed.push({ sessionId, title });
+                    session.title = title;
+                    notifyList();
+                    return { ok: true, value: { title } };
+                  },
+                },
+              },
+              released: false,
+              release() {
+                if (this.released) return;
+                this.released = true;
+                fake.released.push(sessionId);
+              },
+            };
+            return reference;
+          },
+        };
+        const fakeWorkspace = {
+          async connectWorkspace() { throw new Error('the PDF Studio UI should create its own sessions'); },
+          async archiveSession(sessionId, options) {
+            const session = fake.sessions.get(sessionId);
+            if (session) session.archived = true;
+            fake.archived.push({ sessionId, options });
+            notifyList();
+          },
+          async unarchiveSession(sessionId) {
+            const session = fake.sessions.get(sessionId);
+            if (session) session.archived = false;
+            fake.unarchived.push({ sessionId });
+            notifyList();
+          },
+        };
+        fake.acceptFirstPrompt = (sessionId) => {
+          const session = fake.sessions.get(sessionId);
+          if (!session) throw new Error('unknown session: ' + sessionId);
+          session.blank = false;
+          notifyList();
+        };
+        mod.apply({
+          inject(deps, cb) { cb({ slots }); },
+          get(name) {
+            if (name === 'uiWorkspace') return fakeWorkspace;
+            if (name === 'sessions') return fakeSessions;
+            return undefined;
+          },
+        });
+        window.__dshPDFTest.registrations = captured;
+        const main = captured.find((item) => item && item.spec && item.spec.name === 'main');
+        const sidebar = captured.find((item) => item && item.spec && item.spec.name === 'sidebar.panellist');
+        window.__dshPDFTest.sidebar = sidebar ? sidebar.render({ size: 18 }) : null;
+        if (!main) throw new Error('No main panel registration');
+        const container = document.getElementById('root');
+        const AgentSessionContext = React.createContext(null);
+        function MockAgentSlot({ payload }) {
+          const sessionId = React.useContext(AgentSessionContext) || '';
+          const ask = payload && payload.ask;
+          return React.createElement('div', {
+            className: 'mock-agent-slot',
+            'data-slot': 'pdfStudio.agentSession',
+            'data-session': sessionId,
+            'data-ask': ask?.text || '',
+            style: { padding: '14px', color: '#333', font: '13px/1.6 "Segoe UI", sans-serif' },
+          }, '模拟的官方会话内容 · ' + sessionId);
+        }
+        const renderMain = () => {
+          const root = ReactDOM.createRoot(container);
+          window.__dshPDFTest.root = root;
+          const useAgent = new URLSearchParams(location.search).has('agent');
+          const owner = useAgent ? {
+            useWorkspaces(selector) {
+              const state = [{ workspaceId: 'harness-workspace', sessionIds: [] }];
+              return selector ? selector(state) : state;
+            },
+            SessionProvider({ session, children }) {
+              return React.createElement(AgentSessionContext.Provider,
+                { value: session?.sessionId || null }, children);
+            },
+            renderSlot(name, payload) {
+              return React.createElement(MockAgentSlot, { name, payload });
+            },
+          } : undefined;
+          root.render(React.createElement(main.render, owner));
+        };
+        // Mirrors DSH switching to another sidebar destination and back.
+        window.__dshPDFTest.remount = () => {
+          window.__dshPDFTest.root?.unmount();
+          renderMain();
+        };
+        renderMain();
+      } catch (error) {
+        const box = document.createElement('pre');
+        box.id = 'boot-error';
+        box.textContent = 'Harness failed:\n' + (error && error.stack || error);
+        document.getElementById('root').appendChild(box);
+        console.error(error);
+      }
+    })();
+  </script>
+</body>
+</html>

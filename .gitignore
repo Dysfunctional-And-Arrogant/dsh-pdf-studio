@@ -1,0 +1,6 @@
+node_modules/
+tests/artifacts/
+.research/
+.rollback/
+tests/datasets/
+*.log
