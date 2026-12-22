@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "PDF 工作室",
-    "description": "在 DSH 左侧栏打开、批注并整理本地 PDF，保存回原文件。PDF 在本机解析、编辑与导出；AI 摘要与对话会将文字摘录交给当前 DSH 模型。"
+    "title": "PDF 知识库",
+    "description": "在 DSH 左侧栏中建立本地 SQLite 知识库，导入 PDF，固定科研摘要，维护标题、作者与标签并检索；也可直接打开 PDF，批注、整理页面并保存。"
   }
 }

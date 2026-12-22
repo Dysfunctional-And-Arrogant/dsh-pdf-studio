@@ -63,7 +63,7 @@ class PdfStudioBoundary extends React.Component {
         <div className="pdfs-root">
           <div className="pdfs-boot" role="alert">
             <div className="pdfs-boot-mark pdfs-boot-mark-error">!</div>
-            <strong className="pdfs-boot-title">PDF 工作室遇到了一点问题</strong>
+            <strong className="pdfs-boot-title">PDF 知识库遇到了一点问题</strong>
             <p>{this.state.error?.message || '界面渲染失败。'}</p>
             <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={() => this.setState({ error: null })}>
               重新载入界面
@@ -104,6 +104,7 @@ function PdfStudioMain(owner) {
         renderSlot: owner.renderSlot,
         connectAgentSession: owner.connectAgentSession,
         archiveAgentSession: owner.archiveAgentSession,
+        unarchiveAgentSession: owner.unarchiveAgentSession,
       }
     : null;
   return React.createElement(
@@ -188,7 +189,7 @@ export function apply(ctx) {
     const uiWorkspace = ctx.get?.('uiWorkspace') || ctx.uiWorkspace;
     const sessions = ctx.get?.('sessions') || ctx.sessions;
     if (!sessions?.create || !sessions?.retain) throw new Error('DSH 会话服务不可用');
-    let { workspaceId, sessionId, title } = options || {};
+    let { workspaceId, sessionId, title, titlePrefix = 'PDF' } = options || {};
     if (!sessionId) {
       // Never take uiWorkspace.connectWorkspace here: it deliberately returns
       // a reusable blank session, which is exactly the wrong owner for a PDF.
@@ -232,7 +233,8 @@ export function apply(ctx) {
 
     if (title) {
       try {
-        const result = await reference.binding.session.rename(`PDF · ${title}`);
+        const prefix = String(titlePrefix || '').trim();
+        const result = await reference.binding.session.rename(prefix ? `${prefix} · ${title}` : title);
         if (result && result.ok === false) console.warn('[PDF Studio] 会话改名失败：', result.error);
       } catch (error) {
         console.warn('[PDF Studio] 会话改名失败：', error);
@@ -243,10 +245,31 @@ export function apply(ctx) {
 
   const archiveAgentSession = async (sessionId) => {
     const uiWorkspace = ctx.get?.('uiWorkspace') || ctx.uiWorkspace;
+    const sessions = ctx.get?.('sessions') || ctx.sessions;
+    const wasBlank = sessions?.list?.getSnapshot?.()?.byId?.[sessionId]?.blank === true;
     stopWatchingProvisionalSession(sessionId);
-    try { await uiWorkspace?.archiveSession?.(sessionId, { stopActivity: true }); } catch (error) {
+    if (typeof uiWorkspace?.archiveSession !== 'function') return { ok: false, wasBlank };
+    try {
+      await uiWorkspace.archiveSession(sessionId, { stopActivity: true });
+      return { ok: true, wasBlank };
+    } catch (error) {
       console.warn('[PDF Studio] 关闭 PDF 会话失败：', error);
+      return { ok: false, wasBlank };
     }
+  };
+
+  // DSH's archived-session gate runs before the first prompt reaches the agent
+  // loop. A provisional PDF/group session is deliberately archived while it is
+  // blank, so unarchive it from the composer's pre-submit hook before the host
+  // sees that first prompt. The sessions-list watcher still handles prompts
+  // submitted without going through our composer wrapper.
+  const unarchiveAgentSession = async (sessionId) => {
+    const activeUiWorkspace = ctx.get?.('uiWorkspace') || ctx.uiWorkspace;
+    if (!sessionId || !provisionalSessions.has(sessionId)) return;
+    const uiWorkspace = activeUiWorkspace;
+    if (typeof uiWorkspace?.unarchiveSession !== 'function') return;
+    await uiWorkspace.unarchiveSession(sessionId);
+    stopWatchingProvisionalSession(sessionId);
   };
 
   // Register both endpoints in the same injection scope. Releasing the scope
@@ -260,7 +283,7 @@ export function apply(ctx) {
           name: 'sidebar.panellist',
           id: PANEL_ID,
           order: 5,
-          label: () => 'PDF 工作室',
+          label: () => 'PDF 知识库',
           locale: '',
         },
         (owner) => React.createElement(SidebarIcon, owner || {}),
@@ -281,6 +304,7 @@ export function apply(ctx) {
           ...(owner || {}),
           connectAgentSession,
           archiveAgentSession,
+          unarchiveAgentSession,
         }),
       );
       yield slots.register(

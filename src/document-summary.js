@@ -171,6 +171,33 @@ export async function attachAgentDocumentContext({ sessionId, title, pageCount, 
   return payload;
 }
 
+/**
+ * Attach a whole-group snapshot to a DSH session. The host builds the
+ * snapshot from the library database, so the context covers every document
+ * in the group, not merely the rows currently loaded in the virtual list.
+ */
+export async function attachGroupAgentContext({ sessionId, libraryId, groupId, signal }) {
+  const query = `sessionId=${encodeURIComponent(sessionId || '')}`;
+  let response;
+  try {
+    response = await fetch(`/api/pdf-studio/agent-context?${query}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'group', libraryId, groupId: String(groupId ?? 'all') }),
+      signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw new Error('无法把当前分组的资料同步到这个对话。');
+  }
+  let payload = null;
+  try { payload = await response.json(); } catch { /* handled below */ }
+  if (!response.ok || payload?.ok === false) {
+    throw new Error(payload?.error || payload?.message || `同步分组对话资料失败（${response.status}）。`);
+  }
+  return payload;
+}
+
 /** Remove the per-session PDF text when its tab is closed. */
 export async function detachAgentDocumentContext(sessionId) {
   if (!sessionId) return;

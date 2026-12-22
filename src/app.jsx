@@ -3,6 +3,14 @@ import Icon from './icons.jsx';
 import PageStage, { PageThumb, clearPageBitmapCache } from './page-stage.jsx';
 import PropertyPanel from './properties.jsx';
 import { CloseUnsavedDialog, ConfirmDialog, ConflictDialog, FileBrowser } from './file-browser.jsx';
+import { LibraryLauncher, LibraryWorkspace, libraryFetch, libraryPdfPath, jsonOptions } from './library-ui.jsx';
+import { createSummaryQueue } from './summary-queue.js';
+import {
+  STARTUP_AUTO_CONCURRENCY,
+  computeMemoryConcurrency,
+  estimateTaskMemoryBytes,
+  hasMemoryForTask,
+} from './memory-budget.js';
 import { buildEditedPdf, inspectSourcePdf, precompressFont } from './pdf-export.js';
 import {
   clamp,
@@ -113,6 +121,28 @@ async function loadPdfjsDocument(bytes) {
   }
 }
 
+// PDF.js 6 moved destroy() from PDFDocumentProxy to its loading task. The
+// proxy has no destroy method, so `pdf.destroy?.()` silently leaked the
+// document's worker. Always release through the loading task when available.
+async function destroyPdfjsDocument(pdf) {
+  if (!pdf) return;
+  try {
+    const loadingTask = pdf.loadingTask;
+    if (loadingTask && typeof loadingTask.destroy === 'function') {
+      await loadingTask.destroy();
+      return;
+    }
+  } catch { /* already destroyed */ }
+  try {
+    if (typeof pdf.destroy === 'function') await pdf.destroy();
+  } catch { /* already destroyed */ }
+}
+
+function destroyPdfjsWhenReady(pdfPromise) {
+  if (!pdfPromise) return;
+  void pdfPromise.then((pdf) => destroyPdfjsDocument(pdf)).catch(() => {});
+}
+
 const fontCache = new Map();
 const fontRequests = new Map();
 
@@ -193,7 +223,7 @@ function describeError(error) {
     return 'PDF 渲染引擎没有加载成功，请刷新页面后重试。';
   }
   if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) {
-    return '无法连接到 PDF 工作室的本地服务，请确认 DSH 正在运行。';
+    return '无法连接到 PDF 知识库的本地服务，请确认 DSH 正在运行。';
   }
   return raw || '发生未知错误。';
 }
@@ -205,7 +235,6 @@ function decodeHeader(value) {
 
 function Welcome({ meta, onOpenPath, onPickLocal, error, onDismissError }) {
   const [dragOver, setDragOver] = useState(false);
-  const limitMb = Math.round((meta?.limits?.maxFileBytes || 200 * 1024 * 1024) / 1024 / 1024);
 
   return (
     <div className="pdfs-welcome">
@@ -213,7 +242,7 @@ function Welcome({ meta, onOpenPath, onPickLocal, error, onDismissError }) {
       <div className="pdfs-welcome-glow pdfs-welcome-glow-b" aria-hidden="true" />
       <div className="pdfs-welcome-inner">
         <div className="pdfs-welcome-copy">
-          <div className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />PDF 工作室</div>
+          <div className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />PDF 知识库</div>
           <h1>把 PDF 变成<br /><em>你的工作稿。</em></h1>
           <p className="pdfs-welcome-lede">
             打开、批注、整理页面，再保存为一份真正可分享的 PDF。
@@ -287,7 +316,7 @@ function Welcome({ meta, onOpenPath, onPickLocal, error, onDismissError }) {
 
       <div className="pdfs-welcome-foot">
         <span><Icon name="shield" size={13} /> 本地处理 · 不上传云端</span>
-        <span>支持 PDF · 单份不超过 {limitMb} MB</span>
+        <span>支持 PDF · 大文件按可用内存排队处理</span>
       </div>
     </div>
   );
@@ -343,6 +372,24 @@ export default function App({ agentHost } = {}) {
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
   const [lastOpenError, setLastOpenError] = useState('');
+  const [library, setLibrary] = useState(null);
+  const libraryRef = useRef(null);
+  const [showLibrary, setShowLibrary] = useState(false);
+  // Keep the library view alive after it has been shown so returning from a
+  // PDF does not reload its list or chat. A library created only as a
+  // side-effect of opening a loose PDF stays unmounted while the PDF is open.
+  const [libraryMounted, setLibraryMounted] = useState(false);
+  const showLibraryRef = useRef(false);
+  const [libraryRevision, setLibraryRevision] = useState(0);
+  const [summaryJobs, setSummaryJobs] = useState({});
+  const summaryJobsRef = useRef(new Map());
+  const summaryQueueRef = useRef(null);
+  const summaryQueueResetRef = useRef(null);
+  const runLibrarySummaryTaskRef = useRef(null);
+  const memorySampleRef = useRef(null);
+  const memoryLimitRef = useRef(STARTUP_AUTO_CONCURRENCY);
+  const memoryReservationsRef = useRef(new Map());
+  const libraryImportOnlyRef = useRef(false);
 
   const [busy, setBusy] = useState(null);
   const busyRef = useRef(null);
@@ -351,7 +398,7 @@ export default function App({ agentHost } = {}) {
   const agentHostRef = useRef(agentHost);
   const summaryRequestRef = useRef({ seq: 0, controller: null });
   const [summaryState, setSummaryState] = useState({
-    status: 'idle', text: '', model: '', provider: '', error: '', cached: false,
+    status: 'idle', text: '', model: '', provider: '', error: '', cached: false, fixed: false,
   });
   const [dragActive, setDragActive] = useState(false);
   const dragDepthRef = useRef(0);
@@ -364,6 +411,8 @@ export default function App({ agentHost } = {}) {
   toolRef.current = tool;
   activeTabIdRef.current = activeTabId;
   agentHostRef.current = agentHost;
+  libraryRef.current = library;
+  showLibraryRef.current = showLibrary;
   const activeAgentSessionId = tabs.find((tab) => tab.id === activeTabId)?.agentSessionId || null;
 
   const surviveRef = useRef(null);
@@ -394,6 +443,68 @@ export default function App({ agentHost } = {}) {
     );
   }, []);
 
+  const rememberLibrary = useCallback((nextLibrary, visible = Boolean(nextLibrary)) => {
+    const previousId = libraryRef.current?.id || '';
+    const nextId = nextLibrary?.id || '';
+    if (previousId !== nextId) summaryQueueResetRef.current?.();
+    libraryRef.current = nextLibrary;
+    setLibrary(nextLibrary);
+    const nextVisible = Boolean(nextLibrary) && visible;
+    showLibraryRef.current = nextVisible;
+    setShowLibrary(nextVisible);
+  }, []);
+
+  useEffect(() => {
+    if (!library) {
+      setLibraryMounted(false);
+    } else if (showLibrary) {
+      setLibraryMounted(true);
+    }
+  }, [library, showLibrary]);
+
+  // Going back to the library is deliberately different from closing a tab:
+  // it only switches the visible view. The tab, PDF.js document and rendered
+  // canvas stay alive so returning to the same paper is instant.
+  const returnToLibrary = useCallback(() => {
+    if (!libraryRef.current) return;
+    showLibraryRef.current = true;
+    setShowLibrary(true);
+  }, []);
+
+  const createLocalLibrary = useCallback(async (selectedPath, name) => {
+    // The desktop picker selects the new library folder itself (created with
+    // Windows' “新建文件夹” action). The in-app fallback asks for a parent
+    // folder plus a name and creates the child directory on the host.
+    const result = name
+      ? await libraryFetch('/libraries/create', jsonOptions('POST', { parentPath: selectedPath, name }))
+      : await libraryFetch('/libraries/create-here', jsonOptions('POST', { path: selectedPath }));
+    rememberLibrary(result.library, true);
+    setLastOpenError('');
+    showToast(`已创建知识库「${result.library.name}」`, 'success');
+    return result.library;
+  }, [rememberLibrary, showToast]);
+
+  const openLocalLibrary = useCallback(async (path) => {
+    const result = await libraryFetch('/libraries/open', jsonOptions('POST', { path }));
+    rememberLibrary(result.library, true);
+    setLastOpenError('');
+    showToast(`已打开知识库「${result.library.name}」`, 'success');
+    return result.library;
+  }, [rememberLibrary, showToast]);
+
+  const closeLocalLibrary = useCallback(async () => {
+    const current = libraryRef.current;
+    if (!current) {
+      rememberLibrary(null, false);
+      return;
+    }
+    try {
+      await libraryFetch('/libraries/close', jsonOptions('POST', { id: current.id }));
+    } finally {
+      rememberLibrary(null, false);
+    }
+  }, [rememberLibrary]);
+
   // Summary and Agent context both need the same page-by-page extraction.
   // Share one promise per loaded PDF so opening a file only walks its text
   // layer once, while retries still use the last complete extraction.
@@ -416,6 +527,10 @@ export default function App({ agentHost } = {}) {
     const controller = new AbortController();
     const seq = request.seq + 1;
     summaryRequestRef.current = { seq, controller };
+    const owner = docRef.current;
+    const libraryId = owner?.libraryId || '';
+    const libraryDocumentId = owner?.libraryDocumentId || '';
+    const isLibraryDocument = Boolean(libraryId && libraryDocumentId);
 
     const cached = !force ? summaryCache.get(targetPdf) : null;
     if (cached) {
@@ -423,21 +538,62 @@ export default function App({ agentHost } = {}) {
       return;
     }
 
-    setSummaryState({ status: 'loading', text: '', model: '', provider: '', error: '' });
+    setSummaryState({ status: 'loading', text: '', model: '', provider: '', error: '', fixed: isLibraryDocument });
     try {
+      if (libraryId && libraryDocumentId && !force) {
+        const background = summaryJobsRef.current.get(`${libraryId}:${libraryDocumentId}`);
+        if (background) await background;
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        const saved = await libraryFetch(
+          `/libraries/summary?id=${encodeURIComponent(libraryId)}&documentId=${encodeURIComponent(libraryDocumentId)}`,
+          { cache: 'no-store', signal: controller.signal },
+        );
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        if (saved.summary?.text) {
+          const next = {
+            text: saved.summary.text,
+            model: saved.summary.model || '',
+            provider: saved.summary.provider || '',
+            fixed: true,
+          };
+          summaryCache.set(targetPdf, next);
+          setSummaryState({ status: 'success', ...next, error: '' });
+          return;
+        }
+      }
       const collected = await readDocumentText(targetPdf);
       if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
       if (!collected.text) {
         throw new Error('这份 PDF 没有可提取的文字，可能是扫描件。当前版本不做 OCR，无法生成摘要。');
       }
-      const result = await requestDocumentSummary({
-        text: collected.text,
-        title: docRef.current?.name || 'PDF 文档',
-        pageCount: collected.pageCount,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
-      const next = { text: result.summary, model: result.model || '', provider: result.provider || '' };
+      let next;
+      if (libraryId && libraryDocumentId) {
+        const saved = await libraryFetch('/libraries/summary', jsonOptions('POST', {
+          id: libraryId,
+          documentId: libraryDocumentId,
+          text: collected.text,
+          title: owner.libraryTitle || owner.name || 'PDF 文档',
+          pageCount: collected.pageCount,
+          force: Boolean(force),
+        }, { signal: controller.signal }));
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        if (!saved.summary?.text) throw new Error('知识库没有保存这次生成的摘要，请重试。');
+        next = {
+          text: saved.summary.text,
+          model: saved.summary.model || '',
+          provider: saved.summary.provider || '',
+          fixed: true,
+        };
+      } else {
+        const result = await requestDocumentSummary({
+          text: collected.text,
+          title: owner?.name || 'PDF 文档',
+          pageCount: collected.pageCount,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        next = { text: result.summary, model: result.model || '', provider: result.provider || '' };
+      }
       summaryCache.set(targetPdf, next);
       setSummaryState({ status: 'success', ...next, error: '' });
     } catch (error) {
@@ -447,6 +603,7 @@ export default function App({ agentHost } = {}) {
         text: '',
         model: '',
         provider: '',
+        fixed: isLibraryDocument,
         error: error?.message || '无法生成摘要，请稍后重试。',
       });
     }
@@ -456,11 +613,171 @@ export default function App({ agentHost } = {}) {
     if (pdfDocRef.current) runDocumentSummary(pdfDocRef.current, true);
   }, [runDocumentSummary]);
 
+  // One automatic job = fill missing scholarly metadata, then (when the
+  // document has a PDF and no saved summary) generate and save its summary.
+  // The shared queue below runs at most ten jobs, reduces that number under
+  // memory pressure, and shares one promise per document so opening a PDF
+  // waits for the in-flight job instead of sending it to the model twice.
+  const generateLibrarySummary = useCallback(async (libraryId, document) => {
+    if (!libraryId || !document?.id) return null;
+    const key = `${libraryId}:${document.id}`;
+    let loadedPdf = null;
+    let workingDocument = document;
+    try {
+      const isBibliographic = document.source === 'pdf' || document.source === 'citation';
+      const isIdentifiedFile = (document.source === 'markdown' || document.source === 'file')
+        && Boolean(document.doi || document.pmid);
+      const hasAbstract = document.hasAbstract ?? Boolean(document.abstract);
+      const needsLookup = Boolean(!document.metadataCheckedAt && (isBibliographic || isIdentifiedFile)
+        && (!document.pmid || !document.authors || !document.journal || !document.publicationDate
+          || !document.doi || !hasAbstract));
+      if (needsLookup) {
+        try {
+          const enriched = await libraryFetch('/libraries/enrich', jsonOptions('POST', {
+            id: libraryId,
+            documentId: document.id,
+          }));
+          if (enriched.document) {
+            workingDocument = {
+              ...document,
+              ...enriched.document,
+              groups: document.groups || enriched.document.groups || [],
+              hasSummary: Boolean(document.hasSummary),
+            };
+            if (libraryRef.current?.id === libraryId) {
+              setLibraryRevision((value) => value + 1);
+            }
+          }
+        } catch (error) {
+          // A PubMed outage must not trap the PDF: keep its existing metadata
+          // and still run the article summary. A later reload can retry lookup.
+          console.warn('[PDF Studio] 自动补全文献信息失败，继续生成文章总结：', error);
+        }
+        if (libraryRef.current?.id !== libraryId) return null;
+      }
+      if (workingDocument.hasPdf === false || workingDocument.hasSummary) {
+        if (libraryRef.current?.id === libraryId) {
+          setSummaryJobs((prev) => ({ ...prev, [key]: { status: 'success', message: '' } }));
+        }
+        return workingDocument;
+      }
+      const query = new URLSearchParams({ id: libraryId, documentId: document.id });
+      const fileResponse = await fetch(`${API_ROOT}/libraries/file?${query.toString()}`, { cache: 'no-store' });
+      if (!fileResponse.ok) {
+        const body = await fileResponse.json().catch(() => ({}));
+        throw new Error(body.error || `无法读取 PDF（HTTP ${fileResponse.status}）。`);
+      }
+      const bytes = new Uint8Array(await fileResponse.arrayBuffer());
+      loadedPdf = await loadPdfjsDocument(bytes);
+      const collected = await collectDocumentText(loadedPdf);
+      if (!collected.text) throw new Error('这份 PDF 没有可提取的文字，可能是扫描件，无法自动生成文章总结。');
+      const saved = await libraryFetch('/libraries/summary', jsonOptions('POST', {
+        id: libraryId,
+        documentId: document.id,
+        text: collected.text,
+        title: workingDocument.title || workingDocument.originalName || 'PDF 文档',
+        pageCount: collected.pageCount || workingDocument.pageCount || 0,
+        force: false,
+      }));
+      if (!saved.summary?.text) throw new Error('知识库没有保存这次生成的文章总结。');
+      if (libraryRef.current?.id !== libraryId) return null;
+      setSummaryJobs((prev) => ({ ...prev, [key]: { status: 'success', message: '' } }));
+      setLibraryRevision((value) => value + 1);
+      return saved.summary;
+    } catch (error) {
+      if (libraryRef.current?.id === libraryId) {
+        setSummaryJobs((prev) => ({ ...prev, [key]: { status: 'error', message: describeError(error) } }));
+        console.warn('[PDF Studio] 自动生成文章总结失败：', error);
+      }
+      return null;
+    } finally {
+      try {
+        await destroyPdfjsDocument(loadedPdf);
+      } catch { /* no-op */ }
+    }
+  }, []);
+
+  runLibrarySummaryTaskRef.current = generateLibrarySummary;
+  if (!summaryQueueRef.current) {
+    summaryQueueRef.current = createSummaryQueue({
+      limit: STARTUP_AUTO_CONCURRENCY,
+      getLimit: () => memoryLimitRef.current,
+      canStart: (entry) => {
+        const reserved = [...memoryReservationsRef.current.values()].reduce((sum, value) => sum + value, 0);
+        return hasMemoryForTask(
+          memorySampleRef.current,
+          reserved,
+          estimateTaskMemoryBytes(entry.payload.document),
+        );
+      },
+      runner: (entry) => {
+        const reservedBytes = estimateTaskMemoryBytes(entry.payload.document);
+        memoryReservationsRef.current.set(entry.key, reservedBytes);
+        return Promise.resolve(runLibrarySummaryTaskRef.current(entry.payload.libraryId, entry.payload.document))
+          .finally(() => {
+            memoryReservationsRef.current.delete(entry.key);
+            summaryQueueRef.current?.poke();
+          });
+      },
+      onStart: (entry) => setSummaryJobs((prev) => ({
+        ...prev,
+        [entry.key]: { status: 'loading', message: '' },
+      })),
+      onFinish: (entry) => { summaryJobsRef.current.delete(entry.key); },
+    });
+  }
+  summaryQueueResetRef.current = () => {
+    summaryQueueRef.current?.clearWaiting();
+    summaryJobsRef.current.clear();
+    setSummaryJobs({});
+  };
+
+  const ensureLibrarySummary = useCallback((libraryId, document) => {
+    if (!libraryId || !document?.id) return null;
+    const key = `${libraryId}:${document.id}`;
+    const pending = summaryJobsRef.current.get(key);
+    if (pending) return pending;
+    setSummaryJobs((prev) => ({ ...prev, [key]: { status: 'queued', message: '' } }));
+    const promise = summaryQueueRef.current.enqueue(key, { libraryId, document });
+    summaryJobsRef.current.set(key, promise);
+    return promise;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const readMemory = async () => {
+      try {
+        const response = await fetch(`${API_ROOT}/libraries/memory`, { cache: 'no-store' });
+        if (!response.ok) return;
+        const host = await response.json();
+        if (!active || !host?.ok) return;
+        const heap = window.performance?.memory;
+        const sample = {
+          ...host,
+          jsHeapUsed: Number(heap?.usedJSHeapSize) || 0,
+          jsHeapLimit: Number(heap?.jsHeapSizeLimit) || 0,
+        };
+        memorySampleRef.current = sample;
+        memoryLimitRef.current = computeMemoryConcurrency(sample);
+        summaryQueueRef.current?.poke();
+      } catch {
+        // The next poll will try again. Keeping the previous sample is safer
+        // than disabling the memory guard after one transient failure.
+      }
+    };
+    void readMemory();
+    const timer = window.setInterval(readMemory, 2000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   useEffect(() => {
     if (!pdfDoc) {
       summaryRequestRef.current.controller?.abort();
       summaryRequestRef.current.seq += 1;
-      setSummaryState({ status: 'idle', text: '', model: '', provider: '', error: '' });
+      setSummaryState({ status: 'idle', text: '', model: '', provider: '', error: '', fixed: false });
       return undefined;
     }
     runDocumentSummary(pdfDoc, false);
@@ -508,12 +825,37 @@ export default function App({ agentHost } = {}) {
   useEffect(() => () => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     const current = captureActiveTab();
+    const activeLibrary = libraryRef.current;
     if (current) {
       const snapshotTabs = tabsRef.current.map((tab) => (tab.id === current.id ? current : tab));
-      panelDraft = { tabs: snapshotTabs, activeTabId: current.id };
+      panelDraft = {
+        tabs: snapshotTabs,
+        activeTabId: current.id,
+        library: activeLibrary,
+        showLibrary: Boolean(activeLibrary && showLibraryRef.current),
+      };
+    } else if (activeLibrary && showLibraryRef.current) {
+      panelDraft = { tabs: [], activeTabId: null, library: activeLibrary, showLibrary: true };
     } else {
       panelDraft = null;
     }
+  }, []);
+
+  // A sidebar switch only unmounts this panel; `pagehide` is the browser
+  // lifetime boundary. Temporary libraries are deleted when that page closes.
+  useEffect(() => {
+    const onPageHide = () => {
+      const current = libraryRef.current;
+      if (current?.kind !== 'temporary') return;
+      fetch(API_ROOT + '/libraries/close', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: current.id }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
   }, []);
 
   const applyEdit = useCallback((next) => {
@@ -532,7 +874,7 @@ export default function App({ agentHost } = {}) {
     try {
       const response = await fetch(API_ROOT + '/meta', { cache: 'no-store' });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.ok) throw new Error(body.error || 'PDF 工作室的本地服务没有响应。');
+      if (!response.ok || !body.ok) throw new Error(body.error || 'PDF 知识库的本地服务没有响应。');
       setMeta(body);
       setBootState('ready');
     } catch (error) {
@@ -699,8 +1041,7 @@ export default function App({ agentHost } = {}) {
       try {
         clearPageBitmapCache(pdf);
         destroyPdfiumDocument(pdf);
-        const result = pdf.destroy?.();
-        if (result?.catch) result.catch(() => {});
+        void destroyPdfjsDocument(pdf);
       } catch { /* already destroyed */ }
     }, 0);
   };
@@ -780,6 +1121,14 @@ export default function App({ agentHost } = {}) {
         activeTabIdRef.current = null;
         setActiveTabId(null);
         clearEditorState();
+        const closingLibrary = libraryRef.current;
+        if (closingLibrary?.kind === 'temporary') {
+          rememberLibrary(null, false);
+          void libraryFetch('/libraries/close', jsonOptions('POST', { id: closingLibrary.id })).catch(() => {});
+        } else if (closingLibrary) {
+          showLibraryRef.current = true;
+          setShowLibrary(true);
+        }
       }
     }
     if (closingAgentSessionId) {
@@ -793,7 +1142,7 @@ export default function App({ agentHost } = {}) {
     }
     destroyPdfLater(target.pdfDoc);
     showToast(message, 'info');
-  }, [activateTab, clearEditorState, showToast]);
+  }, [activateTab, clearEditorState, rememberLibrary, showToast]);
 
   const requestCloseTab = useCallback((tabId) => {
     if (busyRef.current) return;
@@ -822,7 +1171,21 @@ export default function App({ agentHost } = {}) {
   // stay in memory, so returning is instant and unsaved edits are preserved.
   useEffect(() => {
     const draft = panelDraft;
-    if (!draft || !Array.isArray(draft.tabs) || !draft.tabs.length) return;
+    if (!draft) return;
+    if (draft.library) {
+      libraryRef.current = draft.library;
+      setLibrary(draft.library);
+      const restoreLibraryView = Boolean(draft.showLibrary);
+      showLibraryRef.current = restoreLibraryView;
+      setShowLibrary(restoreLibraryView);
+    }
+    if (!Array.isArray(draft.tabs) || !draft.tabs.length) {
+      if (draft.library) {
+        showLibraryRef.current = true;
+        setShowLibrary(true);
+      }
+      return;
+    }
     const records = draft.tabs
       .filter((tab) => tab?.doc && tab?.edit && tab?.pdfDoc)
       .map((tab) => (tab.agentSessionId ? tab : { ...tab, agentSessionId: makeId('agent') }));
@@ -889,10 +1252,25 @@ export default function App({ agentHost } = {}) {
     } catch {
       // An exotic annotation must never prevent a readable PDF from opening.
     }
+    const meta = { ...info.meta };
+    if (info.encrypted) {
+      // pdf-lib cannot decode metadata strings in an encrypted PDF. Use PDF.js
+      // metadata (the same document we just loaded for rendering) if present.
+      try {
+        const { info: pdfInfo } = await nextPdf.getMetadata();
+        const fields = {
+          title: 'Title', author: 'Author', subject: 'Subject',
+          keywords: 'Keywords', creator: 'Creator', producer: 'Producer',
+        };
+        for (const [field, pdfField] of Object.entries(fields)) {
+          if (!meta[field] && typeof pdfInfo?.[pdfField] === 'string') meta[field] = pdfInfo[pdfField];
+        }
+      } catch { /* metadata is optional for opening a document */ }
+    }
     const nextEdit = {
       pages,
       annotations: importedAnnotations,
-      meta: { ...info.meta },
+      meta,
     };
     const nextDoc = {
       bytes: payload.bytes,
@@ -903,8 +1281,17 @@ export default function App({ agentHost } = {}) {
       modifiedAt: payload.modifiedAt || null,
       pageCount: info.pageCount,
       features: info.features || { outlines: false, forms: false },
+      libraryId: payload.libraryId || null,
+      libraryDocumentId: payload.libraryDocumentId || null,
+      libraryPath: payload.libraryPath || null,
+      libraryTitle: payload.libraryTitle || '',
+      libraryAuthors: payload.libraryAuthors || '',
     };
     const live = surviveRef.current || {};
+    const requestedPage = Math.trunc(Number(payload.initialPage));
+    const initialPageIndex = Number.isFinite(requestedPage) && requestedPage > 0
+      ? Math.min(pages.length - 1, requestedPage - 1)
+      : 0;
     const initialTab = {
       id: makeId('tab'),
       agentSessionId: makeId('agent'),
@@ -913,7 +1300,7 @@ export default function App({ agentHost } = {}) {
       edit: nextEdit,
       baseline: JSON.stringify(nextEdit),
       history: { past: [], future: [] },
-      currentPageId: pages[0]?.id || null,
+      currentPageId: pages[initialPageIndex]?.id || null,
       tool: 'select',
       selectedId: null,
       styles: live.styles || DEFAULT_STYLES,
@@ -933,17 +1320,104 @@ export default function App({ agentHost } = {}) {
     if (payload.path) lastDirRef.current = parentDir(payload.path);
   }, [activateTab]);
 
-  const openFileObject = useCallback(async (file) => {
-    if (!file || busyRef.current) return;
-    const maxBytes = meta?.limits?.maxFileBytes || 200 * 1024 * 1024;
-    if (file.size > maxBytes) {
-      const message = `这个文件超过 ${Math.round(maxBytes / 1024 / 1024)} MB 上限，无法打开。`;
-      setLastOpenError(message);
-      showToast(message, 'error');
+  const openLibraryDocument = useCallback(async (libraryDocument, options = {}) => {
+    const owner = libraryRef.current;
+    if (!owner) throw new Error('请先打开一个知识库。');
+    if (!libraryDocument || busyRef.current) throw new Error('正在处理另一个操作，请稍候。');
+
+    const alreadyOpen = flushActiveTab().find((tab) => (
+      tab.doc?.libraryId === owner.id && tab.doc?.libraryDocumentId === libraryDocument.id
+    ));
+    if (alreadyOpen) {
+      let jumpedPageId = null;
+      const requestedPage = Math.trunc(Number(options.initialPage));
+      if (Number.isFinite(requestedPage) && requestedPage > 0) {
+        const index = Math.min(alreadyOpen.edit.pages.length - 1, requestedPage - 1);
+        const pageId = alreadyOpen.edit.pages[index]?.id;
+        if (pageId) {
+          jumpedPageId = pageId;
+          const updatedTabs = tabsRef.current.map((tab) => (
+            tab.id === alreadyOpen.id
+              ? { ...tab, currentPageId: pageId, selectedId: null }
+              : tab
+          ));
+          tabsRef.current = updatedTabs;
+          setTabs(updatedTabs);
+        }
+      }
+      const switched = switchTab(alreadyOpen.id);
+      if (switched && jumpedPageId) {
+        currentPageIdRef.current = jumpedPageId;
+        setCurrentPageId(jumpedPageId);
+        selectedIdRef.current = null;
+        setSelectedId(null);
+      }
+      showLibraryRef.current = false;
+      setShowLibrary(false);
       return;
     }
-    if (!/\.pdf$/i.test(file.name || '') && file.type !== 'application/pdf') {
-      showToast('请选择 PDF 文件（.pdf）。', 'error');
+
+    beginBusy('opening');
+    setOpeningName(libraryDocument.title || libraryDocument.originalName || 'PDF');
+    setLastOpenError('');
+    let nextPdf = null;
+    let loadingPdf = null;
+    try {
+      const query = new URLSearchParams({ id: owner.id, documentId: libraryDocument.id });
+      const response = await fetch(`${API_ROOT}/libraries/file?${query.toString()}`, { cache: 'no-store' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `无法打开这篇文献（HTTP ${response.status}）。`);
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      loadingPdf = loadPdfjsDocument(bytes);
+      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(bytes), loadingPdf]);
+      nextPdf = loadedPdf;
+      loadingPdf = null;
+      if (!info.pageCount) throw new Error('这个 PDF 没有可显示的页面。');
+      const name = decodeHeader(response.headers.get('x-pdf-name'))
+        || libraryDocument.originalName || `${libraryDocument.title || '未命名'}.pdf`;
+      const revision = response.headers.get('x-pdf-revision') || null;
+      const modifiedAt = decodeHeader(response.headers.get('x-pdf-modified')) || null;
+      const sizeHeader = Number(response.headers.get('x-pdf-size'));
+      const managedPath = libraryPdfPath(owner, libraryDocument);
+      await addDocumentTab({
+        bytes,
+        name,
+        path: managedPath,
+        revision,
+        size: Number.isFinite(sizeHeader) ? sizeHeader : bytes.byteLength,
+        modifiedAt,
+        libraryId: owner.id,
+        libraryDocumentId: libraryDocument.id,
+        libraryPath: managedPath,
+        libraryTitle: libraryDocument.title || '',
+        libraryAuthors: libraryDocument.authors || '',
+        initialPage: options.initialPage,
+      }, info, nextPdf);
+      nextPdf = null;
+      showLibraryRef.current = false;
+      setShowLibrary(false);
+      showToast(`已打开 ${libraryDocument.title || name}`, 'success');
+    } catch (error) {
+      if (loadingPdf) destroyPdfjsWhenReady(loadingPdf);
+      if (nextPdf) {
+        try { await destroyPdfjsDocument(nextPdf); } catch { /* noop */ }
+      }
+      const message = describeError(error);
+      setLastOpenError(message);
+      throw new Error(message);
+    } finally {
+      endBusy();
+    }
+  }, [addDocumentTab, beginBusy, endBusy, showToast, switchTab]);
+
+  const openFileObject = useCallback(async (file, options = {}) => {
+    if (!file || busyRef.current) return;
+    const lowerName = String(file.name || '').toLowerCase();
+    const isCitationFile = /\.(ris|nbib|bib|enw|citation|json|txt)$/i.test(lowerName);
+    if (isCitationFile && !libraryRef.current) {
+      showToast('请先新建或打开知识库，再导入引用文件。', 'info');
       return;
     }
     beginBusy('opening');
@@ -951,27 +1425,119 @@ export default function App({ agentHost } = {}) {
     setLastOpenError('');
     let nextPdf = null;
     let loadingPdf = null;
+    let temporaryLibrary = null;
     try {
+      let targetLibrary = libraryRef.current;
+      if (!targetLibrary) {
+        const created = await libraryFetch('/libraries/temporary', { method: 'POST' });
+        targetLibrary = created.library;
+        temporaryLibrary = targetLibrary;
+        rememberLibrary(targetLibrary, false);
+      }
+
+      if (isCitationFile) {
+        const saved = await libraryFetch(
+          `/libraries/import-citations?id=${encodeURIComponent(targetLibrary.id)}`,
+          jsonOptions('POST', {
+            text: await file.text(),
+            fileName: file.name || 'citations.ris',
+          }),
+        );
+        const total = Array.isArray(saved.documents) ? saved.documents.length : 0;
+        setLibraryRevision((value) => value + 1);
+        showToast(
+          saved.duplicates
+            ? `已加入 ${total} 条引用记录；${saved.duplicates} 条已经存在。`
+            : `已加入 ${total} 条引用记录（仅题录，暂无 PDF）。`,
+          'success',
+        );
+        return;
+      }
+
       const bytes = new Uint8Array(await file.arrayBuffer());
-      loadingPdf = loadPdfjsDocument(bytes);
-      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(bytes), loadingPdf]);
+      const uploadQuery = new URLSearchParams({
+        id: targetLibrary.id,
+        filename: file.name || '未命名.pdf',
+      });
+      const uploadResponse = await fetch(`${API_ROOT}/libraries/import-upload?${uploadQuery.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: bytes,
+      });
+      const uploadBody = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || !uploadBody.ok) {
+        throw new Error(uploadBody.error || `导入知识库失败（HTTP ${uploadResponse.status}）。`);
+      }
+      const libraryDocument = uploadBody.document;
+      const importKind = uploadBody.kind || libraryDocument.source || 'file';
+      const isPdfImport = importKind === 'pdf' && libraryDocument.hasPdf !== false;
+      if (options.importOnly || !isPdfImport) {
+        setLibraryRevision((value) => value + 1);
+        if (isPdfImport && !libraryDocument.hasSummary) {
+          void ensureLibrarySummary(targetLibrary.id, libraryDocument);
+        }
+        const label = libraryDocument.title || libraryDocument.originalName || file.name || '文件';
+        if (isPdfImport && libraryDocument.hasSummary) {
+          showToast(`已加入知识库：${label}`, 'success');
+        } else if (isPdfImport) {
+          showToast(`已导入知识库：${label}；文章总结正在后台生成。`, 'success');
+        } else {
+          showToast(libraryDocument.duplicate ? `知识库中已有：${label}` : `已导入知识库：${label}`, 'success');
+        }
+        if (!options.importOnly) {
+          showLibraryRef.current = true;
+          setShowLibrary(true);
+        }
+        return;
+      }
+      const storedQuery = new URLSearchParams({ id: targetLibrary.id, documentId: libraryDocument.id });
+      const storedResponse = await fetch(`${API_ROOT}/libraries/file?${storedQuery.toString()}`, { cache: 'no-store' });
+      if (!storedResponse.ok) {
+        const body = await storedResponse.json().catch(() => ({}));
+        throw new Error(body.error || `无法打开导入后的文献（HTTP ${storedResponse.status}）。`);
+      }
+      const storedBytes = new Uint8Array(await storedResponse.arrayBuffer());
+      loadingPdf = loadPdfjsDocument(storedBytes);
+      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(storedBytes), loadingPdf]);
       nextPdf = loadedPdf;
       loadingPdf = null;
       if (!info.pageCount) throw new Error('这个 PDF 没有可显示的页面。');
+      const name = decodeHeader(storedResponse.headers.get('x-pdf-name')) || file.name || '未命名.pdf';
+      const revision = storedResponse.headers.get('x-pdf-revision') || null;
+      const modifiedAt = decodeHeader(storedResponse.headers.get('x-pdf-modified')) || null;
+      const sizeHeader = Number(storedResponse.headers.get('x-pdf-size'));
+      const managedPath = libraryPdfPath(targetLibrary, libraryDocument);
       await addDocumentTab({
-        bytes,
-        name: file.name || '未命名.pdf',
-        path: null,
-        revision: null,
-        size: file.size,
-        modifiedAt: file.lastModified ? new Date(file.lastModified).toISOString() : null,
+        bytes: storedBytes,
+        name,
+        // A temporary library is an internal reading session, not a save
+        // destination. Keep its managed path for loading and summary storage,
+        // but leave doc.path empty so Save / Save-and-close keep the original
+        // untitled-PDF behaviour: choose an external file before closing.
+        path: targetLibrary.kind === 'temporary' ? null : managedPath,
+        revision,
+        size: Number.isFinite(sizeHeader) ? sizeHeader : storedBytes.byteLength,
+        modifiedAt,
+        libraryId: targetLibrary.id,
+        libraryDocumentId: libraryDocument.id,
+        libraryPath: managedPath,
+        libraryTitle: libraryDocument.title || '',
+        libraryAuthors: libraryDocument.authors || '',
       }, info, nextPdf);
       nextPdf = null;
-      showToast(`已打开 ${file.name || 'PDF'}`, 'success');
+      showToast(libraryDocument.duplicate ? `已打开 ${name}` : `已打开并加入知识库：${name}`, 'success');
     } catch (error) {
-      if (loadingPdf) loadingPdf.then((pdf) => pdf.destroy()).catch(() => {});
+      if (loadingPdf) destroyPdfjsWhenReady(loadingPdf);
       if (nextPdf) {
-        try { await nextPdf.destroy(); } catch { /* noop */ }
+        try { await destroyPdfjsDocument(nextPdf); } catch { /* noop */ }
+      }
+      if (temporaryLibrary && libraryRef.current?.id === temporaryLibrary.id) {
+        rememberLibrary(null, false);
+        await fetch(API_ROOT + '/libraries/close', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: temporaryLibrary.id }),
+        }).catch(() => {});
       }
       const message = describeError(error);
       setLastOpenError(message);
@@ -979,7 +1545,7 @@ export default function App({ agentHost } = {}) {
     } finally {
       endBusy();
     }
-  }, [addDocumentTab, beginBusy, endBusy, meta, showToast]);
+  }, [addDocumentTab, beginBusy, endBusy, ensureLibrarySummary, rememberLibrary, showToast]);
 
   const openPath = useCallback(async (path) => {
     if (!path || busyRef.current) return;
@@ -1025,9 +1591,9 @@ export default function App({ agentHost } = {}) {
       lastDirRef.current = parentDir(openedPath);
       showToast(`已打开 ${name}`, 'success');
     } catch (error) {
-      if (loadingPdf) loadingPdf.then((pdf) => pdf.destroy()).catch(() => {});
+      if (loadingPdf) destroyPdfjsWhenReady(loadingPdf);
       if (nextPdf) {
-        try { await nextPdf.destroy(); } catch { /* noop */ }
+        try { await destroyPdfjsDocument(nextPdf); } catch { /* noop */ }
       }
       const message = describeError(error);
       setLastOpenError(message);
@@ -1057,10 +1623,48 @@ export default function App({ agentHost } = {}) {
     openBrowser('open');
   }, [meta, openBrowser]);
 
-  const onPickOpen = useCallback((path) => {
+  const onPickOpen = useCallback(async (path) => {
     setFileBrowser(null);
-    void openPath(path);
-  }, [openPath]);
+    const owner = libraryRef.current;
+    if (!owner) {
+      void openPath(path);
+      return;
+    }
+    if (/\.(ris|nbib|bib|enw|citation|json|txt)$/i.test(path || '')) {
+      beginBusy('opening');
+      try {
+        const saved = await libraryFetch(
+          '/libraries/import-citations',
+          jsonOptions('POST', { id: owner.id, path }),
+        );
+        setLibraryRevision((value) => value + 1);
+        showToast(`已加入 ${saved.documents?.length || 0} 条引用记录（仅题录，暂无 PDF）。`, 'success');
+      } catch (error) {
+        const message = describeError(error);
+        setLastOpenError(message);
+        showToast(message, 'error');
+      } finally {
+        endBusy();
+      }
+      return;
+    }
+    try {
+      const imported = await libraryFetch('/libraries/import', jsonOptions('POST', { id: owner.id, path }));
+      const importedDocument = imported.document;
+      if (imported.kind === 'pdf' || importedDocument?.source === 'pdf') {
+        await openLibraryDocument(importedDocument);
+        return;
+      }
+      setLibraryRevision((value) => value + 1);
+      const label = importedDocument?.title || importedDocument?.originalName || baseName(path);
+      const prefix = imported.kind === 'markdown' ? '已导入 Markdown：' : '已导入知识库：';
+      showToast(importedDocument?.duplicate ? `知识库中已有：${label}` : `${prefix}${label}`, 'success');
+    } catch (error) {
+      const message = describeError(error);
+      setLastOpenError(message);
+      showToast(message, 'error');
+    }
+  }, [beginBusy, endBusy, openLibraryDocument, openPath, showToast]);
 
   const buildOutputFor = useCallback(async (editSnapshot, docSnapshot) => {
     return buildEditedPdf({
@@ -1123,18 +1727,48 @@ export default function App({ agentHost } = {}) {
       });
       const body = await response.json().catch(() => ({}));
       if (response.ok && body.ok) {
+        const staysInLibrary = Boolean(
+          currentDoc.libraryId && currentDoc.libraryDocumentId && currentDoc.libraryPath
+          && normalizeFileKey(targetPath) === normalizeFileKey(currentDoc.libraryPath),
+        );
         const nextDoc = {
           ...currentDoc,
           path: body.path || targetPath,
-          name: body.name || baseName(targetPath),
+          name: staysInLibrary ? currentDoc.name : (body.name || baseName(targetPath)),
           revision: body.revision || null,
           size: body.size ?? output.byteLength,
           modifiedAt: body.modifiedAt || new Date().toISOString(),
+          libraryId: staysInLibrary ? currentDoc.libraryId : null,
+          libraryDocumentId: staysInLibrary ? currentDoc.libraryDocumentId : null,
+          libraryPath: staysInLibrary ? currentDoc.libraryPath : null,
+          libraryTitle: staysInLibrary ? currentDoc.libraryTitle : '',
+          libraryAuthors: staysInLibrary ? currentDoc.libraryAuthors : '',
         };
         docRef.current = nextDoc;
         setDoc(nextDoc);
         baselineRef.current = JSON.stringify(editAtStart);
         lastDirRef.current = parentDir(nextDoc.path || targetPath);
+        if (staysInLibrary) {
+          try {
+            const syncResponse = await fetch(API_ROOT + '/libraries/document-sync', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                id: currentDoc.libraryId,
+                documentId: currentDoc.libraryDocumentId,
+                revision: nextDoc.revision,
+                sizeBytes: nextDoc.size,
+                pageCount: currentDoc.pageCount,
+              }),
+            });
+            if (!syncResponse.ok) {
+              const syncBody = await syncResponse.json().catch(() => ({}));
+              showToast(syncBody.error || 'PDF 已保存，但知识库索引没有同步成功。', 'error');
+            }
+          } catch {
+            showToast('PDF 已保存，但知识库索引没有同步成功。', 'error');
+          }
+        }
         if (options.closeOnSuccess) {
           closeTabNow(activeTabIdRef.current, '已保存并关闭当前 PDF。');
           return;
@@ -1601,7 +2235,6 @@ export default function App({ agentHost } = {}) {
     [edit, selectedId],
   );
   const dirty = Boolean(doc && edit) && JSON.stringify(edit) !== baselineRef.current;
-  const maxBytes = meta?.limits?.maxFileBytes || 200 * 1024 * 1024;
   const displayTabs = tabs.map((tab) => {
     const active = tab.id === activeTabId;
     return {
@@ -1617,11 +2250,20 @@ export default function App({ agentHost } = {}) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    void openFileObject(file);
+    const importOnly = libraryImportOnlyRef.current;
+    libraryImportOnlyRef.current = false;
+    void openFileObject(file, { importOnly: importOnly && Boolean(libraryRef.current) });
   }, [openFileObject]);
 
   const pickLocalFile = useCallback(() => {
     if (busyRef.current) return;
+    libraryImportOnlyRef.current = false;
+    fileInputRef.current?.click();
+  }, []);
+
+  const pickLibraryImportFile = useCallback(() => {
+    if (busyRef.current) return;
+    libraryImportOnlyRef.current = true;
     fileInputRef.current?.click();
   }, []);
 
@@ -1648,14 +2290,6 @@ export default function App({ agentHost } = {}) {
     setDragActive(false);
     const file = event.dataTransfer.files[0];
     if (busyRef.current) return;
-    if (!/\.pdf$/i.test(file.name || '') && file.type !== 'application/pdf') {
-      showToast('请拖入一个 PDF 文件（.pdf）。', 'error');
-      return;
-    }
-    if (file.size > maxBytes) {
-      showToast(`这个文件超过 ${Math.round(maxBytes / 1024 / 1024)} MB 上限，无法打开。`, 'error');
-      return;
-    }
     void openFileObject(file);
   };
 
@@ -1776,7 +2410,7 @@ export default function App({ agentHost } = {}) {
     <input
       ref={fileInputRef}
       type="file"
-      accept="application/pdf,.pdf"
+      accept={library ? undefined : 'application/pdf,.pdf'}
       className="pdfs-visually-hidden"
       onChange={handleFileInput}
       aria-hidden="true"
@@ -1790,9 +2424,9 @@ export default function App({ agentHost } = {}) {
         {styleTag}
         <div className="pdfs-boot" role="status">
           <div className="pdfs-boot-mark"><Icon name="file" size={26} /></div>
-          <div className="pdfs-boot-title">PDF 工作室</div>
+          <div className="pdfs-boot-title">PDF 知识库</div>
           <span className="pdfs-spinner" aria-hidden="true" />
-          <p>正在准备编辑器…</p>
+          <p>正在准备知识库与编辑器…</p>
         </div>
       </div>
     );
@@ -1804,7 +2438,7 @@ export default function App({ agentHost } = {}) {
         {styleTag}
         <div className="pdfs-boot" role="alert">
           <div className="pdfs-boot-mark pdfs-boot-mark-error"><Icon name="alert" size={26} /></div>
-          <div className="pdfs-boot-title">没能连接到 PDF 工作室</div>
+          <div className="pdfs-boot-title">没能连接到 PDF 知识库</div>
           <p>{bootError}</p>
           <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={() => void loadMeta()}>
             <Icon name="refresh" size={16} />重试
@@ -1815,25 +2449,49 @@ export default function App({ agentHost } = {}) {
   }
 
 
+  const hasDocument = Boolean(doc && edit && pdfDoc);
+  const libraryVisible = Boolean(library && showLibrary);
+
   return (
     <div {...rootProps}>
       {styleTag}
       {hiddenFileInput}
 
-      {!doc || !edit || !pdfDoc ? (
-        <Welcome
+      {library && (showLibrary || libraryMounted) ? (
+        <div className="pdfs-view-slot" hidden={!showLibrary}>
+          <LibraryWorkspace
+            key={library.id}
+            library={library}
+            revision={libraryRevision}
+            summaryJobs={summaryJobs}
+            agentHost={agentHost}
+            onEnsureSummary={ensureLibrarySummary}
+            onCloseLibrary={closeLocalLibrary}
+            onOpenDocument={openLibraryDocument}
+            onImportLocal={pickLibraryImportFile}
+            onChanged={() => setLastOpenError('')}
+          />
+        </div>
+      ) : null}
+
+      {!hasDocument && !libraryVisible ? (
+        <LibraryLauncher
           meta={meta}
           error={lastOpenError}
-          onOpenPath={requestOpen}
-          onPickLocal={pickLocalFile}
           onDismissError={() => setLastOpenError('')}
+          onOpenLibrary={openLocalLibrary}
+          onCreateLibrary={createLocalLibrary}
+          onPickLocal={pickLocalFile}
         />
-      ) : (
+      ) : null}
+
+      {hasDocument ? (
+        <div className="pdfs-view-slot" hidden={libraryVisible}>
         <div className="pdfs-app">
           <header className="pdfs-topbar">
             <div className="pdfs-brand">
               <span className="pdfs-brand-mark"><Icon name="file" size={18} /></span>
-              <span className="pdfs-brand-name">PDF 工作室</span>
+              <span className="pdfs-brand-name">PDF 知识库</span>
             </div>
             <span className="pdfs-topbar-sep" aria-hidden="true" />
             <div className="pdfs-workspace-summary" title={doc.path || doc.name}>
@@ -2114,6 +2772,7 @@ export default function App({ agentHost } = {}) {
                 agentTitle={doc.name}
                 agentAsk={agentAsk}
                 onAgentAskHandled={() => setAgentAsk(null)}
+                onReturnToLibrary={library ? returnToLibrary : null}
               />
             ) : null}
           </div>
@@ -2128,7 +2787,8 @@ export default function App({ agentHost } = {}) {
             </div>
           ) : null}
         </div>
-      )}
+        </div>
+      ) : null}
 
       {dragActive && (!doc || !edit || !pdfDoc) ? (
         <div className="pdfs-drop-overlay" aria-hidden="true">

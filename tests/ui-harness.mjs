@@ -34,7 +34,7 @@ const summaryContext = {
         async *stream() {
           yield {
             type: 'text-delta',
-            text: '这是一份用于体验 PDF 工作室功能的示例文档，介绍了本地编辑、批注与保存流程。\n\n文档还包含批注练习页和保存前检查清单，供读者练习标记与页面整理。',
+            text: '近日，[[A:示例作者]]团队在《示例期刊》发表了题为[[T:PDF 工作室示例文档]]的研究论文。该研究介绍本地编辑、批注与保存流程，[[K:说明文件解析、编辑和导出都在本机完成，原文不会被改动]]。\n\n文档还包含批注练习页和保存前检查清单，供读者练习标记与页面整理。',
           };
           yield { type: 'finish', reason: { kind: 'stop' } };
         },
@@ -76,6 +76,23 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(file)) { res.writeHead(404).end(); return; }
       res.writeHead(200, { 'content-type': MIME[path.extname(name)] || 'application/octet-stream', 'cache-control': 'no-store' });
       res.end(await fsp.readFile(file));
+      return;
+    }
+    // The queue tests assert the full ten-slot ceiling. Let the test host report
+    // a roomy, deterministic memory sample so a busy development PC (or a
+    // browser left open by another test) cannot make those tests flaky. The
+    // production host still uses the real operating-system sample.
+    if (url.pathname === '/api/pdf-studio/libraries/memory' && req.method === 'GET') {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({
+        ok: true,
+        totalMemory: 32 * 1024 ** 3,
+        freeMemory: 16 * 1024 ** 3,
+        processRss: 0,
+        processHeapUsed: 0,
+        processHeapTotal: 0,
+        externalMemory: 0,
+      }));
       return;
     }
     if (url.pathname.startsWith('/api/pdf-studio')) {

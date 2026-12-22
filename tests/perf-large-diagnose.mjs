@@ -10,7 +10,7 @@ const pdf = process.env.PDF_STUDIO_PERF_PDF || path.join(here, 'datasets', 'larg
 const dpr = Number(process.env.DPR || 1);
 
 const browser = await chromium.launch({
-  executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   headless: true,
   args: ['--no-sandbox'],
 });

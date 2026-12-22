@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import Icon from './icons.jsx';
 import { AgentDock } from './agent-dock.jsx';
+import { parseSummaryMarkup } from './summary-format.js';
 
 const TOOL_LABELS = {
   text: '文本',
@@ -276,10 +277,7 @@ function AnnotationControls({
 function DocumentSummaryPanel({ state, onRefresh }) {
   const status = state?.status || 'idle';
   const loading = status === 'loading';
-  const paragraphs = String(state?.text || '')
-    .split(/\n\s*\n/)
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const paragraphs = parseSummaryMarkup(state?.text);
 
   return (
     <section className={`pdfs-summary${loading ? ' is-loading' : ''}`} aria-label="文档摘要" aria-busy={loading}>
@@ -328,7 +326,15 @@ function DocumentSummaryPanel({ state, onRefresh }) {
       {status === 'success' ? (
         <>
           <div className="pdfs-summary-text">
-            {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            {paragraphs.map((paragraph, index) => (
+              <p key={index}>
+                {paragraph.map((run, runIndex) => (
+                  run.kind === 'text'
+                    ? run.text
+                    : <strong key={runIndex} className={`pdfs-summary-emphasis pdfs-summary-${run.kind}`}>{run.text}</strong>
+                ))}
+              </p>
+            ))}
           </div>
           <div className="pdfs-summary-foot">
             <span>{state.model ? `由 ${state.model} 生成` : '由当前 DSH 模型生成'}</span>
@@ -352,7 +358,6 @@ export default function PropertyPanel({
   onSelectedPatch,
   onDeleteSelected,
   onDuplicateSelected,
-  onMetaChange,
   summaryState,
   onRefreshSummary,
   agentHost,
@@ -360,6 +365,7 @@ export default function PropertyPanel({
   agentTitle,
   agentAsk,
   onAgentAskHandled,
+  onReturnToLibrary,
 }) {
   const textAreaRef = useRef(null);
   const commentAreaRef = useRef(null);
@@ -483,6 +489,11 @@ export default function PropertyPanel({
               </button>
             </>
           ) : null}
+          {onReturnToLibrary ? (
+            <button type="button" className="pdfs-icon-btn pdfs-props-return" onClick={onReturnToLibrary} title="返回上一级：知识库" aria-label="返回上一级：知识库">
+              {'<<<'}
+            </button>
+          ) : null}
           <button type="button" className="pdfs-icon-btn pdfs-props-close" onClick={onClose} title="关闭属性面板" aria-label="关闭属性面板">
             <Icon name="x" size={16} />
           </button>
@@ -513,30 +524,6 @@ export default function PropertyPanel({
           </section>
         ) : null}
 
-        <section className="pdfs-prop-section pdfs-meta-section">
-          <h3>文档信息</h3>
-          <label className="pdfs-field">
-            <span className="pdfs-field-label">标题</span>
-            <input className="pdfs-text-input" value={edit?.meta?.title || ''} placeholder="未设置标题"
-              onChange={(event) => onMetaChange('title', event.target.value)} spellCheck={false} />
-          </label>
-          <label className="pdfs-field">
-            <span className="pdfs-field-label">作者</span>
-            <input className="pdfs-text-input" value={edit?.meta?.author || ''} placeholder="未设置作者"
-              onChange={(event) => onMetaChange('author', event.target.value)} spellCheck={false} />
-          </label>
-          <label className="pdfs-field">
-            <span className="pdfs-field-label">主题</span>
-            <input className="pdfs-text-input" value={edit?.meta?.subject || ''} placeholder="未设置主题"
-              onChange={(event) => onMetaChange('subject', event.target.value)} spellCheck={false} />
-          </label>
-          <label className="pdfs-field">
-            <span className="pdfs-field-label">关键词</span>
-            <input className="pdfs-text-input" value={edit?.meta?.keywords || ''} placeholder="用逗号分隔"
-              onChange={(event) => onMetaChange('keywords', event.target.value)} spellCheck={false} />
-          </label>
-          <p className="pdfs-field-note">这些信息会在保存时写入 PDF 属性。当前编辑会保留原文件，除非你明确保存。</p>
-        </section>
       </div>
     </aside>
   );

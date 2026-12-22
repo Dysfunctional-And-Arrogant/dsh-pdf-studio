@@ -22,9 +22,16 @@ page.on('pageerror', (error) => errors.push(String(error?.stack || error)));
 page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
 
 let summaryRequests = 0;
-await page.route('**/api/pdf-studio/summary', async (route) => {
-  summaryRequests += 1;
-  await new Promise((resolve) => setTimeout(resolve, 350));
+await page.route('**/api/pdf-studio/libraries/summary**', async (route) => {
+  // Count only model-generating POSTs. Reading a pinned summary on remount is
+  // a GET and must not look like a fresh generation.
+  if (route.request().method() === 'POST') {
+    summaryRequests += 1;
+    // The catalog round-trip now opens a temporary library before the editor
+    // appears. Give the fixture enough time for the loading state to be
+    // observable after `.pdfs-sheet` becomes visible.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
   await route.continue();
 });
 
@@ -45,6 +52,32 @@ try {
   await page.waitForSelector('.pdfs-summary-text', { timeout: 30000 });
   const summaryText = await page.locator('.pdfs-summary-text').innerText();
   assert(summaryText.includes('示例文档') && summaryText.includes('批注练习页'), 'summary should render the model response');
+  assert(!summaryText.includes('[['), 'summary markup should not leak literal tag markers');
+  const title = page.locator('.pdfs-summary-title');
+  const authors = page.locator('.pdfs-summary-authors');
+  const keyPoint = page.locator('.pdfs-summary-key');
+  assert(await title.count() === 1 && await title.innerText() === 'PDF 工作室示例文档', 'title should use the blue title span');
+  assert(await authors.count() === 1 && await authors.innerText() === '示例作者', 'authors should use the author span');
+  assert(await keyPoint.count() === 1 && (await keyPoint.innerText()).includes('原文不会被改动'), 'key point should use the key span');
+  const titleStyle = await title.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { color: style.color, fontWeight: style.fontWeight, fontStyle: style.fontStyle };
+  });
+  const authorsStyle = await authors.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { color: style.color, fontWeight: style.fontWeight, fontStyle: style.fontStyle };
+  });
+  const keyStyle = await keyPoint.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { color: style.color, fontWeight: style.fontWeight, fontStyle: style.fontStyle };
+  });
+  assert(titleStyle.color === 'rgb(21, 89, 181)' && titleStyle.fontWeight === '700' && titleStyle.fontStyle === 'normal',
+    `title should be blue, bold and upright: ${JSON.stringify(titleStyle)}`);
+  assert(authorsStyle.color === 'rgb(17, 17, 17)' && authorsStyle.fontWeight === '700' && authorsStyle.fontStyle === 'normal',
+    `authors should be black and bold: ${JSON.stringify(authorsStyle)}`);
+  assert(keyStyle.color === 'rgb(192, 38, 45)' && keyStyle.fontWeight === '700' && keyStyle.fontStyle === 'normal',
+    `key point should be red and bold: ${JSON.stringify(keyStyle)}`);
+  assert(await page.locator('.pdfs-summary-text script').count() === 0, 'summary should never inject HTML');
   assert(await page.locator('.pdfs-summary-foot').innerText().then((text) => text.includes('summary-fixture') && text.includes('仅作阅读参考')),
     'summary should show its model attribution');
   assert(summaryRequests === 1, 'the summary should be requested once for the opened file');
@@ -70,7 +103,8 @@ try {
     'summary should still be visible after the sidebar round trip');
   assert(await page.locator('.pdfs-tool-btn[aria-pressed]').count() === 5 && await page.locator('.pdfs-tool-btn[title*="选字"]').count() === 0,
     'neither old selection button should be in the toolbar');
-  assert((await page.locator('.pdfs-props').innerText()).includes('文档信息'), 'document metadata controls should still be available');
+  assert(!(await page.locator('.pdfs-props').innerText()).includes('文档信息'),
+    'bibliographic metadata should live in the library detail pane, not the PDF property panel');
 
   if (errors.length) throw new Error(`browser errors: ${JSON.stringify(errors)}`);
   console.log('Document summary UI E2E OK');

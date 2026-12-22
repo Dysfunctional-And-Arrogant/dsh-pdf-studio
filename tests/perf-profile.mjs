@@ -6,7 +6,7 @@ const base = 'http://127.0.0.1:7391';
 const pdf = process.env.PDF_STUDIO_PERF_PDF;
 if (!pdf) throw new Error('Set PDF_STUDIO_PERF_PDF');
 const browser = await chromium.launch({
-  executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   headless: true,
   args: ['--no-sandbox'],
 });

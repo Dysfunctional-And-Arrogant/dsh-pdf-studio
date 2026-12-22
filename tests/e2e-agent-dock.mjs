@@ -25,7 +25,7 @@ async function makeSecondPdf(file) {
 await makeSecondPdf(secondPath);
 
 const browser = await chromium.launch({
-  executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   headless: true,
   args: ['--no-sandbox'],
 });
@@ -204,6 +204,17 @@ try {
   console.log('Per-tab Agent context / sidebar / close E2E OK');
 } catch (error) {
   await page.screenshot({ path: path.join(artifacts, 'agent-inline-failure.png') }).catch(() => {});
+  try {
+    console.error('agent debug:', JSON.stringify(await page.evaluate(() => {
+      const a = window.__dshPDFTest?.agent;
+      return a ? {
+        created: a.created, archived: a.archived, retained: a.retained,
+        sessions: Object.fromEntries([...a.sessions].map(([id, s]) => [id, { ...s }])),
+      } : null;
+    })));
+  } catch (evaluateError) {
+    console.error('agent debug unavailable:', evaluateError);
+  }
   console.error(error);
   process.exitCode = 1;
 } finally {

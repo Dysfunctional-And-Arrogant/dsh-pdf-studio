@@ -197,7 +197,7 @@ export function ConflictDialog({ title, message, path, onOverwrite, onSaveAs, on
       <p className="pdfs-dialog-text">{message}</p>
       {path ? <div className="pdfs-conflict-path"><Icon name="file" size={15} /><span>{path}</span></div> : null}
       <p className="pdfs-dialog-details">
-        覆盖会替换磁盘上的这个文件，无法在 PDF 工作室中自动恢复它的旧版本。
+        覆盖会替换磁盘上的这个文件，无法在 PDF 知识库中自动恢复它的旧版本。
       </p>
     </DialogShell>
   );

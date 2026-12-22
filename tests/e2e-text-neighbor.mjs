@@ -16,7 +16,7 @@ const artifacts = path.join(dir, 'artifacts');
 await fs.mkdir(artifacts, { recursive: true });
 const base = process.env.PDF_TEST_URL || 'http://127.0.0.1:7391';
 const browser = await chromium.launch({
-  executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

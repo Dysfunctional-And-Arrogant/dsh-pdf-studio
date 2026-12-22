@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "PDF Studio",
-    "description": "Open, annotate and organise local PDFs from the DSH sidebar, then save back to the original file. Parsing, editing and export stay on this device; AI summaries and chat send text excerpts to the configured DSH model."
+    "title": "PDF Knowledge Base",
+    "description": "Build a local SQLite PDF library from the DSH sidebar: import papers, keep fixed research summaries, maintain titles, authors and tags, and search them. Direct PDF annotation, page organisation and saving stay available."
   }
 }

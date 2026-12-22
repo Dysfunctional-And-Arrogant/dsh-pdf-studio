@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const dpr = Number(process.env.DPR || 1.25);
-const browser = await chromium.launch({ executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true });
+const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true });
 const context = await browser.newContext({ viewport: { width: 1536, height: 914 }, deviceScaleFactor: dpr });
 const page = await context.newPage();
 const client = await context.newCDPSession(page);

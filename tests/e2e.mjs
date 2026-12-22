@@ -16,7 +16,7 @@ const outPath = path.join(artifacts, 'demo-edited.pdf');
 await fs.rm(outPath, { force: true });
 
 const browser = await chromium.launch({
-  executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   headless: true,
 });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });

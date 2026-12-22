@@ -14,7 +14,7 @@ const base = process.env.PDF_TEST_URL || 'http://127.0.0.1:7391';
 const round = (value) => Math.round(value * 10) / 10;
 
 const browser = await chromium.launch({
-  executablePath: process.env.PDF_STUDIO_BROWSER || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   headless: true,
   args: ['--no-sandbox'],
 });

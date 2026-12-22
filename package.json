@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-pdf-studio",
-  "version": "0.1.0",
+  "version": "0.9.1",
   "type": "module",
-  "description": "PDF Studio — open, edit, annotate and save PDF documents from a DSH sidebar panel.",
+  "description": "PDF 知识库 — 在 DeepSeek Harness 中管理本地文献、Markdown 笔记与文章总结，并阅读、批注和保存 PDF。",
   "license": "MIT",
   "homepage": "https://github.com/Dysfunctional-And-Arrogant/dsh-pdf-studio#readme",
   "repository": {
@@ -18,7 +18,9 @@
     "pdf",
     "pdf-annotations",
     "pdf-editor",
-    "pdfium"
+    "pdfium",
+    "sqlite",
+    "knowledge-base"
   ],
   "exports": {
     ".": "./index.js",
@@ -30,6 +32,9 @@
   "files": [
     "index.js",
     "host.js",
+    "library.js",
+    "rag.js",
+    "rag-embedding.js",
     "client.js",
     "cordis.patch.yml",
     "icon.svg",
@@ -53,6 +58,11 @@
     "test:ui:scrollzoom": "node tests/e2e-scroll-zoom.mjs",
     "test:ui:agent": "node tests/e2e-agent-dock.mjs",
     "test:ui:summary": "node tests/e2e-summary.mjs",
+    "test:ui:summary-queue": "node tests/e2e-summary-queue.mjs",
+    "test:ui:library": "node tests/e2e-library.mjs",
+    "test:ui:library-scale": "node tests/e2e-library-scale.mjs",
+    "test:ui:group-agent": "node tests/e2e-group-agent.mjs",
+    "test:ui:pdfjs-cleanup": "node tests/e2e-pdfjs-cleanup.mjs",
     "test:ui:cache": "node tests/e2e-render-cache.mjs",
     "test:ui:links": "node tests/e2e-links.mjs",
     "perf:ui:continuous": "node tests/perf-continuous.mjs",

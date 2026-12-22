@@ -443,7 +443,7 @@ var require_trees = __commonJS({
       var extra = desc.stat_desc.extra_bits;
       var base = desc.stat_desc.extra_base;
       var max_length = desc.stat_desc.max_length;
-      var h;
+      var h2;
       var n, m;
       var bits3;
       var xbits;
@@ -453,8 +453,8 @@ var require_trees = __commonJS({
         s.bl_count[bits3] = 0;
       }
       tree[s.heap[s.heap_max] * 2 + 1] = 0;
-      for (h = s.heap_max + 1; h < HEAP_SIZE; h++) {
-        n = s.heap[h];
+      for (h2 = s.heap_max + 1; h2 < HEAP_SIZE; h2++) {
+        n = s.heap[h2];
         bits3 = tree[tree[n * 2 + 1] * 2 + 1] + 1;
         if (bits3 > max_length) {
           bits3 = max_length;
@@ -491,7 +491,7 @@ var require_trees = __commonJS({
       for (bits3 = max_length; bits3 !== 0; bits3--) {
         n = s.bl_count[bits3];
         while (n !== 0) {
-          m = s.heap[--h];
+          m = s.heap[--h2];
           if (m > max_code) {
             continue;
           }
@@ -4455,10 +4455,10 @@ __export(main_exports, {
   default: () => main_default
 });
 module.exports = __toCommonJS(main_exports);
-var import_react7 = __toESM(require("react"), 1);
+var import_react12 = __toESM(require("react"), 1);
 
 // src/app.jsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 
 // src/icons.jsx
 var import_react = __toESM(require("react"), 1);
@@ -4889,15 +4889,15 @@ function drawShape(ctx, ann, viewport, scale2, draft = false) {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
   const w = Math.abs(a.x - b.x);
-  const h = Math.abs(a.y - b.y);
-  if (w < 0.3 && h < 0.3) return;
+  const h2 = Math.abs(a.y - b.y);
+  if (w < 0.3 && h2 < 0.3) return;
   ctx.save();
   if (draft) ctx.globalAlpha = 0.82;
   if (ann.fill) {
     ctx.fillStyle = rgba(ann.fill, 1, "#ffffff");
     ctx.beginPath();
-    if (isRect) ctx.rect(x, y, w, h);
-    else ctx.ellipse(x + w / 2, y + h / 2, Math.max(w / 2, 0.1), Math.max(h / 2, 0.1), 0, 0, Math.PI * 2);
+    if (isRect) ctx.rect(x, y, w, h2);
+    else ctx.ellipse(x + w / 2, y + h2 / 2, Math.max(w / 2, 0.1), Math.max(h2 / 2, 0.1), 0, 0, Math.PI * 2);
     ctx.fill();
   }
   if (!ann.fill || !draft) {
@@ -4905,8 +4905,8 @@ function drawShape(ctx, ann, viewport, scale2, draft = false) {
     ctx.lineWidth = Math.max(0.75, (Number(ann.strokeWidth) || 1.5) * scale2);
     ctx.lineJoin = "round";
     ctx.beginPath();
-    if (isRect) ctx.rect(x, y, w, h);
-    else ctx.ellipse(x + w / 2, y + h / 2, Math.max(w / 2, 0.1), Math.max(h / 2, 0.1), 0, 0, Math.PI * 2);
+    if (isRect) ctx.rect(x, y, w, h2);
+    else ctx.ellipse(x + w / 2, y + h2 / 2, Math.max(w / 2, 0.1), Math.max(h2 / 2, 0.1), 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -4954,22 +4954,22 @@ function drawMarkup(ctx, ann, viewport, scale2) {
     const x = Math.min(a.x, b.x);
     const y = Math.min(a.y, b.y);
     const w = Math.max(0.5, Math.abs(a.x - b.x));
-    const h = Math.max(0.5, Math.abs(a.y - b.y));
+    const h2 = Math.max(0.5, Math.abs(a.y - b.y));
     if (kind === "highlight") {
-      ctx.fillRect(x, y, w, h);
+      ctx.fillRect(x, y, w, h2);
       continue;
     }
     if (kind === "underline" || kind === "strike") {
-      const lineY = kind === "underline" ? y + h - 1 : y + h * 0.52;
+      const lineY = kind === "underline" ? y + h2 - 1 : y + h2 * 0.52;
       ctx.beginPath();
       ctx.moveTo(x, lineY);
       ctx.lineTo(x + w, lineY);
       ctx.stroke();
       continue;
     }
-    const amplitude = Math.max(0.8, Math.min(2.2, h * 0.09) * Math.max(0.7, scale2));
+    const amplitude = Math.max(0.8, Math.min(2.2, h2 * 0.09) * Math.max(0.7, scale2));
     const wavelength = Math.max(9, 11 * scale2);
-    const centre = y + h - Math.max(1.5, 2 * scale2);
+    const centre = y + h2 - Math.max(1.5, 2 * scale2);
     ctx.beginPath();
     for (let px2 = 0; px2 <= w; px2 += 1.6) {
       const py2 = centre + Math.sin(px2 / wavelength * Math.PI * 2) * amplitude;
@@ -7341,7 +7341,18 @@ var import_react4 = __toESM(require("react"), 1);
 
 // src/agent-dock.jsx
 var import_react3 = __toESM(require("react"), 1);
-function AgentDock({ host, sessionId, title: title2, ask, onAskHandled }) {
+function AgentDock({
+  host,
+  sessionId,
+  title: title2,
+  ask,
+  onAskHandled,
+  subtitle = "已关联当前 PDF · 产物保存到默认工作目录",
+  ariaLabel = "文档 AI 对话",
+  loadingText = "正在连接这份 PDF 的对话…",
+  sessionTitlePrefix = "PDF",
+  headerAction = null
+}) {
   const [connection, setConnection] = (0, import_react3.useState)(null);
   const [status, setStatus] = (0, import_react3.useState)("idle");
   const [error2, setError] = (0, import_react3.useState)("");
@@ -7372,7 +7383,8 @@ function AgentDock({ host, sessionId, title: title2, ask, onAskHandled }) {
     Promise.resolve(activeHost.connectAgentSession({
       workspaceId: activeHost.workspaceId,
       sessionId,
-      title: title2
+      title: title2,
+      titlePrefix: sessionTitlePrefix
     })).then((next) => {
       if (!next?.reference || next.sessionId !== sessionId) {
         try {
@@ -7406,16 +7418,21 @@ function AgentDock({ host, sessionId, title: title2, ask, onAskHandled }) {
   }, [sessionId, attempt, host?.workspaceId]);
   const retry = () => setAttempt((value) => value + 1);
   const readyToRender = Boolean(connection && host?.SessionProvider && host?.renderSlot);
+  const beforeSubmit = () => {
+    const activeHost = hostRef.current;
+    if (typeof activeHost?.unarchiveAgentSession !== "function") return void 0;
+    return activeHost.unarchiveAgentSession(sessionId);
+  };
   return /* @__PURE__ */ import_react3.default.createElement(
     "section",
     {
       className: "pdfs-agent-inline",
       id: "pdfs-agent-dock",
-      "aria-label": "文档 AI 对话",
+      "aria-label": ariaLabel,
       "data-agent-session": sessionId || ""
     },
-    /* @__PURE__ */ import_react3.default.createElement("header", { className: "pdfs-agent-inline-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-agent-mark" }, /* @__PURE__ */ import_react3.default.createElement(icons_default, { name: "message", size: 14 })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-heading" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "AI 对话"), /* @__PURE__ */ import_react3.default.createElement("span", { title: title2 || "" }, "已关联当前 PDF · 产物保存到默认工作目录"))),
-    /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-body" }, status === "loading" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder", role: "status" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react3.default.createElement("span", null, "正在连接这份 PDF 的对话…")) : null, status === "error" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder is-error", role: "alert" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: retry }, "重试")) : null, status === "unavailable" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2)) : null, readyToRender ? /* @__PURE__ */ import_react3.default.createElement(host.SessionProvider, { session: connection.reference }, host.renderSlot("pdfStudio.agentSession", { ask, onAskHandled })) : null)
+    /* @__PURE__ */ import_react3.default.createElement("header", { className: "pdfs-agent-inline-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-agent-mark" }, /* @__PURE__ */ import_react3.default.createElement(icons_default, { name: "message", size: 14 })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-heading" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "AI 对话"), /* @__PURE__ */ import_react3.default.createElement("span", { title: title2 || "" }, subtitle)), headerAction),
+    /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-body" }, status === "loading" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder", role: "status" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react3.default.createElement("span", null, loadingText)) : null, status === "error" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder is-error", role: "alert" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: retry }, "重试")) : null, status === "unavailable" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2)) : null, readyToRender ? /* @__PURE__ */ import_react3.default.createElement(host.SessionProvider, { session: connection.reference }, host.renderSlot("pdfStudio.agentSession", { ask, onAskHandled, onBeforeSubmit: beforeSubmit })) : null)
   );
 }
 function AgentSessionPanel({
@@ -7426,11 +7443,14 @@ function AgentSessionPanel({
   inputActions,
   renderFactorySlot,
   ask,
-  onAskHandled
+  onAskHandled,
+  onBeforeSubmit
 }) {
   const [askError, setAskError] = (0, import_react3.useState)("");
   const rootRef = (0, import_react3.useRef)(null);
   const handledAskRef = (0, import_react3.useRef)(null);
+  const beforeSubmitRef = (0, import_react3.useRef)(onBeforeSubmit);
+  beforeSubmitRef.current = onBeforeSubmit;
   const session = useSession((value) => value);
   const conversation = useConversation((value) => value);
   const active = conversation?.activeTargets?.size > 0 || session && !session.blank && !session.awaitingFirstTurn || Boolean(session?.running);
@@ -7439,6 +7459,30 @@ function AgentSessionPanel({
   const settling = shellPhase === "blank" && session?.openState === "loading" && summaryBlank !== true;
   const hero = shellPhase === "blank" && (session?.openState === "open" || summaryBlank === true);
   const phase = settling ? "settling" : hero ? "hero" : "active";
+  (0, import_react3.useEffect)(() => {
+    const root = rootRef.current;
+    if (!root) return void 0;
+    let started = false;
+    const begin = () => {
+      if (started) return;
+      started = true;
+      Promise.resolve().then(() => beforeSubmitRef.current?.()).catch((reason) => {
+        started = false;
+        console.warn("[PDF Studio] 发送前取消暂存失败：", reason);
+      });
+    };
+    const options = { capture: true };
+    root.addEventListener("keydown", begin, options);
+    root.addEventListener("beforeinput", begin, options);
+    root.addEventListener("input", begin, options);
+    root.addEventListener("paste", begin, options);
+    return () => {
+      root.removeEventListener("keydown", begin, options);
+      root.removeEventListener("beforeinput", begin, options);
+      root.removeEventListener("input", begin, options);
+      root.removeEventListener("paste", begin, options);
+    };
+  }, [sessionId]);
   (0, import_react3.useEffect)(() => {
     if (!ask?.text || handledAskRef.current === ask.id) return;
     handledAskRef.current = ask.id;
@@ -7477,6 +7521,42 @@ function AgentSessionPanel({
     },
     {}
   ));
+}
+
+// src/summary-format.js
+var SUMMARY_TAG = /\[\[\s*(T|A|K)\s*:\s*((?:(?!\[\[)[\s\S])*?)\s*\]\]/g;
+var SUMMARY_TAG_KIND = {
+  T: "title",
+  A: "authors",
+  K: "key"
+};
+function tokenizeParagraph(block) {
+  const runs = [];
+  let cursor = 0;
+  const pushText = (text) => {
+    if (!text) return;
+    const previous = runs[runs.length - 1];
+    if (previous?.kind === "text") previous.text += text;
+    else runs.push({ kind: "text", text });
+  };
+  for (const match of block.matchAll(SUMMARY_TAG)) {
+    const start = match.index ?? 0;
+    if (start > cursor) pushText(block.slice(cursor, start));
+    const text = match[2].trim();
+    if (text) {
+      runs.push({ kind: SUMMARY_TAG_KIND[match[1]], text });
+    } else {
+      pushText(match[0]);
+    }
+    cursor = start + match[0].length;
+  }
+  if (cursor < block.length) pushText(block.slice(cursor));
+  return runs;
+}
+function parseSummaryMarkup(value) {
+  const source = String(value ?? "").replace(/\r\n?/g, "\n").trim();
+  if (!source) return [];
+  return source.split(/\n[ \t]*\n+/).map((block) => block.trim()).filter(Boolean).map(tokenizeParagraph).filter((runs) => runs.length > 0);
 }
 
 // src/properties.jsx
@@ -7774,7 +7854,7 @@ function AnnotationControls({
 function DocumentSummaryPanel({ state, onRefresh }) {
   const status = state?.status || "idle";
   const loading = status === "loading";
-  const paragraphs = String(state?.text || "").split(/\n\s*\n/).map((item) => item.trim()).filter(Boolean);
+  const paragraphs = parseSummaryMarkup(state?.text);
   return /* @__PURE__ */ import_react4.default.createElement("section", { className: `pdfs-summary${loading ? " is-loading" : ""}`, "aria-label": "文档摘要", "aria-busy": loading }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-head" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-summary-icon" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "message", size: 18 })), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-heading" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "全文概述"), /* @__PURE__ */ import_react4.default.createElement("p", null, "基于 PDF 正文自动生成，不修改文档")), /* @__PURE__ */ import_react4.default.createElement(
     "button",
     {
@@ -7786,7 +7866,7 @@ function DocumentSummaryPanel({ state, onRefresh }) {
       "aria-label": "重新生成文档摘要"
     },
     /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "refresh", size: 15 })
-  )), loading ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-loading", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react4.default.createElement("span", null, "正在阅读正文并生成摘要…")) : null, status === "idle" ? /* @__PURE__ */ import_react4.default.createElement("p", { className: "pdfs-summary-muted" }, "打开可提取文字的 PDF 后，会自动在这里生成简要概述。") : null, status === "error" ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-error", role: "alert" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "alert", size: 15 }), /* @__PURE__ */ import_react4.default.createElement("span", null, "暂时无法生成摘要")), /* @__PURE__ */ import_react4.default.createElement("p", null, state.error), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-summary-retry", onClick: onRefresh }, "重试")) : null, status === "success" ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-text" }, paragraphs.map((paragraph, index) => /* @__PURE__ */ import_react4.default.createElement("p", { key: index }, paragraph))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-foot" }, /* @__PURE__ */ import_react4.default.createElement("span", null, state.model ? `由 ${state.model} 生成` : "由当前 DSH 模型生成"), /* @__PURE__ */ import_react4.default.createElement("span", null, "仅作阅读参考"))) : null);
+  )), loading ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-loading", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react4.default.createElement("span", null, "正在阅读正文并生成摘要…")) : null, status === "idle" ? /* @__PURE__ */ import_react4.default.createElement("p", { className: "pdfs-summary-muted" }, "打开可提取文字的 PDF 后，会自动在这里生成简要概述。") : null, status === "error" ? /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-error", role: "alert" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "alert", size: 15 }), /* @__PURE__ */ import_react4.default.createElement("span", null, "暂时无法生成摘要")), /* @__PURE__ */ import_react4.default.createElement("p", null, state.error), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-summary-retry", onClick: onRefresh }, "重试")) : null, status === "success" ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-text" }, paragraphs.map((paragraph, index) => /* @__PURE__ */ import_react4.default.createElement("p", { key: index }, paragraph.map((run, runIndex) => run.kind === "text" ? run.text : /* @__PURE__ */ import_react4.default.createElement("strong", { key: runIndex, className: `pdfs-summary-emphasis pdfs-summary-${run.kind}` }, run.text))))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-summary-foot" }, /* @__PURE__ */ import_react4.default.createElement("span", null, state.model ? `由 ${state.model} 生成` : "由当前 DSH 模型生成"), /* @__PURE__ */ import_react4.default.createElement("span", null, "仅作阅读参考"))) : null);
 }
 function PropertyPanel({
   edit,
@@ -7800,14 +7880,14 @@ function PropertyPanel({
   onSelectedPatch,
   onDeleteSelected,
   onDuplicateSelected,
-  onMetaChange,
   summaryState,
   onRefreshSummary,
   agentHost,
   agentSessionId,
   agentTitle,
   agentAsk,
-  onAgentAskHandled
+  onAgentAskHandled,
+  onReturnToLibrary
 }) {
   const textAreaRef = (0, import_react4.useRef)(null);
   const commentAreaRef = (0, import_react4.useRef)(null);
@@ -7877,7 +7957,7 @@ function PropertyPanel({
   const hasSelection = Boolean(selected);
   const panelTitle = hasSelection ? `${TOOL_LABELS[selected.type] || "批注"} · 已选中` : tool === "select" ? "文档摘要" : `工具 · ${TOOL_LABELS[tool] || "工具"}`;
   const insightMode = tool === "select" && !selected && Boolean(agentHost);
-  return /* @__PURE__ */ import_react4.default.createElement("aside", { className: `pdfs-props${insightMode ? " is-insight" : ""}`, "aria-label": "属性面板" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-head" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-kicker" }, "属性"), /* @__PURE__ */ import_react4.default.createElement("h2", null, panelTitle)), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-actions" }, hasSelection ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn", onClick: onDuplicateSelected, title: "复制一份", "aria-label": "复制选中的批注" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "copy", size: 16 })), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-danger", onClick: onDeleteSelected, title: "删除批注", "aria-label": "删除选中的批注" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "trash", size: 16 }))) : null, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-props-close", onClick: onClose, title: "关闭属性面板", "aria-label": "关闭属性面板" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "x", size: 16 })))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-scroll" }, tool === "select" && !selected ? /* @__PURE__ */ import_react4.default.createElement(DocumentSummaryPanel, { state: summaryState, onRefresh: onRefreshSummary }) : null, tool === "select" && !selected && agentHost && agentSessionId ? /* @__PURE__ */ import_react4.default.createElement(
+  return /* @__PURE__ */ import_react4.default.createElement("aside", { className: `pdfs-props${insightMode ? " is-insight" : ""}`, "aria-label": "属性面板" }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-head" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-kicker" }, "属性"), /* @__PURE__ */ import_react4.default.createElement("h2", null, panelTitle)), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-actions" }, hasSelection ? /* @__PURE__ */ import_react4.default.createElement(import_react4.default.Fragment, null, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn", onClick: onDuplicateSelected, title: "复制一份", "aria-label": "复制选中的批注" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "copy", size: 16 })), /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-danger", onClick: onDeleteSelected, title: "删除批注", "aria-label": "删除选中的批注" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "trash", size: 16 }))) : null, onReturnToLibrary ? /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-props-return", onClick: onReturnToLibrary, title: "返回上一级：知识库", "aria-label": "返回上一级：知识库" }, "<<<") : null, /* @__PURE__ */ import_react4.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-props-close", onClick: onClose, title: "关闭属性面板", "aria-label": "关闭属性面板" }, /* @__PURE__ */ import_react4.default.createElement(icons_default, { name: "x", size: 16 })))), /* @__PURE__ */ import_react4.default.createElement("div", { className: "pdfs-props-scroll" }, tool === "select" && !selected ? /* @__PURE__ */ import_react4.default.createElement(DocumentSummaryPanel, { state: summaryState, onRefresh: onRefreshSummary }) : null, tool === "select" && !selected && agentHost && agentSessionId ? /* @__PURE__ */ import_react4.default.createElement(
     AgentDock,
     {
       key: agentSessionId,
@@ -7887,43 +7967,7 @@ function PropertyPanel({
       ask: agentAsk,
       onAskHandled: onAgentAskHandled
     }
-  ) : null, editor ? /* @__PURE__ */ import_react4.default.createElement("section", { className: "pdfs-prop-section" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, hasSelection ? "样式" : "新批注样式"), editor, !hasSelection ? /* @__PURE__ */ import_react4.default.createElement("p", { className: "pdfs-field-note" }, TOOL_HINTS[tool]) : null) : null, /* @__PURE__ */ import_react4.default.createElement("section", { className: "pdfs-prop-section pdfs-meta-section" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, "文档信息"), /* @__PURE__ */ import_react4.default.createElement("label", { className: "pdfs-field" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-field-label" }, "标题"), /* @__PURE__ */ import_react4.default.createElement(
-    "input",
-    {
-      className: "pdfs-text-input",
-      value: edit?.meta?.title || "",
-      placeholder: "未设置标题",
-      onChange: (event) => onMetaChange("title", event.target.value),
-      spellCheck: false
-    }
-  )), /* @__PURE__ */ import_react4.default.createElement("label", { className: "pdfs-field" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-field-label" }, "作者"), /* @__PURE__ */ import_react4.default.createElement(
-    "input",
-    {
-      className: "pdfs-text-input",
-      value: edit?.meta?.author || "",
-      placeholder: "未设置作者",
-      onChange: (event) => onMetaChange("author", event.target.value),
-      spellCheck: false
-    }
-  )), /* @__PURE__ */ import_react4.default.createElement("label", { className: "pdfs-field" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-field-label" }, "主题"), /* @__PURE__ */ import_react4.default.createElement(
-    "input",
-    {
-      className: "pdfs-text-input",
-      value: edit?.meta?.subject || "",
-      placeholder: "未设置主题",
-      onChange: (event) => onMetaChange("subject", event.target.value),
-      spellCheck: false
-    }
-  )), /* @__PURE__ */ import_react4.default.createElement("label", { className: "pdfs-field" }, /* @__PURE__ */ import_react4.default.createElement("span", { className: "pdfs-field-label" }, "关键词"), /* @__PURE__ */ import_react4.default.createElement(
-    "input",
-    {
-      className: "pdfs-text-input",
-      value: edit?.meta?.keywords || "",
-      placeholder: "用逗号分隔",
-      onChange: (event) => onMetaChange("keywords", event.target.value),
-      spellCheck: false
-    }
-  )), /* @__PURE__ */ import_react4.default.createElement("p", { className: "pdfs-field-note" }, "这些信息会在保存时写入 PDF 属性。当前编辑会保留原文件，除非你明确保存。"))));
+  ) : null, editor ? /* @__PURE__ */ import_react4.default.createElement("section", { className: "pdfs-prop-section" }, /* @__PURE__ */ import_react4.default.createElement("h3", null, hasSelection ? "样式" : "新批注样式"), editor, !hasSelection ? /* @__PURE__ */ import_react4.default.createElement("p", { className: "pdfs-field-note" }, TOOL_HINTS[tool]) : null) : null));
 }
 
 // src/file-browser.jsx
@@ -8074,7 +8118,7 @@ function ConflictDialog({ title: title2, message, path, onOverwrite, onSaveAs, o
     },
     /* @__PURE__ */ import_react5.default.createElement("p", { className: "pdfs-dialog-text" }, message),
     path ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "pdfs-conflict-path" }, /* @__PURE__ */ import_react5.default.createElement(icons_default, { name: "file", size: 15 }), /* @__PURE__ */ import_react5.default.createElement("span", null, path)) : null,
-    /* @__PURE__ */ import_react5.default.createElement("p", { className: "pdfs-dialog-details" }, "覆盖会替换磁盘上的这个文件，无法在 PDF 工作室中自动恢复它的旧版本。")
+    /* @__PURE__ */ import_react5.default.createElement("p", { className: "pdfs-dialog-details" }, "覆盖会替换磁盘上的这个文件，无法在 PDF 知识库中自动恢复它的旧版本。")
   );
 }
 function FileBrowser({
@@ -8286,6 +8330,2215 @@ function FileBrowser({
       selected?.path === entry.path ? /* @__PURE__ */ import_react5.default.createElement(icons_default, { name: "check", size: 16, className: "pdfs-browser-row-check" }) : null
     ))) : null, dirs.length === 0 && files.length === 0 ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "pdfs-browser-message" }, /* @__PURE__ */ import_react5.default.createElement(icons_default, { name: "folderOpen", size: 28 }), /* @__PURE__ */ import_react5.default.createElement("strong", null, "这个文件夹是空的"), /* @__PURE__ */ import_react5.default.createElement("span", null, "可以回到上一级，或在地址栏里输入另一个文件夹路径。")) : null, data2?.truncated ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "pdfs-browser-truncated" }, "这里的内容太多，只显示前 1000 项。可直接在地址栏输入目标路径。") : null))))
   );
+}
+
+// src/library-ui.jsx
+var import_react10 = __toESM(require("react"), 1);
+
+// src/library-detail.jsx
+var import_react6 = __toESM(require("react"), 1);
+function externalLink(raw, fallbackPrefix = "") {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  if (/^https?:\/\//i.test(value)) return value;
+  return fallbackPrefix ? `${fallbackPrefix}${encodeURIComponent(value)}` : value;
+}
+function issueLine(document2) {
+  const volumeIssue = `${document2.volume || ""}${document2.issue ? `(${document2.issue})` : ""}`;
+  return [volumeIssue, document2.pages].filter(Boolean).join("，");
+}
+function ExternalValue({ raw, href, mono = false }) {
+  if (!raw) return /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-kb-detail-empty" }, "—");
+  if (!href) return /* @__PURE__ */ import_react6.default.createElement("span", { className: mono ? "pdfs-kb-detail-mono" : "" }, raw);
+  return /* @__PURE__ */ import_react6.default.createElement("a", { className: mono ? "pdfs-kb-detail-mono" : "", href, target: "_blank", rel: "noreferrer" }, raw);
+}
+function DocumentDetailPanel({
+  document: document2,
+  summaryState,
+  lookupState,
+  working = false,
+  onOpen,
+  onEdit,
+  onRetrySummary,
+  onClose
+}) {
+  if (!document2) return null;
+  const hasPdf = document2.hasPdf !== false;
+  const isCitation = document2.source === "citation";
+  const isMarkdown = document2.source === "markdown";
+  const isBibliographic = hasPdf || isCitation;
+  const paragraphs = parseSummaryMarkup(summaryState?.text || "");
+  const journalIssue = issueLine(document2);
+  const doiHref = document2.doi ? externalLink(document2.doi, "https://doi.org/") : "";
+  const pmidHref = document2.pmid ? externalLink(document2.pmid, "https://pubmed.ncbi.nlm.nih.gov/") : "";
+  const webHref = document2.url ? externalLink(document2.url) : "";
+  const lookupLoading = lookupState?.status === "loading";
+  const summaryStatus = summaryState?.status || "idle";
+  const kindLabel = isCitation ? "文献详情" : isMarkdown ? "Markdown 笔记" : hasPdf ? "文献详情" : "文件详情";
+  return /* @__PURE__ */ import_react6.default.createElement("aside", { className: "pdfs-kb-detail", "aria-label": "文献详情" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-kb-detail-head" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-kb-detail-kicker" }, kindLabel), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-kb-detail-close", onClick: onClose, title: "关闭详情页", "aria-label": "关闭详情页" }, "<<<")), /* @__PURE__ */ import_react6.default.createElement("h2", { className: "pdfs-kb-detail-title" }, document2.title || document2.originalName || "未命名文献"), isBibliographic ? /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-kb-detail-authors" }, document2.authors || "作者尚未提供") : null, isBibliographic ? /* @__PURE__ */ import_react6.default.createElement("dl", { className: "pdfs-kb-detail-meta" }, /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "期刊"), /* @__PURE__ */ import_react6.default.createElement("dd", null, document2.journal || /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-kb-detail-empty" }, "尚未匹配"))), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "发表时间"), /* @__PURE__ */ import_react6.default.createElement("dd", null, document2.publicationDate || /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-kb-detail-empty" }, "尚未匹配"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-kb-detail-doi" }, /* @__PURE__ */ import_react6.default.createElement("dt", null, "DOI"), /* @__PURE__ */ import_react6.default.createElement("dd", null, /* @__PURE__ */ import_react6.default.createElement(ExternalValue, { raw: document2.doi, href: doiHref, mono: true }))), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "PMID"), /* @__PURE__ */ import_react6.default.createElement("dd", null, /* @__PURE__ */ import_react6.default.createElement(ExternalValue, { raw: document2.pmid, href: pmidHref, mono: true }))), journalIssue ? /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "卷期页"), /* @__PURE__ */ import_react6.default.createElement("dd", null, journalIssue)) : null, webHref && !document2.doi && !document2.pmid ? /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "链接"), /* @__PURE__ */ import_react6.default.createElement("dd", null, /* @__PURE__ */ import_react6.default.createElement(ExternalValue, { raw: document2.url, href: webHref }))) : null) : /* @__PURE__ */ import_react6.default.createElement("dl", { className: "pdfs-kb-detail-meta" }, /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "类型"), /* @__PURE__ */ import_react6.default.createElement("dd", null, document2.mimeType || "知识库文件")), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("dt", null, "大小"), /* @__PURE__ */ import_react6.default.createElement("dd", null, Number(document2.sizeBytes || 0).toLocaleString("zh-CN"), " 字节"))), hasPdf ? /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary pdfs-kb-detail-open", onClick: onOpen, disabled: working }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 15 }), working ? "正在打开…" : "打开 PDF") : /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-kb-detail-no-pdf" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 17 }), isMarkdown ? /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "Markdown 笔记"), /* @__PURE__ */ import_react6.default.createElement("p", null, "正文保存在知识库目录中的 .md 文件里。"), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary pdfs-kb-detail-open", onClick: onOpen, disabled: working }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 15 }), working ? "正在打开…" : "打开笔记")) : isCitation ? /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "仅引用记录"), /* @__PURE__ */ import_react6.default.createElement("p", null, "这条文献是从引用文件导入的，知识库尚未附带真正的 PDF 文件。")) : /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "通用文件"), /* @__PURE__ */ import_react6.default.createElement("p", null, "这个文件已保存在知识库中，当前可直接打开的是 PDF 和 Markdown，其他格式暂只保留原件。"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-kb-detail-tags", "aria-label": "文献标签" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-kb-detail-tags-label" }, "标签"), document2.tags?.length ? document2.tags.map((tag3) => /* @__PURE__ */ import_react6.default.createElement("span", { key: tag3, className: "pdfs-kb-card-tag" }, tag3)) : /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-kb-detail-tags-empty" }, "暂无标签")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-kb-detail-toolbar" }, /* @__PURE__ */ import_react6.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small",
+      onClick: onEdit,
+      disabled: working
+    },
+    "编辑信息"
+  )), lookupState?.message ? /* @__PURE__ */ import_react6.default.createElement("p", { className: `pdfs-kb-lookup-message is-${lookupState.status || "idle"}`, role: "status" }, lookupState.message) : null, isBibliographic ? /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-kb-detail-lookup-note" }, "文献信息自动从 PDF、引用文件或 PubMed 获取，只补缺项，不会覆盖已有信息。") : null, document2.abstract ? /* @__PURE__ */ import_react6.default.createElement("details", { className: "pdfs-kb-detail-abstract" }, /* @__PURE__ */ import_react6.default.createElement("summary", null, "显示摘要原文"), /* @__PURE__ */ import_react6.default.createElement("p", null, document2.abstract)) : null, isBibliographic ? /* @__PURE__ */ import_react6.default.createElement("section", { className: "pdfs-kb-detail-summary", "aria-label": "文章总结" }, /* @__PURE__ */ import_react6.default.createElement("h3", null, "文章总结"), summaryStatus === "queued" ? /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-kb-detail-summary-muted" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), "排队等待生成文章总结，前面完成后会自动开始…") : null, summaryStatus === "loading" || summaryStatus === "idle" ? /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-kb-detail-summary-muted" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), summaryState?.background ? "正在后台生成文章总结…" : "正在读取文章总结…") : null, summaryStatus === "error" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-kb-detail-summary-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement("p", null, summaryState.error), onRetrySummary ? /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small", onClick: onRetrySummary }, "重试生成") : null) : null, summaryStatus === "none" ? /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-kb-detail-summary-muted" }, hasPdf ? "导入 PDF 后会在后台自动生成文章总结，请稍后回来查看。" : "这条文献只有引用信息。导入含 PDF 的文献后，会自动生成文章总结。") : null, summaryStatus === "success" ? /* @__PURE__ */ import_react6.default.createElement(import_react6.default.Fragment, null, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-summary-text pdfs-kb-detail-summary-text" }, paragraphs.map((paragraph, index) => /* @__PURE__ */ import_react6.default.createElement("p", { key: index }, paragraph.map((run, runIndex) => run.kind === "text" ? run.text : /* @__PURE__ */ import_react6.default.createElement("strong", { key: runIndex, className: `pdfs-summary-emphasis pdfs-summary-${run.kind}` }, run.text))))), /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-kb-detail-summary-foot" }, summaryState.model ? `文章总结 · ${summaryState.model}` : "已保存在本地知识库中")) : null) : null);
+}
+
+// src/markdown-editor.jsx
+var import_react8 = __toESM(require("react"), 1);
+
+// src/markdown-preview.jsx
+var import_react7 = __toESM(require("react"), 1);
+
+// src/markdown.js
+var LIST_LINE = /^(\s*)([-+*]|\d+[.)])\s+(.*)$/;
+var HEADING_LINE = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
+var HR_LINE = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+function splitTableRow(line) {
+  let text = line.trim();
+  if (text.startsWith("|")) text = text.slice(1);
+  if (text.endsWith("|") && !text.endsWith("\\|")) text = text.slice(0, -1);
+  return text.split("|").map((cell) => cell.trim());
+}
+function isTableDelimiter(line) {
+  if (!line || !line.includes("|") || !line.includes("-")) return false;
+  const cells = splitTableRow(line);
+  return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+}
+function alignmentOf(cell) {
+  const value = cell.replace(/\s/g, "");
+  const left = value.startsWith(":");
+  const right = value.endsWith(":");
+  if (left && right) return "center";
+  if (right) return "right";
+  if (left) return "left";
+  return null;
+}
+function parseList(lines, start) {
+  const root = [];
+  const stack = [{ indent: -1, children: root }];
+  let i4 = start;
+  while (i4 < lines.length) {
+    const line = lines[i4];
+    if (!line.trim()) {
+      let next = i4 + 1;
+      while (next < lines.length && !lines[next].trim()) next += 1;
+      if (next < lines.length && LIST_LINE.test(lines[next])) {
+        i4 = next;
+        continue;
+      }
+      break;
+    }
+    const match = LIST_LINE.exec(line);
+    if (!match) {
+      const continuationIndent = line.match(/^[ \t]*/)[0].replace(/\t/g, "    ").length;
+      let frameIndex = stack.length - 1;
+      while (frameIndex > 0 && continuationIndent <= stack[frameIndex].indent) frameIndex -= 1;
+      const item = frameIndex > 0 ? stack[frameIndex].node : null;
+      if (item) {
+        const fence = /^(`{3,}|~{3,})\s*([^`\s]*)/.exec(line.trimStart());
+        if (fence) {
+          const marker2 = fence[1];
+          const closing = new RegExp(`^\\s*${marker2[0] === "`" ? "`" : "~"}{${marker2.length},}\\s*$`);
+          const stripAtMost = Math.min(line.length - line.trimStart().length, 8);
+          const strip = new RegExp(`^[ \\t]{0,${stripAtMost}}`);
+          const code2 = [];
+          i4 += 1;
+          while (i4 < lines.length && !closing.test(lines[i4])) {
+            code2.push(lines[i4].replace(strip, ""));
+            i4 += 1;
+          }
+          if (i4 < lines.length) i4 += 1;
+          item.blocks.push({ type: "code", lang: fence[2] || "", text: code2.join("\n") });
+          continue;
+        }
+        item.text += `
+${line.trim()}`;
+        i4 += 1;
+        continue;
+      }
+      break;
+    }
+    const indent = match[1].replace(/\t/g, "    ").length;
+    const marker = match[2];
+    const ordered = /^\d/.test(marker);
+    const num = ordered ? Number.parseInt(marker, 10) : 1;
+    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
+    let text = match[3];
+    let task = null;
+    const taskMatch = /^\[([ xX])\]\s+(.*)$/.exec(text);
+    if (taskMatch) {
+      task = taskMatch[1].toLowerCase() === "x";
+      text = taskMatch[2];
+    }
+    const node = { text, task, ordered, num, children: [], blocks: [] };
+    stack[stack.length - 1].children.push(node);
+    stack.push({ indent, node, children: node.children });
+    i4 += 1;
+  }
+  return { items: root, i: i4 };
+}
+function startsBlock(lines, index) {
+  const line = lines[index];
+  if (!line || !line.trim()) return true;
+  if (/^ {0,3}(`{3,}|~{3,})/.test(line)) return true;
+  if (HEADING_LINE.test(line) && /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)) return true;
+  if (HR_LINE.test(line)) return true;
+  if (/^ {0,3}>/.test(line)) return true;
+  if (LIST_LINE.test(line)) return true;
+  if (line.includes("|") && index + 1 < lines.length && isTableDelimiter(lines[index + 1])) return true;
+  return false;
+}
+function parseMarkdown(input) {
+  const lines = String(input ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const blocks = [];
+  let i4 = 0;
+  if (lines.length > 1 && /^---\s*$/.test(lines[0])) {
+    for (let j = 1; j < lines.length; j += 1) {
+      if (/^(---|\.\.\.)\s*$/.test(lines[j])) {
+        blocks.push({ type: "frontmatter", raw: lines.slice(1, j).join("\n") });
+        i4 = j + 1;
+        break;
+      }
+    }
+  }
+  while (i4 < lines.length) {
+    const line = lines[i4];
+    if (!line.trim()) {
+      i4 += 1;
+      continue;
+    }
+    const fence = /^ {0,3}(`{3,}|~{3,})\s*([^`\s]*)/.exec(line);
+    if (fence) {
+      const marker = fence[1];
+      const closePattern = new RegExp(`^ {0,3}${marker[0] === "`" ? "`" : "~"}{${marker.length},}\\s*$`);
+      const buf = [];
+      i4 += 1;
+      while (i4 < lines.length && !closePattern.test(lines[i4])) {
+        buf.push(lines[i4]);
+        i4 += 1;
+      }
+      if (i4 < lines.length) i4 += 1;
+      blocks.push({ type: "code", lang: fence[2] || "", text: buf.join("\n") });
+      continue;
+    }
+    const heading = HEADING_LINE.exec(line);
+    if (heading && /^ {0,3}#{1,6}(?:[ \t]|$)/.test(line)) {
+      blocks.push({ type: "heading", level: heading[1].length, text: (heading[2] || "").replace(/[ \t]+#+[ \t]*$/, "") });
+      i4 += 1;
+      continue;
+    }
+    if (HR_LINE.test(line)) {
+      blocks.push({ type: "hr" });
+      i4 += 1;
+      continue;
+    }
+    if (/^ {0,3}>/.test(line)) {
+      const inner = [];
+      while (i4 < lines.length && /^ {0,3}>/.test(lines[i4])) {
+        inner.push(lines[i4].replace(/^ {0,3}> ?/, ""));
+        i4 += 1;
+      }
+      blocks.push({ type: "blockquote", children: parseMarkdown(inner.join("\n")) });
+      continue;
+    }
+    if (line.includes("|") && i4 + 1 < lines.length && isTableDelimiter(lines[i4 + 1])) {
+      const head2 = splitTableRow(line);
+      const delimiters = splitTableRow(lines[i4 + 1]);
+      const align = head2.map((_2, index) => alignmentOf(delimiters[index] || "---"));
+      i4 += 2;
+      const rows = [];
+      while (i4 < lines.length && lines[i4].trim() && lines[i4].includes("|")) {
+        const cells = splitTableRow(lines[i4]);
+        rows.push(head2.map((_2, index) => cells[index] || ""));
+        i4 += 1;
+      }
+      blocks.push({ type: "table", head: head2, align, rows });
+      continue;
+    }
+    if (LIST_LINE.test(line)) {
+      const list = parseList(lines, i4);
+      blocks.push({ type: "list", items: list.items });
+      i4 = list.i;
+      continue;
+    }
+    const paragraph = [line];
+    i4 += 1;
+    while (i4 < lines.length && lines[i4].trim() && !startsBlock(lines, i4)) {
+      paragraph.push(lines[i4]);
+      i4 += 1;
+    }
+    blocks.push({ type: "paragraph", text: paragraph.join("\n") });
+  }
+  return blocks;
+}
+function appendText(nodes, value) {
+  if (!value) return;
+  const last2 = nodes[nodes.length - 1];
+  if (last2 && last2.type === "text") last2.text += value;
+  else nodes.push({ type: "text", text: value });
+}
+function parseInline(value) {
+  const text = String(value ?? "");
+  const nodes = [];
+  let i4 = 0;
+  while (i4 < text.length) {
+    const ch = text[i4];
+    if (ch === "\\" && i4 + 1 < text.length && /[\\`*_[\]{}()#+\-.!~|>]/.test(text[i4 + 1])) {
+      appendText(nodes, text[i4 + 1]);
+      i4 += 2;
+      continue;
+    }
+    if (ch === "`") {
+      let run = 1;
+      while (text[i4 + run] === "`") run += 1;
+      const marker = "`".repeat(run);
+      let end = text.indexOf(marker, i4 + run);
+      while (end >= 0 && (text[end - 1] === "`" || text[end + run] === "`")) {
+        end = text.indexOf(marker, end + 1);
+      }
+      if (end >= 0) {
+        let code2 = text.slice(i4 + run, end);
+        if (code2.length > 1 && code2.startsWith(" ") && code2.endsWith(" ")) code2 = code2.slice(1, -1);
+        nodes.push({ type: "code", text: code2 });
+        i4 = end + run;
+        continue;
+      }
+    }
+    if (text.startsWith("[[", i4)) {
+      const end = text.indexOf("]]", i4 + 2);
+      if (end > i4 + 2) {
+        const raw = text.slice(i4 + 2, end).trim();
+        const [targetPart, alias] = raw.split("|");
+        const [target, heading] = targetPart.split("#");
+        nodes.push({
+          type: "wikilink",
+          target: target.trim(),
+          heading: (heading || "").trim(),
+          label: (alias || raw).trim()
+        });
+        i4 = end + 2;
+        continue;
+      }
+    }
+    if (ch === "[" || ch === "!" && text[i4 + 1] === "[") {
+      const match = /^(!?)\[([^\]\n]+)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/.exec(text.slice(i4));
+      if (match) {
+        nodes.push({ type: match[1] ? "imagelink" : "link", text: match[2], url: match[3] });
+        i4 += match[0].length;
+        continue;
+      }
+    }
+    if (text.startsWith("**", i4) || text.startsWith("__", i4)) {
+      const delim = text.slice(i4, i4 + 2);
+      const blocked = delim === "__" && i4 > 0 && /[A-Za-z0-9]/.test(text[i4 - 1]);
+      const end = blocked ? -1 : text.indexOf(delim, i4 + 2);
+      if (end > i4 + 2 && text[end - 1] !== " ") {
+        nodes.push({ type: "strong", children: parseInline(text.slice(i4 + 2, end)) });
+        i4 = end + 2;
+        continue;
+      }
+    }
+    if (text.startsWith("~~", i4)) {
+      const end = text.indexOf("~~", i4 + 2);
+      if (end > i4 + 2) {
+        nodes.push({ type: "strike", children: parseInline(text.slice(i4 + 2, end)) });
+        i4 = end + 2;
+        continue;
+      }
+    }
+    if (ch === "*" || ch === "_") {
+      const blocked = ch === "_" && (i4 > 0 && /[A-Za-z0-9]/.test(text[i4 - 1]) || text[i4 + 1] === "_");
+      let end = blocked ? -1 : text.indexOf(ch, i4 + 1);
+      if (end >= 0 && (/\s/.test(text[i4 + 1]) || end === i4 + 1)) end = -1;
+      if (end >= 0 && ch === "_" && /[A-Za-z0-9]/.test(text[end + 1] || "")) end = -1;
+      if (end > i4 + 1) {
+        nodes.push({ type: "em", children: parseInline(text.slice(i4 + 1, end)) });
+        i4 = end + 1;
+        continue;
+      }
+    }
+    appendText(nodes, ch);
+    i4 += 1;
+  }
+  return nodes;
+}
+
+// src/markdown-preview.jsx
+var h = import_react7.default.createElement;
+var WEB_URL = /^(https?:\/\/|mailto:)/i;
+function textWithBreaks(value, key2) {
+  const parts = String(value).split("\n");
+  if (parts.length === 1) return parts[0];
+  const out = [];
+  parts.forEach((part, index) => {
+    if (index > 0) out.push(h("br", { key: `${key2}-br-${index}` }));
+    if (part) out.push(part);
+  });
+  return out;
+}
+function renderInline(nodes, onOpenLink, onWikilink, prefix2) {
+  return nodes.map((node, index) => {
+    const key2 = `${prefix2}-i${index}`;
+    if (node.type === "text") return h(import_react7.default.Fragment, { key: key2 }, textWithBreaks(node.text, key2));
+    if (node.type === "code") return h("code", { key: key2, className: "mdn-inline-code" }, node.text || " ");
+    if (node.type === "strong") return h("strong", { key: key2 }, renderInline(node.children, onOpenLink, onWikilink, key2));
+    if (node.type === "em") return h("em", { key: key2 }, renderInline(node.children, onOpenLink, onWikilink, key2));
+    if (node.type === "strike") return h("del", { key: key2 }, renderInline(node.children, onOpenLink, onWikilink, key2));
+    if (node.type === "wikilink") {
+      return h("button", {
+        key: key2,
+        type: "button",
+        className: "mdn-wikilink",
+        title: node.target ? `打开笔记：${node.target}` : "当前笔记",
+        onClick: () => onWikilink(node.target, node.heading)
+      }, node.target ? node.label : `回到 ${node.label}`);
+    }
+    if (node.type === "link" || node.type === "imagelink") {
+      const label = node.type === "imagelink" ? `图片 · ${node.text || "未命名"}` : node.text;
+      if (node.type === "imagelink") {
+        return h("span", { key: key2, className: "mdn-link-muted", title: `图片不在此预览中加载：${node.url}` }, label);
+      }
+      if (WEB_URL.test(node.url)) {
+        return h("a", { key: key2, href: node.url, target: "_blank", rel: "noopener noreferrer", className: "mdn-link", title: node.url }, label);
+      }
+      if (node.url.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(node.url)) {
+        return h("span", { key: key2, className: "mdn-link-muted", title: `未在预览中打开：${node.url}` }, label);
+      }
+      return h("a", {
+        key: key2,
+        href: "#",
+        className: "mdn-link",
+        title: `打开：${node.url}`,
+        onClick: (event) => {
+          event.preventDefault();
+          onOpenLink(node.url);
+        }
+      }, label);
+    }
+    return null;
+  });
+}
+function renderListGroups(items, onOpenLink, onWikilink, prefix2) {
+  const groups = [];
+  items.forEach((item) => {
+    const last2 = groups[groups.length - 1];
+    if (last2 && last2.ordered === item.ordered) last2.items.push(item);
+    else groups.push({ ordered: item.ordered, items: [item] });
+  });
+  return groups.map((group, groupIndex) => {
+    const Tag = group.ordered ? "ol" : "ul";
+    const props = { key: `${prefix2}-list-${groupIndex}`, className: "mdn-list" };
+    if (group.ordered && group.items[0].num !== 1) props.start = group.items[0].num;
+    return h(Tag, props, group.items.map((item, itemIndex) => {
+      const key2 = `${prefix2}-li-${groupIndex}-${itemIndex}`;
+      const task = item.task !== null;
+      return h(
+        "li",
+        { key: key2, className: task ? "mdn-task-item" : void 0 },
+        task ? h("input", {
+          type: "checkbox",
+          checked: item.task,
+          readOnly: true,
+          tabIndex: -1,
+          className: "mdn-task-box",
+          "aria-label": item.task ? "已完成" : "未完成"
+        }) : null,
+        h("span", { className: task ? "mdn-task-text" : void 0 }, renderInline(parseInline(item.text), onOpenLink, onWikilink, key2)),
+        item.blocks && item.blocks.length ? h("div", { className: "mdn-list-extra" }, renderBlocks(item.blocks, onOpenLink, onWikilink, `${key2}-extra`)) : null,
+        item.children.length ? h("div", { className: "mdn-list-children" }, renderListGroups(item.children, onOpenLink, onWikilink, `${key2}-child`)) : null
+      );
+    }));
+  });
+}
+function renderBlocks(blocks, onOpenLink, onWikilink, prefix2) {
+  return blocks.map((block, index) => {
+    const key2 = `${prefix2}-b${index}`;
+    if (block.type === "heading") {
+      const level = Math.max(1, Math.min(6, block.level));
+      return h(
+        `h${level}`,
+        { key: key2, className: `mdn-heading mdn-h${level}` },
+        renderInline(parseInline(block.text), onOpenLink, onWikilink, key2)
+      );
+    }
+    if (block.type === "paragraph") {
+      return h("p", { key: key2, className: "mdn-paragraph" }, renderInline(parseInline(block.text), onOpenLink, onWikilink, key2));
+    }
+    if (block.type === "hr") return h("hr", { key: key2, className: "mdn-hr" });
+    if (block.type === "code") {
+      return h(
+        "div",
+        { key: key2, className: "mdn-code-block" },
+        block.lang ? h("span", { className: "mdn-code-lang" }, block.lang) : null,
+        h("pre", null, h("code", null, block.text || " "))
+      );
+    }
+    if (block.type === "frontmatter") {
+      return h(
+        "div",
+        { key: key2, className: "mdn-frontmatter", title: "YAML front matter" },
+        h("span", { className: "mdn-frontmatter-label" }, "PROPERTIES"),
+        h("pre", null, block.raw)
+      );
+    }
+    if (block.type === "blockquote") {
+      return h(
+        "blockquote",
+        { key: key2, className: "mdn-blockquote" },
+        renderBlocks(block.children, onOpenLink, onWikilink, `${key2}-q`)
+      );
+    }
+    if (block.type === "list") {
+      return h("div", { key: key2, className: "mdn-list-block" }, renderListGroups(block.items, onOpenLink, onWikilink, key2));
+    }
+    if (block.type === "table") {
+      const headRow = h(
+        "thead",
+        null,
+        h("tr", null, block.head.map((cell, cellIndex) => h("th", {
+          key: `${key2}-th${cellIndex}`,
+          style: block.align[cellIndex] ? { textAlign: block.align[cellIndex] } : void 0
+        }, renderInline(parseInline(cell), onOpenLink, onWikilink, `${key2}-th${cellIndex}`))))
+      );
+      const bodyRows = block.rows.length ? h(
+        "tbody",
+        null,
+        block.rows.map((row, rowIndex) => h(
+          "tr",
+          { key: `${key2}-tr${rowIndex}` },
+          row.map((cell, cellIndex) => h("td", {
+            key: `${key2}-td${rowIndex}-${cellIndex}`,
+            style: block.align[cellIndex] ? { textAlign: block.align[cellIndex] } : void 0
+          }, renderInline(parseInline(cell), onOpenLink, onWikilink, `${key2}-td${rowIndex}-${cellIndex}`)))
+        ))
+      ) : null;
+      return h(
+        "div",
+        { key: key2, className: "mdn-table-wrap" },
+        h("table", { className: "mdn-table" }, headRow, bodyRows)
+      );
+    }
+    return null;
+  });
+}
+function MarkdownView({ source, onOpenLink, onWikilink }) {
+  const blocks = import_react7.default.useMemo(() => parseMarkdown(source), [source]);
+  const openLink = onOpenLink || ((url) => window.open(url, "_blank", "noopener,noreferrer"));
+  const openWikilink = onWikilink || (() => {
+  });
+  if (!blocks.length) {
+    return h(
+      "div",
+      { className: "mdn-preview-empty" },
+      h("span", { className: "mdn-empty-mark" }, "¶"),
+      h("p", null, "这里会显示排版后的笔记。"),
+      h("small", null, "在左侧输入 Markdown，预览会随编辑更新。")
+    );
+  }
+  return h("article", { className: "mdn-markdown" }, renderBlocks(blocks, openLink, openWikilink, "mdn"));
+}
+
+// src/markdown-editor.jsx
+var API_ROOT2 = "/api/pdf-studio";
+var AUTOSAVE_DELAY = 900;
+function errorText(error2, fallback = "操作没有完成，请重试。") {
+  return String(error2?.message || error2 || fallback);
+}
+function MarkdownEditor({ library, document: document2, onClose, onBack, onSaved }) {
+  const [content, setContent] = (0, import_react8.useState)("");
+  const [savedContent, setSavedContent] = (0, import_react8.useState)("");
+  const [loading, setLoading] = (0, import_react8.useState)(true);
+  const [saving, setSaving] = (0, import_react8.useState)(false);
+  const [error2, setError] = (0, import_react8.useState)("");
+  const [notice, setNotice] = (0, import_react8.useState)("");
+  const [mode, setMode] = (0, import_react8.useState)("split");
+  const [reloadToken, setReloadToken] = (0, import_react8.useState)(0);
+  const textareaRef = (0, import_react8.useRef)(null);
+  const savingRef = (0, import_react8.useRef)(false);
+  const failedContentRef = (0, import_react8.useRef)(null);
+  const mountedRef = (0, import_react8.useRef)(true);
+  const query = (0, import_react8.useMemo)(() => new URLSearchParams({ id: library.id, documentId: document2.id }), [library.id, document2.id]);
+  const dirty = content !== savedContent;
+  const fileLabel = document2.originalName || document2.title || "未命名.md";
+  (0, import_react8.useEffect)(() => () => {
+    mountedRef.current = false;
+  }, []);
+  (0, import_react8.useEffect)(() => {
+    let active = true;
+    mountedRef.current = true;
+    setLoading(true);
+    setError("");
+    setNotice("");
+    setContent("");
+    setSavedContent("");
+    failedContentRef.current = null;
+    fetch(`${API_ROOT2}/libraries/file-text?${query.toString()}`, { cache: "no-store" }).then(async (response) => {
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) throw new Error(payload.error || `无法读取 Markdown（HTTP ${response.status}）。`);
+      return payload;
+    }).then((payload) => {
+      if (!active) return;
+      const text = typeof payload.text === "string" ? payload.text : "";
+      setContent(text);
+      setSavedContent(text);
+    }).catch((err) => {
+      if (active) setError(errorText(err, "无法读取 Markdown 文件。"));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [query, reloadToken]);
+  const saveNow = (0, import_react8.useCallback)(async (force = false) => {
+    if (loading || savingRef.current) return false;
+    if (!force && !dirty) return true;
+    const snapshot = content;
+    savingRef.current = true;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`${API_ROOT2}/libraries/file-text?${query.toString()}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: snapshot })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) throw new Error(payload.error || `保存失败（HTTP ${response.status}）。`);
+      if (!mountedRef.current) return true;
+      setSavedContent(snapshot);
+      failedContentRef.current = null;
+      setNotice("已保存到本地 Markdown 文件");
+      onSaved?.();
+      return true;
+    } catch (err) {
+      if (mountedRef.current) {
+        failedContentRef.current = snapshot;
+        setError(errorText(err, "保存 Markdown 失败，内容仍在编辑器中。"));
+      }
+      return false;
+    } finally {
+      savingRef.current = false;
+      if (mountedRef.current) setSaving(false);
+    }
+  }, [content, dirty, loading, onSaved, query]);
+  (0, import_react8.useEffect)(() => {
+    if (loading || !dirty || failedContentRef.current === content) return void 0;
+    const timer = window.setTimeout(() => {
+      void saveNow();
+    }, AUTOSAVE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [content, dirty, loading, saveNow]);
+  (0, import_react8.useEffect)(() => {
+    const warn = (event) => {
+      if (!dirty) return void 0;
+      event.preventDefault();
+      event.returnValue = "";
+      return "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const closeSafely = (0, import_react8.useCallback)(async () => {
+    if (savingRef.current) return;
+    if (dirty) {
+      const ok = await saveNow(true);
+      if (!ok) return;
+    }
+    onClose?.();
+  }, [dirty, onClose, saveNow]);
+  const change = (next) => {
+    setContent(next);
+    setNotice("");
+    if (failedContentRef.current !== null && failedContentRef.current !== next) failedContentRef.current = null;
+  };
+  const onKeyDown = (event) => {
+    if (event.key === "Tab" && !event.shiftKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      const target = event.currentTarget;
+      const start = target.selectionStart ?? content.length;
+      const end = target.selectionEnd ?? content.length;
+      const next = `${content.slice(0, start)}  ${content.slice(end)}`;
+      change(next);
+      window.requestAnimationFrame(() => {
+        if (textareaRef.current) textareaRef.current.setSelectionRange(start + 2, start + 2);
+      });
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      void saveNow(true);
+    }
+  };
+  if (loading) {
+    return /* @__PURE__ */ import_react8.default.createElement("main", { className: "pdfs-kb pdfs-md-editor", "aria-label": "Markdown 编辑器" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-kb-loading" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), "正在读取 Markdown 笔记…"));
+  }
+  return /* @__PURE__ */ import_react8.default.createElement("main", { className: "pdfs-kb pdfs-md-editor", "aria-label": "Markdown 编辑器" }, /* @__PURE__ */ import_react8.default.createElement("header", { className: "pdfs-kb-toolbar pdfs-md-toolbar" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-brand" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "pdfs-brand-mark" }, /* @__PURE__ */ import_react8.default.createElement(icons_default, { name: "file", size: 18 })), /* @__PURE__ */ import_react8.default.createElement("span", { className: "pdfs-brand-name" }, "Markdown 笔记")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-kb-library-identity" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "pdfs-kb-kind" }, "知识库文件"), /* @__PURE__ */ import_react8.default.createElement("strong", { title: fileLabel }, fileLabel), /* @__PURE__ */ import_react8.default.createElement("span", { className: "pdfs-md-save-state", role: "status", "aria-live": "polite" }, saving ? "正在保存…" : error2 && dirty ? "保存失败，内容未丢失" : dirty ? "等待自动保存…" : "已保存")), /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-kb-toolbar-actions" }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small", onClick: () => void saveNow(true), disabled: saving || !dirty }, "保存"), /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary pdfs-btn-small", onClick: () => void closeSafely(), disabled: saving }, "关闭笔记"), onBack ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-kb-detail-close pdfs-md-return", onClick: onBack, title: "返回上一级：知识库", "aria-label": "返回上一级：知识库" }, "<<<") : null)), /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-md-modebar" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-md-modes", role: "group", "aria-label": "Markdown 视图" }, [["edit", "编辑"], ["split", "分栏"], ["preview", "预览"]].map(([value, label]) => /* @__PURE__ */ import_react8.default.createElement("button", { key: value, type: "button", className: `pdfs-btn pdfs-btn-small${mode === value ? " pdfs-btn-primary" : " pdfs-btn-ghost"}`, onClick: () => setMode(value), "aria-pressed": mode === value }, label))), /* @__PURE__ */ import_react8.default.createElement("span", { className: "pdfs-md-hint" }, "自动保存 · Ctrl+S 立即保存 · Tab 插入两个空格")), error2 ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-kb-error", role: "alert" }, /* @__PURE__ */ import_react8.default.createElement("span", null, /* @__PURE__ */ import_react8.default.createElement(icons_default, { name: "alert", size: 15 }), error2), loading ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small", onClick: () => setReloadToken((value) => value + 1) }, "重新载入") : null) : null, notice ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "pdfs-md-notice", role: "status" }, notice) : null, /* @__PURE__ */ import_react8.default.createElement("div", { className: `pdfs-md-workspace is-${mode}` }, mode !== "preview" ? /* @__PURE__ */ import_react8.default.createElement("section", { className: "pdfs-md-pane pdfs-md-edit-pane", "aria-label": "Markdown 编辑" }, /* @__PURE__ */ import_react8.default.createElement(
+    "textarea",
+    {
+      ref: textareaRef,
+      className: "pdfs-md-textarea",
+      value: content,
+      onChange: (event) => change(event.target.value),
+      onKeyDown,
+      spellCheck: false,
+      "aria-label": "Markdown 笔记内容",
+      placeholder: "在这里写 Markdown 笔记…"
+    }
+  )) : null, mode !== "edit" ? /* @__PURE__ */ import_react8.default.createElement("section", { className: "pdfs-md-pane pdfs-md-preview-pane", "aria-label": "Markdown 预览" }, content.trim() ? /* @__PURE__ */ import_react8.default.createElement(MarkdownView, { source: content }) : /* @__PURE__ */ import_react8.default.createElement("p", { className: "pdfs-md-preview-empty" }, "还没有内容。切回编辑后输入 Markdown，这里会实时显示预览。")) : null));
+}
+
+// src/group-agent-dock.jsx
+var import_react9 = __toESM(require("react"), 1);
+
+// src/document-text.js
+var pageTextCache = /* @__PURE__ */ new WeakMap();
+function cacheFor(pdfDocument) {
+  let pages = pageTextCache.get(pdfDocument);
+  if (!pages) {
+    pages = /* @__PURE__ */ new Map();
+    pageTextCache.set(pdfDocument, pages);
+  }
+  return pages;
+}
+function getPageTextContent(pdfDocument, pageNumber) {
+  if (!pdfDocument || !Number.isInteger(pageNumber) || pageNumber < 1) {
+    return Promise.reject(new Error("无效的 PDF 页面编号"));
+  }
+  const pages = cacheFor(pdfDocument);
+  const known = pages.get(pageNumber);
+  if (known) return known;
+  const pending = Promise.resolve(pdfDocument.getPage(pageNumber)).then((page) => page.getTextContent());
+  pages.set(pageNumber, pending);
+  pending.catch(() => {
+    if (pages.get(pageNumber) === pending) pages.delete(pageNumber);
+  });
+  return pending;
+}
+function primeDocumentText(pdfDocument) {
+  if (!pdfDocument || !Number.isInteger(pdfDocument.numPages)) return;
+  const pages = cacheFor(pdfDocument);
+  if (pages.get("__prime__")) return;
+  pages.set("__prime__", true);
+  void (async () => {
+    for (let number = 1; number <= pdfDocument.numPages; number += 1) {
+      try {
+        await getPageTextContent(pdfDocument, number);
+      } catch {
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  })();
+}
+
+// src/document-summary.js
+var MAX_SUMMARY_INPUT_CHARS = 48e3;
+var PAGE_HEADER_RESERVE = 22;
+function cleanPageText(value) {
+  return String(value || "").replace(/\u0000/g, " ").replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function appendSpaced(output, piece) {
+  if (!piece) return output;
+  if (!output) return piece;
+  const previous = output[output.length - 1];
+  const first = piece[0];
+  const needSpace = /[A-Za-z0-9.,;:!?)]$/.test(previous) && /^[A-Za-z0-9(]/.test(first);
+  return output + (needSpace ? " " : "") + piece;
+}
+function textContentToString(items) {
+  let output = "";
+  for (const item of items || []) {
+    if (!item || typeof item.str !== "string") continue;
+    output = appendSpaced(output, item.str);
+    if (item.hasEOL) output += "\n";
+  }
+  return cleanPageText(output);
+}
+function splitExcerpt(text, limit) {
+  if (text.length <= limit) return text;
+  if (limit < 24) return text.slice(0, limit);
+  const marker = "\n…\n";
+  const head2 = Math.floor((limit - marker.length) * 0.68);
+  const tail = limit - marker.length - head2;
+  return text.slice(0, head2).trimEnd() + marker + text.slice(-tail).trimStart();
+}
+function buildSummarySource(pageTexts, maxChars = MAX_SUMMARY_INPUT_CHARS) {
+  const pages = (Array.isArray(pageTexts) ? pageTexts : []).map((value, index) => ({
+    number: index + 1,
+    text: cleanPageText(value)
+  }));
+  const nonEmpty = pages.filter((page) => page.text);
+  const pageCount = pages.length;
+  if (!nonEmpty.length) {
+    return { text: "", pageCount, usedPages: 0, sampled: false, totalChars: 0 };
+  }
+  const totalChars = nonEmpty.reduce((total, page) => total + page.text.length, 0);
+  const available = Math.max(2e3, maxChars - nonEmpty.length * PAGE_HEADER_RESERVE);
+  let sampled = false;
+  let parts;
+  if (totalChars <= available) {
+    parts = nonEmpty.map((page) => ({ ...page, excerpt: page.text }));
+  } else {
+    sampled = true;
+    const perPage = Math.floor(available / nonEmpty.length);
+    parts = nonEmpty.map((page) => ({
+      ...page,
+      excerpt: splitExcerpt(page.text, perPage)
+    }));
+  }
+  const text = parts.map((page) => `【第 ${page.number} 页${sampled ? " · 摘录" : ""}】
+${page.excerpt}`).join("\n\n");
+  return {
+    text,
+    pageCount,
+    usedPages: nonEmpty.length,
+    sampled,
+    totalChars
+  };
+}
+async function collectDocumentText(pdfDocument, maxChars = MAX_SUMMARY_INPUT_CHARS) {
+  if (!pdfDocument || !Number.isInteger(pdfDocument.numPages)) {
+    return { text: "", pageCount: 0, usedPages: 0, sampled: false, totalChars: 0 };
+  }
+  const pageTexts = [];
+  for (let number = 1; number <= pdfDocument.numPages; number += 1) {
+    let text = "";
+    try {
+      const content = await getPageTextContent(pdfDocument, number);
+      text = textContentToString(content?.items);
+    } catch {
+    }
+    pageTexts.push(text);
+  }
+  return buildSummarySource(pageTexts, maxChars);
+}
+async function requestDocumentSummary({ text, title: title2, pageCount, signal }) {
+  let response;
+  try {
+    response = await fetch("/api/pdf-studio/summary", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text, title: title2 || "", pageCount: pageCount || 0 }),
+      signal
+    });
+  } catch (error2) {
+    if (error2?.name === "AbortError") throw error2;
+    throw new Error("无法连接 DSH 模型服务，请确认 DeepSeek Harness 正在运行。");
+  }
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+  }
+  if (!response.ok) {
+    throw new Error(payload?.error || payload?.message || `生成摘要失败（${response.status}）。`);
+  }
+  const summary = String(payload?.summary || "").trim();
+  if (!summary) throw new Error("模型没有返回可用的摘要，请重试。");
+  return {
+    summary,
+    model: payload?.model || "",
+    provider: payload?.provider || ""
+  };
+}
+async function attachAgentDocumentContext({ sessionId, title: title2, pageCount, text, sampled, signal }) {
+  const query = `sessionId=${encodeURIComponent(sessionId || "")}`;
+  let response;
+  try {
+    response = await fetch(`/api/pdf-studio/agent-context?${query}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: title2 || "", pageCount: pageCount || 0, text: text || "", sampled: Boolean(sampled) }),
+      signal
+    });
+  } catch (error2) {
+    if (error2?.name === "AbortError") throw error2;
+    throw new Error("无法把当前 PDF 的文本同步到该对话。");
+  }
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+  }
+  if (!response.ok || payload?.ok === false) {
+    throw new Error(payload?.error || payload?.message || `同步 PDF 对话上下文失败（${response.status}）。`);
+  }
+  return payload;
+}
+async function attachGroupAgentContext({ sessionId, libraryId, groupId, signal }) {
+  const query = `sessionId=${encodeURIComponent(sessionId || "")}`;
+  let response;
+  try {
+    response = await fetch(`/api/pdf-studio/agent-context?${query}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "group", libraryId, groupId: String(groupId ?? "all") }),
+      signal
+    });
+  } catch (error2) {
+    if (error2?.name === "AbortError") throw error2;
+    throw new Error("无法把当前分组的资料同步到这个对话。");
+  }
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+  }
+  if (!response.ok || payload?.ok === false) {
+    throw new Error(payload?.error || payload?.message || `同步分组对话资料失败（${response.status}）。`);
+  }
+  return payload;
+}
+async function detachAgentDocumentContext(sessionId) {
+  if (!sessionId) return;
+  try {
+    await fetch(`/api/pdf-studio/agent-context?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE" });
+  } catch {
+  }
+}
+
+// src/group-agent-dock.jsx
+var LIBRARY_API = "/api/pdf-studio/libraries";
+async function ragRequest(path, options = {}) {
+  const response = await fetch(`${LIBRARY_API}${path}`, options);
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+  }
+  if (!response.ok || payload?.ok === false) {
+    throw new Error(payload?.error || payload?.message || `原文检索请求失败（${response.status}）。`);
+  }
+  return payload || {};
+}
+function GroupAgentDock({
+  host,
+  sessionId,
+  libraryId,
+  groupId = "all",
+  groupLabel = "全部文献",
+  documentCount = 0,
+  revision = 0,
+  onOpenSource,
+  onNewConversation
+}) {
+  const [sync, setSync] = (0, import_react9.useState)({ status: "loading", error: "", total: 0 });
+  const [attempt, setAttempt] = (0, import_react9.useState)(0);
+  const readyRef = (0, import_react9.useRef)(false);
+  const [rag, setRag] = (0, import_react9.useState)(null);
+  const [ragError, setRagError] = (0, import_react9.useState)("");
+  const [ragNonce, setRagNonce] = (0, import_react9.useState)(0);
+  const [evidence, setEvidence] = (0, import_react9.useState)(null);
+  const ragBusyRef = (0, import_react9.useRef)(false);
+  const autoIndexAttemptsRef = (0, import_react9.useRef)(/* @__PURE__ */ new Set());
+  const startRagIndex = (0, import_react9.useCallback)(async () => {
+    if (ragBusyRef.current || !libraryId) return;
+    ragBusyRef.current = true;
+    setRagError("");
+    try {
+      await ragRequest(`/rag/index?id=${encodeURIComponent(libraryId)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ groupId: String(groupId ?? "all") })
+      });
+      setRagNonce((value) => value + 1);
+    } catch (error2) {
+      setRagError(error2?.message || String(error2));
+    } finally {
+      ragBusyRef.current = false;
+    }
+  }, [groupId, libraryId]);
+  (0, import_react9.useEffect)(() => {
+    if (!sessionId || !libraryId) {
+      setSync({ status: "error", error: "还没有可用的分组或知识库会话。", total: 0 });
+      return void 0;
+    }
+    let active = true;
+    const controller = new AbortController();
+    if (!readyRef.current) {
+      setSync((previous) => ({ ...previous, status: "loading", error: "" }));
+    }
+    const delay = readyRef.current ? 450 : 0;
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await attachGroupAgentContext({
+          sessionId,
+          libraryId,
+          groupId,
+          signal: controller.signal
+        });
+        if (!active) return;
+        readyRef.current = true;
+        setSync({
+          status: "ready",
+          error: "",
+          total: Number(result.total) || 0,
+          summarized: Number(result.summarized) || 0
+        });
+      } catch (error2) {
+        if (!active || error2?.name === "AbortError") return;
+        if (readyRef.current) {
+          setSync((previous) => ({ ...previous, error: error2?.message || String(error2) }));
+        } else {
+          setSync({ status: "error", error: error2?.message || String(error2), total: 0 });
+        }
+      }
+    }, delay);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [attempt, groupId, libraryId, revision, sessionId]);
+  (0, import_react9.useEffect)(() => {
+    if (!sessionId) return void 0;
+    return () => {
+      void detachAgentDocumentContext(sessionId);
+    };
+  }, [sessionId]);
+  (0, import_react9.useEffect)(() => {
+    if (!libraryId) return void 0;
+    let active = true;
+    let timer = 0;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const data2 = await ragRequest(`/rag/status?id=${encodeURIComponent(libraryId)}&groupId=${encodeURIComponent(String(groupId ?? "all"))}`, {
+          signal: controller.signal
+        });
+        if (!active) return;
+        setRag(data2);
+        setRagError("");
+        if (data2.job?.status === "running") timer = window.setTimeout(() => {
+          void load();
+        }, 650);
+      } catch (error2) {
+        if (!active || error2?.name === "AbortError") return;
+        setRagError(error2?.message || String(error2));
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [groupId, libraryId, ragNonce, revision]);
+  (0, import_react9.useEffect)(() => {
+    if (!rag || !libraryId) return;
+    const total2 = Number(rag.total) || 0;
+    if (total2 <= 0 || rag.job?.status === "running") return;
+    const embeddingAvailable = Boolean(rag.embedding?.available);
+    const outstanding = (rag.pending || 0) + (rag.indexing || 0) + (rag.error || 0);
+    const complete = embeddingAvailable ? (rag.empty || 0) + (rag.fullyEmbedded || 0) : (rag.empty || 0) + (rag.ready || 0);
+    if (outstanding === 0 && complete >= total2) {
+      autoIndexAttemptsRef.current.clear();
+      return;
+    }
+    const signature = [
+      libraryId,
+      groupId ?? "all",
+      total2,
+      rag.pending || 0,
+      rag.indexing || 0,
+      rag.ready || 0,
+      rag.empty || 0,
+      rag.error || 0,
+      rag.chunks || 0,
+      rag.embedded || 0,
+      rag.fullyEmbedded || 0,
+      embeddingAvailable ? "embed" : "text"
+    ].join("|");
+    if (autoIndexAttemptsRef.current.has(signature)) return;
+    autoIndexAttemptsRef.current.add(signature);
+    void startRagIndex();
+  }, [groupId, libraryId, rag, startRagIndex]);
+  (0, import_react9.useEffect)(() => {
+    if (!sessionId || !libraryId) return void 0;
+    let active = true;
+    let timer = 0;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const data2 = await ragRequest(`/rag/evidence?sessionId=${encodeURIComponent(sessionId)}`, {
+          signal: controller.signal
+        });
+        if (!active) return;
+        setEvidence(data2.evidence || null);
+      } catch {
+      }
+      if (active) timer = window.setTimeout(() => {
+        void load();
+      }, 1600);
+    };
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [groupId, libraryId, sessionId]);
+  const total = sync.status === "ready" && Number.isFinite(sync.total) ? sync.total : documentCount;
+  const subtitle = `已关联当前分组「${groupLabel}」 · ${total} 篇文献`;
+  const ragEmbeddingAvailable = Boolean(rag?.embedding?.available);
+  const ragComplete = rag ? (rag.empty || 0) + (ragEmbeddingAvailable ? rag.fullyEmbedded || 0 : rag.ready || 0) : 0;
+  const ragPercent = rag && rag.total > 0 ? Math.min(100, Math.floor(ragComplete / rag.total * 100)) : 0;
+  return /* @__PURE__ */ import_react9.default.createElement("aside", { className: "pdfs-kb-detail pdfs-kb-group-chat", "aria-label": "分组 AI 对话" }, rag && rag.total > 0 ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-rag", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-rag-row" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-kb-rag-label" }, "原文索引"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-kb-rag-copy" }, ragPercent, "%")), /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-rag-progress", "aria-hidden": "true" }, /* @__PURE__ */ import_react9.default.createElement("span", { style: { width: `${ragPercent}%` } }))) : null, ragError ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-rag-note is-error", role: "alert" }, ragError) : null, evidence ? evidence.sources?.length ? /* @__PURE__ */ import_react9.default.createElement("details", { className: "pdfs-kb-rag-evidence" }, /* @__PURE__ */ import_react9.default.createElement("summary", null, "本轮检索来源 · ", evidence.sources.length, " 个原文片段"), /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-rag-evidence-list" }, evidence.sources.map((source) => /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      key: source.chunkId || source.id,
+      type: "button",
+      className: "pdfs-kb-rag-evidence-item",
+      disabled: !onOpenSource || !source.documentId,
+      title: "打开 PDF 并定位到引用页",
+      onClick: () => onOpenSource?.(source)
+    },
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-kb-rag-evidence-badge" }, "[", source.id, "]"),
+    /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-kb-rag-evidence-main" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-kb-rag-evidence-title" }, source.title || "未命名文献"), /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-kb-rag-evidence-location" }, source.page || "摘要/题录", source.section ? ` · ${source.section}` : ""))
+  )))) : /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-rag-note" }, evidence.reason === "index-not-ready" ? "本轮没有引用来源：这个分组还没有可用的原文索引。" : "本轮没有检索到可引用的原文片段。") : null, sync.status === "ready" ? /* @__PURE__ */ import_react9.default.createElement(import_react9.default.Fragment, null, sync.error ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-group-chat-warning", role: "status" }, "分组资料暂未刷新，对话仍使用上一次快照：", sync.error) : null, /* @__PURE__ */ import_react9.default.createElement(
+    AgentDock,
+    {
+      host,
+      sessionId,
+      title: `${groupLabel} · ${total} 篇文献`,
+      ask: null,
+      onAskHandled: () => {
+      },
+      subtitle,
+      ariaLabel: "分组 AI 对话",
+      loadingText: "正在连接当前分组的对话…",
+      sessionTitlePrefix: "知识库",
+      headerAction: onNewConversation ? /* @__PURE__ */ import_react9.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small pdfs-agent-inline-new",
+          onClick: onNewConversation,
+          title: "清空当前上下文，开始一个新对话"
+        },
+        "新对话"
+      ) : null
+    }
+  )) : null, sync.status === "loading" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-group-chat-state", role: "status" }, /* @__PURE__ */ import_react9.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react9.default.createElement("strong", null, "正在准备当前分组的对话资料…"), /* @__PURE__ */ import_react9.default.createElement("span", null, "正在连接当前分组；每轮提问会按需检索原文，只把相关的少量片段交给模型。")) : null, sync.status === "error" ? /* @__PURE__ */ import_react9.default.createElement("div", { className: "pdfs-kb-group-chat-state is-error", role: "alert" }, /* @__PURE__ */ import_react9.default.createElement("strong", null, "无法准备当前分组的对话"), /* @__PURE__ */ import_react9.default.createElement("span", null, sync.error), /* @__PURE__ */ import_react9.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small",
+      onClick: () => setAttempt((value) => value + 1)
+    },
+    "重试"
+  )) : null);
+}
+
+// src/library-ui.jsx
+var API_ROOT3 = "/api/pdf-studio";
+var GROUP_SESSION_GENERATIONS_KEY = "dsh-pdf-studio.group-session-generations.v1";
+function readGroupSessionGenerations() {
+  if (typeof window === "undefined") return {};
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(GROUP_SESSION_GENERATIONS_KEY) || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+async function libraryFetch(pathname, options = {}) {
+  const response = await fetch(`${API_ROOT3}${pathname}`, options);
+  const text = await response.text();
+  let payload = null;
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    payload = null;
+  }
+  if (!response.ok) {
+    throw new Error(payload?.error || payload?.message || `请求失败（HTTP ${response.status}）。`);
+  }
+  return payload || {};
+}
+function jsonOptions(method2, body, extra = {}) {
+  return {
+    method: method2,
+    headers: { "content-type": "application/json", ...extra.headers || {} },
+    body: JSON.stringify(body),
+    ...extra
+  };
+}
+function libraryPdfPath(library, document2) {
+  const separator = String(library?.path || "").includes("\\") ? "\\" : "/";
+  return `${String(library?.path || "").replace(/[\\/]+$/, "")}${separator}pdfs${separator}${document2.id}.pdf`;
+}
+function errorText2(error2, fallback = "操作没有完成，请重试。") {
+  return String(error2?.message || error2 || fallback);
+}
+function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function LibraryFolderDialog({ mode, meta, onClose, onOpen, onCreate }) {
+  const initialPath = meta?.homedir || meta?.cwd || "";
+  const [target, setTarget] = (0, import_react10.useState)(initialPath);
+  const [data2, setData] = (0, import_react10.useState)(null);
+  const [loading, setLoading] = (0, import_react10.useState)(false);
+  const [error2, setError] = (0, import_react10.useState)("");
+  const [name5, setName] = (0, import_react10.useState)("");
+  const [submitting, setSubmitting] = (0, import_react10.useState)(false);
+  const requestSeq = (0, import_react10.useRef)(0);
+  const browse = (0, import_react10.useCallback)(async (candidate) => {
+    const seq = requestSeq.current + 1;
+    requestSeq.current = seq;
+    setLoading(true);
+    setError("");
+    try {
+      const result = await libraryFetch(`/browse?path=${encodeURIComponent(candidate || "")}`);
+      if (requestSeq.current !== seq) return;
+      setData(result);
+      setTarget(result.path || candidate || "");
+    } catch (err) {
+      if (requestSeq.current !== seq) return;
+      setError(errorText2(err, "这个文件夹打不开。"));
+    } finally {
+      if (requestSeq.current === seq) setLoading(false);
+    }
+  }, []);
+  (0, import_react10.useEffect)(() => {
+    void browse(initialPath);
+    return () => {
+      requestSeq.current += 1;
+    };
+  }, [browse, initialPath]);
+  const directories = (0, import_react10.useMemo)(
+    () => (data2?.entries || []).filter((entry) => entry.type === "dir"),
+    [data2]
+  );
+  const submit = (0, import_react10.useCallback)(async () => {
+    if (submitting) return;
+    if (mode === "open") {
+      if (!data2?.path) return;
+      if (!data2.hasLibrary) {
+        setError("这个文件夹里没有找到 library.sqlite。请进入知识库文件夹后再打开。");
+        return;
+      }
+      setSubmitting(true);
+      setError("");
+      try {
+        await onOpen(data2.path);
+        onClose();
+      } catch (err) {
+        setError(errorText2(err, "无法打开知识库。"));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+    const cleanName = name5.trim();
+    if (!data2?.path) return;
+    if (!cleanName) {
+      setError("请先填写知识库名称。");
+      return;
+    }
+    setSubmitting(true);
+    setError("");
+    try {
+      await onCreate(data2.path, cleanName);
+      onClose();
+    } catch (err) {
+      setError(errorText2(err, "无法新建知识库。"));
+    } finally {
+      setSubmitting(false);
+    }
+  }, [data2, mode, name5, onClose, onCreate, onOpen, submitting]);
+  const shortcutButtons = (meta?.shortcuts || []).map((shortcut) => /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      key: `shortcut-${shortcut.path}`,
+      type: "button",
+      className: "pdfs-kb-link-btn",
+      onClick: () => void browse(shortcut.path),
+      disabled: loading || submitting,
+      title: shortcut.hint || shortcut.path
+    },
+    shortcut.label
+  ));
+  const footer = /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-dialog-actions" }, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: onClose, disabled: submitting }, "取消"), /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "pdfs-btn pdfs-btn-primary",
+      onClick: () => void submit(),
+      disabled: loading || submitting || !data2?.path || (mode === "open" ? !data2.hasLibrary : !name5.trim())
+    },
+    submitting ? "处理中…" : mode === "open" ? "打开这个知识库" : "在这里新建"
+  ));
+  return /* @__PURE__ */ import_react10.default.createElement(
+    DialogShell,
+    {
+      title: mode === "open" ? "打开已有知识库" : "新建本地知识库",
+      icon: "folderOpen",
+      onClose: () => {
+        if (!submitting) onClose();
+      },
+      footer,
+      className: "pdfs-kb-folder-dialog",
+      width: 640
+    },
+    /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-dialog" }, /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-kb-dialog-lede" }, mode === "open" ? "选择一个包含 library.sqlite 的知识库文件夹。打开不会改动其中的 PDF 或摘要。" : "先选一个父文件夹，再给知识库起名。以后可以在同一个位置重新打开它。"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-path-row" }, /* @__PURE__ */ import_react10.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small",
+        disabled: !data2?.parent || loading || submitting,
+        onClick: () => data2?.parent && void browse(data2.parent),
+        title: "上一级"
+      },
+      /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "arrowUp", size: 13 }),
+      "上一级"
+    ), /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        className: "pdfs-text-input pdfs-kb-path-input",
+        value: target,
+        onChange: (event) => setTarget(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void browse(target);
+          }
+        },
+        "aria-label": "文件夹路径",
+        spellCheck: false
+      }
+    ), /* @__PURE__ */ import_react10.default.createElement(
+      "button",
+      {
+        type: "button",
+        className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small",
+        disabled: loading || submitting,
+        onClick: () => void browse(target)
+      },
+      "前往"
+    )), shortcutButtons.length > 0 || (meta?.drives || []).length > 0 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-shortcuts", "aria-label": "常用位置" }, shortcutButtons, (meta?.drives || []).map((drive) => /* @__PURE__ */ import_react10.default.createElement(
+      "button",
+      {
+        key: `drive-${drive}`,
+        type: "button",
+        className: "pdfs-kb-link-btn",
+        onClick: () => void browse(drive),
+        disabled: loading || submitting
+      },
+      drive
+    ))) : null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-dir-list", "aria-label": "子文件夹" }, loading ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-dir-empty" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), "正在读取文件夹…") : directories.length > 0 ? directories.map((entry) => /* @__PURE__ */ import_react10.default.createElement(
+      "button",
+      {
+        key: entry.path,
+        type: "button",
+        className: "pdfs-kb-dir-row",
+        onClick: () => void browse(entry.path),
+        disabled: submitting
+      },
+      /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "folder", size: 15 }),
+      /* @__PURE__ */ import_react10.default.createElement("span", null, entry.name),
+      /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "chevronRight", size: 13 })
+    )) : /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-dir-empty" }, "这个文件夹里没有子文件夹。")), data2 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: `pdfs-kb-path-status${data2.hasLibrary ? " is-library" : ""}` }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: data2.hasLibrary ? "check" : "info", size: 14 }), data2.hasLibrary ? "这个文件夹包含知识库，可以直接打开。" : mode === "open" ? "这个文件夹不是知识库（未找到 library.sqlite）。" : "知识库将建在当前文件夹下。") : null, mode === "create" ? /* @__PURE__ */ import_react10.default.createElement("label", { className: "pdfs-field pdfs-kb-name-field" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-field-label" }, "知识库名称"), /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        className: "pdfs-text-input",
+        value: name5,
+        onChange: (event) => setName(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void submit();
+          }
+        },
+        placeholder: "例如：神经免疫文献",
+        maxLength: 120,
+        autoFocus: true,
+        disabled: submitting
+      }
+    )) : null, error2 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-inline-error", role: "alert" }, error2) : null)
+  );
+}
+function LibraryLauncher({
+  meta,
+  error: error2,
+  onDismissError,
+  onOpenLibrary,
+  onCreateLibrary,
+  onPickLocal
+}) {
+  const [dialog, setDialog] = (0, import_react10.useState)(null);
+  const [nativeBusy, setNativeBusy] = (0, import_react10.useState)("");
+  const [nativeError, setNativeError] = (0, import_react10.useState)("");
+  const hasNativePicker = typeof window !== "undefined" && typeof window.__DSH_DIRECTORY_PICKER__?.pick === "function";
+  const chooseDirectory = (0, import_react10.useCallback)(async (mode) => {
+    if (nativeBusy) return;
+    setNativeError("");
+    setNativeBusy(mode);
+    try {
+      const picked = await window.__DSH_DIRECTORY_PICKER__.pick();
+      if (!picked) return;
+      if (mode === "create") {
+        await onCreateLibrary(picked);
+      } else {
+        await onOpenLibrary(picked);
+      }
+    } catch (err) {
+      setNativeError(errorText2(err, mode === "create" ? "无法创建知识库。" : "无法打开知识库。"));
+    } finally {
+      setNativeBusy("");
+    }
+  }, [nativeBusy, onCreateLibrary, onOpenLibrary]);
+  const openDialog = (mode) => {
+    setNativeError("");
+    if (hasNativePicker) {
+      void chooseDirectory(mode);
+    } else {
+      setDialog(mode);
+    }
+  };
+  return /* @__PURE__ */ import_react10.default.createElement("section", { className: "pdfs-welcome pdfs-kb-home" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-home-inner" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-home-copy" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-eyebrow" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-eyebrow-dot" }), "PDF 知识库"), /* @__PURE__ */ import_react10.default.createElement("h1", null, "把文献收进", /* @__PURE__ */ import_react10.default.createElement("br", null), /* @__PURE__ */ import_react10.default.createElement("em", null, "你的知识库。")), /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-welcome-lede" }, "固定每次阅读的概述，按标题、作者、摘要与标签检索。 知识库、PDF 和阅读轨迹都保存在本机。"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-welcome-actions" }, /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "pdfs-btn pdfs-btn-primary pdfs-btn-large",
+      onClick: () => openDialog("create"),
+      disabled: Boolean(nativeBusy)
+    },
+    /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "plus", size: 16 }),
+    nativeBusy === "create" ? "正在打开文件夹…" : "新建知识库"
+  ), /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: "pdfs-btn pdfs-btn-ghost pdfs-btn-large",
+      onClick: () => openDialog("open"),
+      disabled: Boolean(nativeBusy)
+    },
+    /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "folderOpen", size: 16 }),
+    nativeBusy === "open" ? "正在打开文件夹…" : "打开知识库"
+  ), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-large", onClick: onPickLocal, disabled: Boolean(nativeBusy) }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "file", size: 16 }), "直接打开 PDF")), /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-welcome-drop-hint" }, "直接打开会创建临时知识库，用于本次阅读；关闭页面后自动删除。"), error2 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-welcome-error", role: "alert" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "alert", size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, error2), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-icon-btn", onClick: onDismissError, "aria-label": "关闭提示" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "x", size: 14 }))) : null, nativeError ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-welcome-error", role: "alert" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "alert", size: 15 }), /* @__PURE__ */ import_react10.default.createElement("span", null, nativeError), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-icon-btn", onClick: () => setNativeError(""), "aria-label": "关闭提示" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "x", size: 14 }))) : null, hasNativePicker ? /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-welcome-drop-hint" }, "新建时会打开 Windows 文件夹窗口；请先新建并命名一个文件夹，再选中它作为知识库。") : null), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-home-art", "aria-hidden": "true" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-card pdfs-kb-art-card-back" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-art-kicker" }, "LOCAL · SQLITE"), /* @__PURE__ */ import_react10.default.createElement("strong", null, "不只是一个 PDF 阅读器"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-bar" }), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-bar is-short" })), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-card pdfs-kb-art-card-front" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-art-kicker" }, "文献库"), /* @__PURE__ */ import_react10.default.createElement("strong", null, "每一篇，都有归档的概述。"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-row" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "标题 · 作者"), /* @__PURE__ */ import_react10.default.createElement("i", null, "可检索")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-row" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "文章总结"), /* @__PURE__ */ import_react10.default.createElement("i", null, "不重复生成")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-art-row" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "标签与收藏"), /* @__PURE__ */ import_react10.default.createElement("i", null, "保存在本机"))))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-home-features" }, /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "shield", size: 17 }), /* @__PURE__ */ import_react10.default.createElement("span", null, /* @__PURE__ */ import_react10.default.createElement("strong", null, "本地优先"), "SQLite 与 PDF 不离开电脑")), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "message", size: 17 }), /* @__PURE__ */ import_react10.default.createElement("span", null, /* @__PURE__ */ import_react10.default.createElement("strong", null, "文章总结"), "再次打开直接显示，可手动重生成")), /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "stack", size: 17 }), /* @__PURE__ */ import_react10.default.createElement("span", null, /* @__PURE__ */ import_react10.default.createElement("strong", null, "快速找回"), "标题、作者、摘要、标签统一检索"))), dialog && !hasNativePicker ? /* @__PURE__ */ import_react10.default.createElement(
+    LibraryFolderDialog,
+    {
+      mode: dialog,
+      meta,
+      onClose: () => setDialog(null),
+      onOpen: onOpenLibrary,
+      onCreate: onCreateLibrary
+    }
+  ) : null);
+}
+function DocumentMetaDialog({ libraryId, document: document2, onClose, onChanged }) {
+  const [title2, setTitle] = (0, import_react10.useState)(document2.title || "");
+  const [authors, setAuthors] = (0, import_react10.useState)(document2.authors || "");
+  const [tags, setTags] = (0, import_react10.useState)(document2.tags || []);
+  const [tagInput, setTagInput] = (0, import_react10.useState)("");
+  const [busy, setBusy] = (0, import_react10.useState)("");
+  const [error2, setError] = (0, import_react10.useState)("");
+  const addTag = (0, import_react10.useCallback)(async () => {
+    const value = tagInput.trim();
+    if (!value || busy) return;
+    setBusy("tag-add");
+    setError("");
+    try {
+      const result = await libraryFetch("/libraries/tag", jsonOptions("POST", {
+        id: libraryId,
+        documentId: document2.id,
+        name: value
+      }));
+      setTags(result.tags || []);
+      setTagInput("");
+      onChanged();
+    } catch (err) {
+      setError(errorText2(err, "无法添加标签。"));
+    } finally {
+      setBusy("");
+    }
+  }, [busy, document2.id, libraryId, onChanged, tagInput]);
+  const removeTag = (0, import_react10.useCallback)(async (name5) => {
+    if (busy) return;
+    setBusy("tag-remove");
+    setError("");
+    try {
+      const result = await libraryFetch(
+        `/libraries/tag?id=${encodeURIComponent(libraryId)}&documentId=${encodeURIComponent(document2.id)}&name=${encodeURIComponent(name5)}`,
+        { method: "DELETE" }
+      );
+      setTags(result.tags || []);
+      onChanged();
+    } catch (err) {
+      setError(errorText2(err, "无法移除标签。"));
+    } finally {
+      setBusy("");
+    }
+  }, [busy, document2.id, libraryId, onChanged]);
+  const save = (0, import_react10.useCallback)(async () => {
+    if (busy) return;
+    setBusy("save");
+    setError("");
+    try {
+      await libraryFetch("/libraries/document", jsonOptions("PATCH", {
+        id: libraryId,
+        documentId: document2.id,
+        title: title2,
+        authors
+      }));
+      onChanged();
+      onClose();
+    } catch (err) {
+      setError(errorText2(err, "无法保存文献信息。"));
+    } finally {
+      setBusy("");
+    }
+  }, [authors, busy, document2.id, libraryId, onChanged, onClose, title2]);
+  const footer = /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-dialog-actions" }, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: onClose, disabled: Boolean(busy) }, "取消"), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: () => void save(), disabled: Boolean(busy) }, busy === "save" ? "保存中…" : "保存并关闭"));
+  return /* @__PURE__ */ import_react10.default.createElement(
+    DialogShell,
+    {
+      title: "文献信息",
+      icon: "file",
+      onClose: () => {
+        if (!busy) onClose();
+      },
+      footer,
+      className: "pdfs-kb-meta-dialog-shell",
+      width: 560
+    },
+    /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-meta-dialog" }, /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-kb-dialog-lede" }, "修改只写入知识库的元数据，不会改写 PDF 原文件。"), /* @__PURE__ */ import_react10.default.createElement("label", { className: "pdfs-field" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-field-label" }, "标题"), /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        className: "pdfs-text-input",
+        value: title2,
+        onChange: (event) => setTitle(event.target.value),
+        maxLength: 1e3,
+        placeholder: "例如：Engineered AAVs for…",
+        autoFocus: true,
+        disabled: Boolean(busy)
+      }
+    )), /* @__PURE__ */ import_react10.default.createElement("label", { className: "pdfs-field" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-field-label" }, "作者"), /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        className: "pdfs-text-input",
+        value: authors,
+        onChange: (event) => setAuthors(event.target.value),
+        maxLength: 1200,
+        placeholder: "例如：Xinhong Chen, Viviana Gradinaru",
+        disabled: Boolean(busy)
+      }
+    )), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-field" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-field-label" }, "标签"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-edit-tags" }, tags.length ? tags.map((tag3) => /* @__PURE__ */ import_react10.default.createElement("span", { key: tag3, className: "pdfs-kb-edit-tag" }, tag3, /* @__PURE__ */ import_react10.default.createElement(
+      "button",
+      {
+        type: "button",
+        onClick: () => void removeTag(tag3),
+        disabled: Boolean(busy),
+        "aria-label": `移除标签 ${tag3}`
+      },
+      "×"
+    ))) : /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-muted" }, "还没有标签。")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-tag-add-row" }, /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        className: "pdfs-text-input",
+        value: tagInput,
+        onChange: (event) => setTagInput(event.target.value),
+        onKeyDown: (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void addTag();
+          }
+        },
+        placeholder: "输入标签后添加，例如：神经免疫",
+        maxLength: 80,
+        disabled: Boolean(busy)
+      }
+    ), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small", onClick: () => void addTag(), disabled: Boolean(busy) || !tagInput.trim() }, "添加标签")), /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-field-note" }, "标签会立即保存；标题和作者在点击“保存并关闭”后保存。")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-original-file" }, document2.hasPdf ? `原始文件：${document2.originalName}` : document2.source === "citation" ? "引用记录：暂无关联的 PDF 文件。" : `知识库文件：${document2.originalName || document2.title || "未命名文件"}`), error2 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-inline-error", role: "alert" }, error2) : null)
+  );
+}
+function LibraryWorkspace({
+  library,
+  revision = 0,
+  summaryJobs = {},
+  agentHost,
+  onEnsureSummary,
+  onCloseLibrary,
+  onOpenDocument,
+  onImportLocal,
+  onChanged
+}) {
+  const [documents2, setDocuments] = (0, import_react10.useState)([]);
+  const [tags, setTags] = (0, import_react10.useState)([]);
+  const [query, setQuery] = (0, import_react10.useState)("");
+  const [activeTag, setActiveTag] = (0, import_react10.useState)("");
+  const [groups, setGroups] = (0, import_react10.useState)([]);
+  const [allCount, setAllCount] = (0, import_react10.useState)(0);
+  const [unassignedCount, setUnassignedCount] = (0, import_react10.useState)(0);
+  const [activeGroup, setActiveGroup] = (0, import_react10.useState)("all");
+  const [groupSessionGenerations, setGroupSessionGenerations] = (0, import_react10.useState)(readGroupSessionGenerations);
+  const [newGroupName, setNewGroupName] = (0, import_react10.useState)("");
+  const [total, setTotal] = (0, import_react10.useState)(0);
+  const [page, setPage] = (0, import_react10.useState)(1);
+  const [hasMore, setHasMore] = (0, import_react10.useState)(false);
+  const [loading, setLoading] = (0, import_react10.useState)(true);
+  const [loadingMore, setLoadingMore] = (0, import_react10.useState)(false);
+  const [error2, setError] = (0, import_react10.useState)("");
+  const [refreshTick, setRefreshTick] = (0, import_react10.useState)(0);
+  const [editingDoc, setEditingDoc] = (0, import_react10.useState)(null);
+  const [editingMarkdown, setEditingMarkdown] = (0, import_react10.useState)(null);
+  const [showMarkdownView, setShowMarkdownView] = (0, import_react10.useState)(false);
+  const [workingId, setWorkingId] = (0, import_react10.useState)("");
+  const [selectedId, setSelectedId] = (0, import_react10.useState)(null);
+  const [detailSummary, setDetailSummary] = (0, import_react10.useState)({ status: "idle", text: "", model: "", error: "" });
+  const [lookupState, setLookupState] = (0, import_react10.useState)({ status: "idle", message: "" });
+  const [scrollTop, setScrollTop] = (0, import_react10.useState)(0);
+  const [viewportHeight, setViewportHeight] = (0, import_react10.useState)(560);
+  const autoPipelineIds = (0, import_react10.useRef)(/* @__PURE__ */ new Set());
+  const listScrollRef = (0, import_react10.useRef)(null);
+  const loadMoreLockRef = (0, import_react10.useRef)(false);
+  const PAGE_SIZE = 25;
+  const ROW_HEIGHT = 114;
+  const selectedDoc = (0, import_react10.useMemo)(
+    () => documents2.find((document2) => document2.id === selectedId) || null,
+    [documents2, selectedId]
+  );
+  const selectedSummaryStatus = selectedDoc ? summaryJobs[`${library.id}:${selectedDoc.id}`]?.status || "" : "";
+  const groupChatEnabled = Boolean(
+    agentHost?.workspaceId && typeof agentHost.connectAgentSession === "function"
+  );
+  const groupSessionScope = `${library.id}:${activeGroup}`;
+  const groupSessionGeneration = Number(groupSessionGenerations[groupSessionScope]) || 0;
+  const groupAgentSessionId = (0, import_react10.useMemo)(() => {
+    const clean = (value) => String(value).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48) || "x";
+    const base = `pdfkb-group-${clean(library.id)}-${clean(activeGroup)}`;
+    return groupSessionGeneration > 0 ? `${base}-g${groupSessionGeneration + 1}` : base;
+  }, [activeGroup, groupSessionGeneration, library.id]);
+  const startNewGroupAgentSession = (0, import_react10.useCallback)(() => {
+    const current = readGroupSessionGenerations();
+    const next = { ...current, [groupSessionScope]: (Number(current[groupSessionScope]) || 0) + 1 };
+    try {
+      window.localStorage.setItem(GROUP_SESSION_GENERATIONS_KEY, JSON.stringify(next));
+    } catch {
+    }
+    setGroupSessionGenerations(next);
+  }, [groupSessionScope]);
+  const activeGroupLabel = activeGroup === "all" ? "全部文献" : activeGroup === "none" ? "未分组" : groups.find((group) => String(group.id) === activeGroup)?.name || "当前分组";
+  const activeGroupCount = activeGroup === "all" ? allCount : activeGroup === "none" ? unassignedCount : Number(groups.find((group) => String(group.id) === activeGroup)?.count) || total;
+  const reload = (0, import_react10.useCallback)(() => {
+    setPage(1);
+    setDocuments([]);
+    setScrollTop(0);
+    setRefreshTick((value) => value + 1);
+  }, []);
+  (0, import_react10.useEffect)(() => {
+    let active = true;
+    const delay = query ? 180 : 0;
+    if (page > 1) setLoadingMore(true);
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const documentParams = new URLSearchParams({
+          id: library.id,
+          q: query,
+          tag: activeTag,
+          groupId: activeGroup,
+          page: String(page),
+          pageSize: String(PAGE_SIZE)
+        });
+        const [documentResult, tagResult, groupResult] = await Promise.all([
+          libraryFetch(`/libraries/documents?${documentParams.toString()}`),
+          libraryFetch(`/libraries/tags?id=${encodeURIComponent(library.id)}`),
+          libraryFetch(`/libraries/groups?id=${encodeURIComponent(library.id)}`)
+        ]);
+        if (!active) return;
+        const nextDocuments = documentResult.documents || [];
+        setDocuments((previous) => page === 1 ? nextDocuments : [...previous, ...nextDocuments.filter((item) => !previous.some((entry) => entry.id === item.id))]);
+        setTotal(Number(documentResult.total) || 0);
+        setHasMore(Boolean(documentResult.hasMore));
+        setTags(tagResult.tags || []);
+        setGroups(groupResult.groups || []);
+        setAllCount(Number(groupResult.total) || 0);
+        setUnassignedCount(Number(groupResult.unassignedCount) || 0);
+      } catch (err) {
+        if (!active) return;
+        setError(errorText2(err, "无法读取知识库。"));
+      } finally {
+        loadMoreLockRef.current = false;
+        if (active) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    }, delay);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [activeGroup, activeTag, library.id, page, query, refreshTick, revision]);
+  (0, import_react10.useEffect)(() => {
+    setDocuments([]);
+    setPage(1);
+    setScrollTop(0);
+    loadMoreLockRef.current = false;
+    autoPipelineIds.current.clear();
+  }, [library.id]);
+  (0, import_react10.useEffect)(() => {
+    const node = listScrollRef.current;
+    if (!node) return void 0;
+    const measure = () => setViewportHeight(node.clientHeight || 560);
+    measure();
+    if (typeof ResizeObserver === "undefined") return void 0;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [documents2.length, loading, selectedId]);
+  (0, import_react10.useEffect)(() => {
+    let active = true;
+    if (!selectedDoc) {
+      setDetailSummary({ status: "idle", text: "", model: "", error: "" });
+      return () => {
+        active = false;
+      };
+    }
+    const summaryAvailable = Boolean(selectedDoc.hasSummary) || selectedSummaryStatus === "success";
+    if (!summaryAvailable) {
+      setDetailSummary({ status: "none", text: "", model: "", error: "" });
+      return () => {
+        active = false;
+      };
+    }
+    setDetailSummary({ status: "loading", text: "", model: "", error: "" });
+    libraryFetch(`/libraries/summary?id=${encodeURIComponent(library.id)}&documentId=${encodeURIComponent(selectedDoc.id)}`).then((result) => {
+      if (!active) return;
+      if (result.summary?.text) {
+        setDetailSummary({
+          status: "success",
+          text: result.summary.text,
+          model: result.summary.model || "",
+          error: ""
+        });
+      } else {
+        setDetailSummary({ status: "none", text: "", model: "", error: "" });
+      }
+    }).catch((err) => {
+      if (active) setDetailSummary({ status: "error", text: "", model: "", error: errorText2(err, "无法读取文章总结。") });
+    });
+    return () => {
+      active = false;
+    };
+  }, [library.id, refreshTick, selectedDoc?.hasSummary, selectedDoc?.id, selectedSummaryStatus]);
+  (0, import_react10.useEffect)(() => {
+    if (!onEnsureSummary) return;
+    let active = true;
+    void libraryFetch(`/libraries/work-queue?id=${encodeURIComponent(library.id)}`).then((result) => {
+      if (!active) return;
+      for (const document2 of result.documents || []) {
+        const isBibliographic = document2.source === "pdf" || document2.source === "citation";
+        const isIdentifiedFile = (document2.source === "markdown" || document2.source === "file") && Boolean(document2.doi || document2.pmid);
+        if (!isBibliographic && !isIdentifiedFile) continue;
+        const needsLookup = !document2.metadataCheckedAt && (!document2.pmid || !document2.authors || !document2.journal || !document2.publicationDate || !document2.doi || !document2.hasAbstract);
+        const needsSummary = document2.hasPdf !== false && !document2.hasSummary;
+        if (!needsLookup && !needsSummary) continue;
+        if (autoPipelineIds.current.has(document2.id)) continue;
+        autoPipelineIds.current.add(document2.id);
+        void onEnsureSummary(library.id, document2);
+      }
+    }).catch((err) => console.warn("[PDF Studio] 无法读取自动任务队列：", err));
+    return () => {
+      active = false;
+    };
+  }, [library.id, onEnsureSummary, refreshTick]);
+  const handleDocumentChanged = (0, import_react10.useCallback)(() => {
+    reload();
+    onChanged?.();
+  }, [onChanged, reload]);
+  const openDocument = (0, import_react10.useCallback)(async (document2, options = {}) => {
+    if (workingId) return;
+    if (document2.source === "markdown") {
+      setSelectedId(null);
+      setEditingMarkdown(document2);
+      setShowMarkdownView(true);
+      return;
+    }
+    setWorkingId(document2.id);
+    setError("");
+    try {
+      await onOpenDocument(document2, options);
+    } catch (err) {
+      setError(errorText2(err, "无法打开这篇文献。"));
+    } finally {
+      setWorkingId("");
+    }
+  }, [onOpenDocument, workingId]);
+  const openRagSource = (0, import_react10.useCallback)((source) => {
+    const documentId = String(source?.documentId || "");
+    if (!documentId) return;
+    const document2 = documents2.find((item) => item.id === documentId) || {
+      id: documentId,
+      title: source.title || "未命名文献"
+    };
+    void openDocument(document2, { initialPage: source.pageStart });
+  }, [documents2, openDocument]);
+  const closeLibrary = (0, import_react10.useCallback)(async () => {
+    if (workingId) return;
+    setWorkingId("library");
+    setError("");
+    try {
+      await onCloseLibrary();
+      if (!selectedDoc && groupChatEnabled) {
+        await agentHost.archiveAgentSession?.(groupAgentSessionId);
+      }
+    } catch (err) {
+      setError(errorText2(err, "无法关闭知识库。"));
+    } finally {
+      setWorkingId("");
+    }
+  }, [
+    agentHost,
+    groupAgentSessionId,
+    groupChatEnabled,
+    onCloseLibrary,
+    selectedDoc,
+    workingId
+  ]);
+  const resetList = (0, import_react10.useCallback)(() => {
+    loadMoreLockRef.current = false;
+    setPage(1);
+    setDocuments([]);
+    setTotal(0);
+    setHasMore(false);
+    setScrollTop(0);
+    setLoading(true);
+    setLoadingMore(false);
+  }, []);
+  const changeFilter = (0, import_react10.useCallback)((setter, value) => {
+    setter(value);
+    setSelectedId(null);
+    resetList();
+  }, [resetList]);
+  const createGroup = (0, import_react10.useCallback)(async () => {
+    const name5 = newGroupName.trim();
+    if (!name5 || workingId) return;
+    setWorkingId("group");
+    setError("");
+    try {
+      await libraryFetch("/libraries/groups", jsonOptions("POST", { id: library.id, name: name5 }));
+      setNewGroupName("");
+      reload();
+    } catch (err) {
+      setError(errorText2(err, "无法新建分组。"));
+    } finally {
+      setWorkingId("");
+    }
+  }, [library.id, newGroupName, reload, workingId]);
+  const assignGroup = (0, import_react10.useCallback)(async (document2, rawValue) => {
+    const currentIds = (document2.groups || []).map((group) => Number(group.id));
+    const targetId = rawValue ? Number(rawValue) : null;
+    setError("");
+    try {
+      for (const groupId of currentIds) {
+        if (groupId === targetId) continue;
+        const query2 = new URLSearchParams({ id: library.id, documentId: document2.id, groupId: String(groupId) });
+        await libraryFetch(`/libraries/document-groups?${query2.toString()}`, { method: "DELETE" });
+      }
+      if (targetId !== null && !currentIds.includes(targetId)) {
+        await libraryFetch("/libraries/document-groups", jsonOptions("POST", {
+          id: library.id,
+          documentId: document2.id,
+          groupId: targetId
+        }));
+      }
+      reload();
+    } catch (err) {
+      setError(errorText2(err, "无法修改分组。"));
+    }
+  }, [library.id, reload]);
+  const handleListScroll = (0, import_react10.useCallback)((event) => {
+    const node = event.currentTarget;
+    setScrollTop(node.scrollTop);
+    if (node.scrollTop + node.clientHeight >= node.scrollHeight - ROW_HEIGHT * 2) {
+      if (hasMore && !loading && !loadingMore && !loadMoreLockRef.current) {
+        loadMoreLockRef.current = true;
+        setPage((value) => value + 1);
+      }
+    }
+  }, [ROW_HEIGHT, hasMore, loading, loadingMore]);
+  const virtualStart = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 4);
+  const virtualEnd = Math.min(documents2.length, Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + 4);
+  const visibleDocuments = documents2.slice(virtualStart, virtualEnd);
+  const selectedSummaryKey = selectedDoc ? `${library.id}:${selectedDoc.id}` : "";
+  const selectedSummaryJob = selectedSummaryKey ? summaryJobs[selectedSummaryKey] : null;
+  let generatingSummaryCount = 0;
+  let queuedSummaryCount = 0;
+  for (const [key2, job] of Object.entries(summaryJobs)) {
+    if (!key2.startsWith(`${library.id}:`)) continue;
+    if (job?.status === "loading") generatingSummaryCount += 1;
+    if (job?.status === "queued") queuedSummaryCount += 1;
+  }
+  let panelSummaryState = detailSummary;
+  if (selectedDoc && !selectedDoc.hasSummary && detailSummary.status !== "success") {
+    if (selectedSummaryJob?.status === "queued") {
+      panelSummaryState = { status: "queued", text: "", model: "", error: "", background: true };
+    } else if (selectedSummaryJob?.status === "loading") {
+      panelSummaryState = { status: "loading", text: "", model: "", error: "", background: true };
+    } else if (selectedSummaryJob?.status === "error") {
+      panelSummaryState = {
+        status: "error",
+        text: "",
+        model: "",
+        error: selectedSummaryJob.message || "自动生成文章总结失败，请重试。"
+      };
+    }
+  }
+  return /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-view-slot", hidden: Boolean(editingMarkdown) && showMarkdownView }, /* @__PURE__ */ import_react10.default.createElement("main", { className: "pdfs-kb", "aria-label": "PDF 知识库" }, /* @__PURE__ */ import_react10.default.createElement("header", { className: "pdfs-kb-toolbar" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-brand" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-brand-mark" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "file", size: 18 })), /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-brand-name" }, "PDF 知识库")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-library-identity" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: `pdfs-kb-kind${library.kind === "temporary" ? " is-temp" : ""}` }, library.kind === "temporary" ? "临时知识库" : "本地知识库"), /* @__PURE__ */ import_react10.default.createElement("strong", null, library.name), /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-path-label", title: library.path }, library.path)), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-toolbar-actions" }, /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: onImportLocal, disabled: Boolean(workingId) }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "plus", size: 15 }), "导入文件"), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: () => void closeLibrary(), disabled: Boolean(workingId) }, workingId === "library" ? "正在关闭…" : "关闭知识库"))), /* @__PURE__ */ import_react10.default.createElement("section", { className: "pdfs-kb-searchbar", "aria-label": "检索和筛选" }, /* @__PURE__ */ import_react10.default.createElement("label", { className: "pdfs-kb-search" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "file", size: 15 }), /* @__PURE__ */ import_react10.default.createElement(
+    "input",
+    {
+      type: "search",
+      value: query,
+      onChange: (event) => changeFilter(setQuery, event.target.value),
+      placeholder: "检索文件名、标题、作者、摘要、标签或 DOI",
+      "aria-label": "检索知识库",
+      spellCheck: false
+    }
+  ), query ? /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", onClick: () => changeFilter(setQuery, ""), "aria-label": "清空检索" }, "×") : null), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-tag-filter", "aria-label": "按标签筛选" }, /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `pdfs-kb-filter-chip${activeTag ? "" : " is-active"}`,
+      onClick: () => changeFilter(setActiveTag, "")
+    },
+    "全部"
+  ), tags.map((tag3) => /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      key: tag3.name,
+      type: "button",
+      className: `pdfs-kb-filter-chip${activeTag === tag3.name ? " is-active" : ""}`,
+      onClick: () => changeFilter(setActiveTag, activeTag === tag3.name ? "" : tag3.name)
+    },
+    tag3.name,
+    /* @__PURE__ */ import_react10.default.createElement("span", null, tag3.count)
+  )))), error2 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-error", role: "alert" }, /* @__PURE__ */ import_react10.default.createElement("span", null, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "alert", size: 15 }), error2), /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small", onClick: reload }, "重新载入")) : null, /* @__PURE__ */ import_react10.default.createElement("div", { className: `pdfs-kb-body${selectedDoc ? " has-detail" : groupChatEnabled ? " has-group-chat" : ""}` }, /* @__PURE__ */ import_react10.default.createElement("aside", { className: "pdfs-kb-groups", "aria-label": "知识库分组" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-groups-head" }, /* @__PURE__ */ import_react10.default.createElement("h2", null, "分组"), /* @__PURE__ */ import_react10.default.createElement("span", null, total, " 条")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-group-list" }, /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `pdfs-kb-group-item${activeGroup === "all" ? " is-active" : ""}`,
+      onClick: () => changeFilter(setActiveGroup, "all")
+    },
+    /* @__PURE__ */ import_react10.default.createElement("span", null, "全部文献"),
+    /* @__PURE__ */ import_react10.default.createElement("span", null, allCount)
+  ), /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `pdfs-kb-group-item${activeGroup === "none" ? " is-active" : ""}`,
+      onClick: () => changeFilter(setActiveGroup, "none")
+    },
+    /* @__PURE__ */ import_react10.default.createElement("span", null, "未分组"),
+    /* @__PURE__ */ import_react10.default.createElement("span", null, unassignedCount)
+  ), groups.map((group) => /* @__PURE__ */ import_react10.default.createElement(
+    "button",
+    {
+      key: group.id,
+      type: "button",
+      className: `pdfs-kb-group-item${activeGroup === String(group.id) ? " is-active" : ""}`,
+      onClick: () => changeFilter(setActiveGroup, String(group.id))
+    },
+    /* @__PURE__ */ import_react10.default.createElement("span", null, group.name),
+    /* @__PURE__ */ import_react10.default.createElement("span", null, group.count)
+  ))), /* @__PURE__ */ import_react10.default.createElement(
+    "form",
+    {
+      className: "pdfs-kb-group-create",
+      onSubmit: (event) => {
+        event.preventDefault();
+        void createGroup();
+      }
+    },
+    /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        value: newGroupName,
+        onChange: (event) => setNewGroupName(event.target.value),
+        placeholder: "新建分组",
+        "aria-label": "新分组名称",
+        maxLength: 64,
+        disabled: workingId === "group"
+      }
+    ),
+    /* @__PURE__ */ import_react10.default.createElement("button", { type: "submit", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-small", disabled: !newGroupName.trim() || workingId === "group" }, "新建")
+  )), /* @__PURE__ */ import_react10.default.createElement("section", { className: "pdfs-kb-results", "aria-live": "polite" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-results-head" }, /* @__PURE__ */ import_react10.default.createElement("div", null, /* @__PURE__ */ import_react10.default.createElement("h2", null, query || activeTag ? "检索结果" : "我的文件"), /* @__PURE__ */ import_react10.default.createElement("p", null, loading && documents2.length === 0 ? "正在读取…" : `${total} 个文件 · 已加载 ${documents2.length} 条`, activeTag ? ` · 标签「${activeTag}」` : "", activeGroup !== "all" ? ` · 分组「${activeGroup === "none" ? "未分组" : groups.find((group) => String(group.id) === activeGroup)?.name || ""}」` : "", generatingSummaryCount || queuedSummaryCount ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, " · 自动补全/总结：", generatingSummaryCount, " 篇进行中", queuedSummaryCount ? `，${queuedSummaryCount} 篇排队` : "") : null)), library.kind === "temporary" ? /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-temp-note" }, "临时库只在本次页面会话中保留，页面关闭后自动删除。") : /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-temp-note" }, "来源：", library.path, library.path.includes("\\") ? "\\" : "/", "library.sqlite")), loading && documents2.length === 0 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-loading" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), "正在读取知识库…") : documents2.length === 0 ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-empty" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-empty-icon" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: query || activeTag || activeGroup !== "all" ? "file" : "stack", size: 30 })), /* @__PURE__ */ import_react10.default.createElement("h3", null, query || activeTag || activeGroup !== "all" ? "没有符合条件的文件" : "知识库里还没有文件"), /* @__PURE__ */ import_react10.default.createElement("p", null, query || activeTag || activeGroup !== "all" ? "可以换一个关键词，或者清空筛选条件再试一次。" : "导入 PDF、Markdown、Word、Excel，或 PubMed / 文献管理工具导出的引用文件。原件、标题、标签都保存在这个知识库里。"), query || activeTag || activeGroup !== "all" ? /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: () => {
+    setQuery("");
+    setActiveTag("");
+    setActiveGroup("all");
+    setSelectedId(null);
+    resetList();
+  } }, "清空筛选条件") : /* @__PURE__ */ import_react10.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: onImportLocal }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "plus", size: 15 }), "导入第一个文件")) : /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-list-scroll", ref: listScrollRef, onScroll: handleListScroll }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-list-inner", style: { height: documents2.length * ROW_HEIGHT } }, visibleDocuments.map((document2, localIndex) => {
+    const rowIndex = virtualStart + localIndex;
+    const missingPdf = document2.hasPdf === false;
+    const isCitation = document2.source === "citation";
+    const isMarkdown = document2.source === "markdown";
+    const isBibliographic = document2.source === "pdf" || isCitation;
+    const selected = selectedId === document2.id;
+    const summaryJob = summaryJobs[`${library.id}:${document2.id}`];
+    const summaryAvailable = Boolean(document2.hasSummary) || summaryJob?.status === "success";
+    const summaryBadge = isCitation ? "仅引用记录" : !isBibliographic ? isMarkdown ? "Markdown 笔记" : "知识库文件" : summaryAvailable ? "已有文章总结" : summaryJob?.status === "loading" ? "正在自动补全/总结…" : summaryJob?.status === "queued" ? "排队等待生成…" : summaryJob?.status === "error" ? "文章总结生成失败" : "尚未生成文章总结";
+    return /* @__PURE__ */ import_react10.default.createElement(
+      "article",
+      {
+        key: document2.id,
+        style: { position: "absolute", top: rowIndex * ROW_HEIGHT, left: 0, right: 0, height: ROW_HEIGHT - 8 },
+        className: `pdfs-kb-card pdfs-kb-row${isCitation ? " is-citation" : ""}${selected ? " is-selected" : ""}`,
+        onClick: (event) => {
+          if (event.target.closest("button")) return;
+          setSelectedId(document2.id);
+        }
+      },
+      /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-card-icon pdfs-kb-row-icon" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "file", size: 18 })),
+      /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-row-main" }, /* @__PURE__ */ import_react10.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "pdfs-kb-card-title",
+          onClick: () => setSelectedId(document2.id),
+          disabled: Boolean(workingId),
+          title: "查看文献详情",
+          "aria-pressed": selected
+        },
+        document2.title || document2.originalName || "未命名文献"
+      ), /* @__PURE__ */ import_react10.default.createElement("p", { className: "pdfs-kb-card-authors" }, isBibliographic ? document2.authors || "作者待补充" : document2.mimeType || (isMarkdown ? "Markdown 笔记" : "知识库文件")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-card-meta" }, document2.journal ? /* @__PURE__ */ import_react10.default.createElement("span", null, document2.journal) : null, document2.publicationDate ? /* @__PURE__ */ import_react10.default.createElement("span", null, document2.publicationDate) : null, document2.doi ? /* @__PURE__ */ import_react10.default.createElement("span", null, "DOI ", document2.doi) : null, !missingPdf && document2.pageCount ? /* @__PURE__ */ import_react10.default.createElement("span", null, document2.pageCount, " 页") : null, document2.addedAt ? /* @__PURE__ */ import_react10.default.createElement("span", null, "收录于 ", formatDate(document2.addedAt)) : null, isCitation ? /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-missing-pdf-box" }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: "file", size: 12 }), /* @__PURE__ */ import_react10.default.createElement("span", null, "仅引用记录，暂无 PDF 文件")) : null, /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-card-tags" }, document2.tags?.length ? document2.tags.map((tag3) => /* @__PURE__ */ import_react10.default.createElement("span", { key: tag3, className: "pdfs-kb-card-tag" }, tag3)) : /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-kb-muted" }, "暂无标签")))),
+      /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-row-side" }, /* @__PURE__ */ import_react10.default.createElement("span", { className: `pdfs-kb-summary-badge${summaryAvailable ? " is-ready" : ""}` }, /* @__PURE__ */ import_react10.default.createElement(icons_default, { name: summaryAvailable ? "check" : "message", size: 12 }), summaryBadge), /* @__PURE__ */ import_react10.default.createElement(
+        "select",
+        {
+          className: "pdfs-kb-row-group-select",
+          "aria-label": `为 ${document2.title || document2.originalName || "文件"} 选择分组`,
+          value: document2.groups?.length ? String(document2.groups[0].id) : "",
+          onChange: (event) => void assignGroup(document2, event.target.value),
+          onClick: (event) => event.stopPropagation()
+        },
+        /* @__PURE__ */ import_react10.default.createElement("option", { value: "" }, "未分组"),
+        groups.map((group) => /* @__PURE__ */ import_react10.default.createElement("option", { key: group.id, value: String(group.id) }, group.name))
+      ), /* @__PURE__ */ import_react10.default.createElement(
+        "button",
+        {
+          type: "button",
+          className: "pdfs-btn pdfs-btn-primary pdfs-btn-small",
+          onClick: () => setSelectedId(document2.id),
+          disabled: Boolean(workingId)
+        },
+        selected ? "查看详情中" : "查看详情"
+      ))
+    );
+  }))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-kb-list-foot" }, loadingMore ? /* @__PURE__ */ import_react10.default.createElement(import_react10.default.Fragment, null, /* @__PURE__ */ import_react10.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), "正在加载下一页…") : hasMore ? `已加载 ${documents2.length} / ${total} 条 · 向下滚动加载更多` : `已加载全部 ${documents2.length} 条`))), selectedDoc ? /* @__PURE__ */ import_react10.default.createElement(
+    DocumentDetailPanel,
+    {
+      document: selectedDoc,
+      summaryState: panelSummaryState,
+      lookupState: lookupState.documentId === selectedDoc.id ? lookupState : { status: "idle", message: "" },
+      working: workingId === selectedDoc.id,
+      onClose: () => setSelectedId(null),
+      onOpen: () => void openDocument(selectedDoc),
+      onEdit: () => setEditingDoc(selectedDoc),
+      onRetrySummary: () => {
+        void onEnsureSummary?.(library.id, selectedDoc);
+      }
+    }
+  ) : groupChatEnabled ? /* @__PURE__ */ import_react10.default.createElement(
+    GroupAgentDock,
+    {
+      key: `${library.id}:${activeGroup}`,
+      host: agentHost,
+      sessionId: groupAgentSessionId,
+      libraryId: library.id,
+      groupId: activeGroup,
+      groupLabel: activeGroupLabel,
+      documentCount: activeGroupCount,
+      revision,
+      onOpenSource: openRagSource,
+      onNewConversation: startNewGroupAgentSession
+    }
+  ) : null), editingDoc ? /* @__PURE__ */ import_react10.default.createElement(
+    DocumentMetaDialog,
+    {
+      libraryId: library.id,
+      document: editingDoc,
+      onClose: () => setEditingDoc(null),
+      onChanged: handleDocumentChanged
+    }
+  ) : null)), editingMarkdown ? /* @__PURE__ */ import_react10.default.createElement("div", { className: "pdfs-view-slot", hidden: !showMarkdownView }, /* @__PURE__ */ import_react10.default.createElement(
+    MarkdownEditor,
+    {
+      key: `${library.id}:${editingMarkdown.id}`,
+      library,
+      document: editingMarkdown,
+      onBack: () => setShowMarkdownView(false),
+      onClose: () => {
+        setShowMarkdownView(false);
+        setEditingMarkdown(null);
+        onChanged?.();
+        reload();
+      },
+      onSaved: onChanged
+    }
+  )) : null);
+}
+
+// src/summary-queue.js
+var AUTO_SUMMARY_BATCH_SIZE = 10;
+function createSummaryQueue({
+  limit = AUTO_SUMMARY_BATCH_SIZE,
+  getLimit = null,
+  canStart = null,
+  runner,
+  onStart = () => {
+  },
+  onFinish = () => {
+  }
+} = {}) {
+  if (!Number.isInteger(limit) || limit < 1) throw new TypeError("limit must be a positive integer");
+  if (getLimit !== null && typeof getLimit !== "function") throw new TypeError("getLimit must be a function");
+  if (canStart !== null && typeof canStart !== "function") throw new TypeError("canStart must be a function");
+  if (typeof runner !== "function") throw new TypeError("runner must be a function");
+  const waiting = [];
+  const jobs = /* @__PURE__ */ new Map();
+  let active = 0;
+  let pumping = false;
+  function currentLimit() {
+    if (!getLimit) return limit;
+    const value = Math.trunc(Number(getLimit()));
+    return Number.isFinite(value) ? Math.max(0, value) : limit;
+  }
+  function pump() {
+    if (pumping) return;
+    pumping = true;
+    try {
+      while (active < currentLimit() && waiting.length) {
+        const index = waiting.findIndex((candidate) => jobs.get(candidate.key) === candidate && (!canStart || canStart(candidate)));
+        if (index < 0) break;
+        const [entry] = waiting.splice(index, 1);
+        active += 1;
+        onStart(entry);
+        let started;
+        try {
+          started = runner(entry);
+        } catch (error2) {
+          started = Promise.reject(error2);
+        }
+        Promise.resolve(started).then(
+          (value) => ({ value }),
+          (error2) => {
+            console.warn("[PDF Studio] 文章总结队列任务失败：", error2);
+            return { value: null };
+          }
+        ).then(({ value }) => {
+          active -= 1;
+          if (jobs.get(entry.key) === entry) jobs.delete(entry.key);
+          onFinish(entry);
+          entry.resolve(value);
+          pump();
+        });
+      }
+    } finally {
+      pumping = false;
+    }
+  }
+  function enqueue(key2, payload) {
+    const existing = jobs.get(key2);
+    if (existing) return existing.promise;
+    let resolve;
+    const promise = new Promise((done2) => {
+      resolve = done2;
+    });
+    const entry = { key: key2, payload, promise, resolve };
+    jobs.set(key2, entry);
+    waiting.push(entry);
+    pump();
+    return promise;
+  }
+  function clearWaiting() {
+    const dropped = waiting.splice(0, waiting.length);
+    for (const entry of dropped) {
+      if (jobs.get(entry.key) !== entry) continue;
+      jobs.delete(entry.key);
+      entry.resolve(null);
+    }
+    return dropped;
+  }
+  return {
+    enqueue,
+    clearWaiting,
+    /** Re-evaluate the current dynamic limit/capacity, e.g. after memory frees. */
+    poke: pump,
+    get active() {
+      return active;
+    },
+    get waiting() {
+      return waiting.length;
+    },
+    get size() {
+      return jobs.size;
+    },
+    get limit() {
+      return currentLimit();
+    }
+  };
+}
+
+// src/memory-budget.js
+var MiB = 1024 * 1024;
+var STARTUP_AUTO_CONCURRENCY = 3;
+var MIN_MEMORY_RESERVE_BYTES = 512 * MiB;
+var MAX_MEMORY_RESERVE_BYTES = 1024 * MiB;
+var MEMORY_RESERVE_RATIO = 0.15;
+var MIN_JS_HEAP_RESERVE_BYTES = 256 * MiB;
+var TASK_BASE_MEMORY_BYTES = 192 * MiB;
+var METADATA_TASK_MEMORY_BYTES = 16 * MiB;
+var PDF_MEMORY_MULTIPLIER = 2.5;
+function finiteBytes(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : 0;
+}
+function memoryReserveBytes(total) {
+  return Math.min(
+    MAX_MEMORY_RESERVE_BYTES,
+    Math.max(MIN_MEMORY_RESERVE_BYTES, total * MEMORY_RESERVE_RATIO)
+  );
+}
+function estimateTaskMemoryBytes(document2) {
+  if (!document2 || document2.hasPdf === false) return METADATA_TASK_MEMORY_BYTES;
+  return Math.ceil(TASK_BASE_MEMORY_BYTES + finiteBytes(document2.sizeBytes) * PDF_MEMORY_MULTIPLIER);
+}
+function computeMemoryConcurrency(snapshot) {
+  const total = finiteBytes(snapshot?.totalMemory);
+  const free = finiteBytes(snapshot?.freeMemory);
+  if (!total || !free) return STARTUP_AUTO_CONCURRENCY;
+  const reserve = memoryReserveBytes(total);
+  let available = Math.max(0, free - reserve);
+  const heapLimit = finiteBytes(snapshot?.jsHeapLimit);
+  const heapUsed = finiteBytes(snapshot?.jsHeapUsed);
+  if (heapLimit) {
+    available = Math.min(available, Math.max(0, heapLimit - heapUsed - MIN_JS_HEAP_RESERVE_BYTES));
+  }
+  if (available <= 0) return 0;
+  return Math.min(AUTO_SUMMARY_BATCH_SIZE, Math.floor(available / TASK_BASE_MEMORY_BYTES));
+}
+function hasMemoryForTask(snapshot, reservedBytes = 0, requiredBytes = 0) {
+  const total = finiteBytes(snapshot?.totalMemory);
+  const free = finiteBytes(snapshot?.freeMemory);
+  if (!total || !free) return true;
+  const reserve = memoryReserveBytes(total);
+  let available = Math.max(0, free - reserve);
+  const heapLimit = finiteBytes(snapshot?.jsHeapLimit);
+  const heapUsed = finiteBytes(snapshot?.jsHeapUsed);
+  if (heapLimit) {
+    available = Math.min(available, Math.max(0, heapLimit - heapUsed - MIN_JS_HEAP_RESERVE_BYTES));
+  }
+  return Math.max(0, reservedBytes) + Math.max(0, requiredBytes) <= available;
 }
 
 // node_modules/tslib/tslib.es6.js
@@ -12815,27 +15068,27 @@ var JpegEmbedder_default = JpegEmbedder;
 var import_pako4 = __toESM(require_pako());
 var UPNG = {};
 UPNG.toRGBA8 = function(out) {
-  var w = out.width, h = out.height;
-  if (out.tabs.acTL == null) return [UPNG.toRGBA8.decodeImage(out.data, w, h, out).buffer];
+  var w = out.width, h2 = out.height;
+  if (out.tabs.acTL == null) return [UPNG.toRGBA8.decodeImage(out.data, w, h2, out).buffer];
   var frms = [];
   if (out.frames[0].data == null) out.frames[0].data = out.data;
-  var len5 = w * h * 4, img = new Uint8Array(len5), empty = new Uint8Array(len5), prev = new Uint8Array(len5);
+  var len5 = w * h2 * 4, img = new Uint8Array(len5), empty = new Uint8Array(len5), prev = new Uint8Array(len5);
   for (var i4 = 0; i4 < out.frames.length; i4++) {
     var frm = out.frames[i4];
     var fx = frm.rect.x, fy = frm.rect.y, fw = frm.rect.width, fh = frm.rect.height;
     var fdata = UPNG.toRGBA8.decodeImage(frm.data, fw, fh, out);
     if (i4 != 0) for (var j = 0; j < len5; j++) prev[j] = img[j];
-    if (frm.blend == 0) UPNG._copyTile(fdata, fw, fh, img, w, h, fx, fy, 0);
-    else if (frm.blend == 1) UPNG._copyTile(fdata, fw, fh, img, w, h, fx, fy, 1);
+    if (frm.blend == 0) UPNG._copyTile(fdata, fw, fh, img, w, h2, fx, fy, 0);
+    else if (frm.blend == 1) UPNG._copyTile(fdata, fw, fh, img, w, h2, fx, fy, 1);
     frms.push(img.buffer.slice(0));
     if (frm.dispose == 0) {
-    } else if (frm.dispose == 1) UPNG._copyTile(empty, fw, fh, img, w, h, fx, fy, 0);
+    } else if (frm.dispose == 1) UPNG._copyTile(empty, fw, fh, img, w, h2, fx, fy, 0);
     else if (frm.dispose == 2) for (var j = 0; j < len5; j++) img[j] = prev[j];
   }
   return frms;
 };
-UPNG.toRGBA8.decodeImage = function(data2, w, h, out) {
-  var area = w * h, bpp = UPNG.decode._getBPP(out);
+UPNG.toRGBA8.decodeImage = function(data2, w, h2, out) {
+  var area = w * h2, bpp = UPNG.decode._getBPP(out);
   var bpl = Math.ceil(w * bpp / 8);
   var bf = new Uint8Array(area * 4), bf32 = new Uint32Array(bf.buffer);
   var ctype = out.ctype, depth = out.depth;
@@ -12878,7 +15131,7 @@ UPNG.toRGBA8.decodeImage = function(data2, w, h, out) {
     }
   } else if (ctype == 3) {
     var p = out.tabs["PLTE"], ap = out.tabs["tRNS"], tl = ap ? ap.length : 0;
-    if (depth == 1) for (var y = 0; y < h; y++) {
+    if (depth == 1) for (var y = 0; y < h2; y++) {
       var s0 = y * bpl, t0 = y * w;
       for (var i4 = 0; i4 < w; i4++) {
         var qi = t0 + i4 << 2, j = data2[s0 + (i4 >> 3)] >> 7 - ((i4 & 7) << 0) & 1, cj = 3 * j;
@@ -12888,7 +15141,7 @@ UPNG.toRGBA8.decodeImage = function(data2, w, h, out) {
         bf[qi + 3] = j < tl ? ap[j] : 255;
       }
     }
-    if (depth == 2) for (var y = 0; y < h; y++) {
+    if (depth == 2) for (var y = 0; y < h2; y++) {
       var s0 = y * bpl, t0 = y * w;
       for (var i4 = 0; i4 < w; i4++) {
         var qi = t0 + i4 << 2, j = data2[s0 + (i4 >> 2)] >> 6 - ((i4 & 3) << 1) & 3, cj = 3 * j;
@@ -12898,7 +15151,7 @@ UPNG.toRGBA8.decodeImage = function(data2, w, h, out) {
         bf[qi + 3] = j < tl ? ap[j] : 255;
       }
     }
-    if (depth == 4) for (var y = 0; y < h; y++) {
+    if (depth == 4) for (var y = 0; y < h2; y++) {
       var s0 = y * bpl, t0 = y * w;
       for (var i4 = 0; i4 < w; i4++) {
         var qi = t0 + i4 << 2, j = data2[s0 + (i4 >> 1)] >> 4 - ((i4 & 1) << 2) & 15, cj = 3 * j;
@@ -12932,7 +15185,7 @@ UPNG.toRGBA8.decodeImage = function(data2, w, h, out) {
     }
   } else if (ctype == 0) {
     var tr = out.tabs["tRNS"] ? out.tabs["tRNS"] : -1;
-    for (var y = 0; y < h; y++) {
+    for (var y = 0; y < h2; y++) {
       var off3 = y * bpl, to = y * w;
       if (depth == 1) for (var x = 0; x < w; x++) {
         var gr = 255 * (data2[off3 + (x >>> 3)] >>> 7 - (x & 7) & 1), al = gr == tr * 255 ? 0 : 255;
@@ -13053,12 +15306,12 @@ UPNG.decode = function(buff) {
   delete out.filter;
   return out;
 };
-UPNG.decode._decompress = function(out, dd, w, h) {
+UPNG.decode._decompress = function(out, dd, w, h2) {
   var time = Date.now();
-  var bpp = UPNG.decode._getBPP(out), bpl = Math.ceil(w * bpp / 8), buff = new Uint8Array((bpl + 1 + out.interlace) * h);
+  var bpp = UPNG.decode._getBPP(out), bpl = Math.ceil(w * bpp / 8), buff = new Uint8Array((bpl + 1 + out.interlace) * h2);
   dd = UPNG.decode._inflate(dd, buff);
   var time = Date.now();
-  if (out.interlace == 0) dd = UPNG.decode._filterZero(dd, out, 0, w, h);
+  if (out.interlace == 0) dd = UPNG.decode._filterZero(dd, out, 0, w, h2);
   else if (out.interlace == 1) dd = UPNG.decode._readInterlace(dd, out);
   return dd;
 };
@@ -13070,7 +15323,7 @@ UPNG.inflateRaw = (function() {
   var H = {};
   H.H = {};
   H.H.N = function(N, W) {
-    var R2 = Uint8Array, i4 = 0, m = 0, J = 0, h = 0, Q = 0, X2 = 0, u = 0, w = 0, d = 0, v2, C2;
+    var R2 = Uint8Array, i4 = 0, m = 0, J = 0, h2 = 0, Q = 0, X2 = 0, u = 0, w = 0, d = 0, v2, C2;
     if (N[0] == 3 && N[1] == 0) return W ? W : new R2(0);
     var V2 = H.H, n = V2.b, A = V2.e, l = V2.R, M2 = V2.n, I = V2.A, e = V2.Z, b = V2.m, Z = W == null;
     if (Z) W = new R2(N.length >>> 2 << 3);
@@ -13096,7 +15349,7 @@ UPNG.inflateRaw = (function() {
       }
       if (m == 2) {
         J = A(N, d, 5) + 257;
-        h = A(N, d + 5, 5) + 1;
+        h2 = A(N, d + 5, 5) + 1;
         Q = A(N, d + 10, 4) + 4;
         d += 14;
         var E = d, j = 1;
@@ -13114,10 +15367,10 @@ UPNG.inflateRaw = (function() {
         I(b.Q, j, b.u);
         v2 = b.w;
         C2 = b.d;
-        d = l(b.u, (1 << j) - 1, J + h, N, d, b.v);
+        d = l(b.u, (1 << j) - 1, J + h2, N, d, b.v);
         var r = V2.V(b.v, 0, J, b.C);
         X2 = (1 << r) - 1;
-        var S = V2.V(b.v, J, h, b.D);
+        var S = V2.V(b.v, J, h2, b.D);
         u = (1 << S) - 1;
         M2(b.C, r);
         I(b.C, r, v2);
@@ -13311,9 +15564,9 @@ UPNG.inflateRaw = (function() {
   return H.H.N;
 })();
 UPNG.decode._readInterlace = function(data2, out) {
-  var w = out.width, h = out.height;
+  var w = out.width, h2 = out.height;
   var bpp = UPNG.decode._getBPP(out), cbpp = bpp >> 3, bpl = Math.ceil(w * bpp / 8);
-  var img = new Uint8Array(h * bpl);
+  var img = new Uint8Array(h2 * bpl);
   var di = 0;
   var starting_row = [0, 0, 4, 0, 2, 0, 1];
   var starting_col = [0, 4, 0, 2, 0, 1, 0];
@@ -13324,7 +15577,7 @@ UPNG.decode._readInterlace = function(data2, out) {
     var ri = row_increment[pass], ci = col_increment[pass];
     var sw = 0, sh = 0;
     var cr = starting_row[pass];
-    while (cr < h) {
+    while (cr < h2) {
       cr += ri;
       sh++;
     }
@@ -13336,7 +15589,7 @@ UPNG.decode._readInterlace = function(data2, out) {
     var bpll = Math.ceil(sw * bpp / 8);
     UPNG.decode._filterZero(data2, out, di, sw, sh);
     var y = 0, row = starting_row[pass];
-    while (row < h) {
+    while (row < h2) {
       var col = starting_col[pass];
       var cdi = di + y * bpll << 3;
       while (col < w) {
@@ -13374,13 +15627,13 @@ UPNG.decode._getBPP = function(out) {
   var noc = [1, null, 3, 1, 2, null, 4][out.ctype];
   return noc * out.depth;
 };
-UPNG.decode._filterZero = function(data2, out, off3, w, h) {
+UPNG.decode._filterZero = function(data2, out, off3, w, h2) {
   var bpp = UPNG.decode._getBPP(out), bpl = Math.ceil(w * bpp / 8), paeth = UPNG.decode._paeth;
   bpp = Math.ceil(bpp / 8);
   var i4 = 0, di = 1, type = data2[off3], x = 0;
   if (type > 1) data2[off3] = [0, 0, 1][type - 2];
   if (type == 3) for (x = bpp; x < bpl; x++) data2[x + 1] = data2[x + 1] + (data2[x + 1 - bpp] >>> 1) & 255;
-  for (var y = 0; y < h; y++) {
+  for (var y = 0; y < h2; y++) {
     i4 = off3 + y * bpl;
     di = i4 + y + 1;
     type = data2[di - 1];
@@ -13473,9 +15726,9 @@ UPNG._bin = {
   }
 };
 UPNG._copyTile = function(sb, sw, sh, tb, tw, th, xoff, yoff, mode) {
-  var w = Math.min(sw, tw), h = Math.min(sh, th);
+  var w = Math.min(sw, tw), h2 = Math.min(sh, th);
   var si = 0, ti = 0;
-  for (var y = 0; y < h; y++)
+  for (var y = 0; y < h2; y++)
     for (var x = 0; x < w; x++) {
       if (xoff >= 0 && yoff >= 0) {
         si = y * sw + x << 2;
@@ -13520,24 +15773,24 @@ UPNG._copyTile = function(sb, sw, sh, tb, tw, th, xoff, yoff, mode) {
     }
   return true;
 };
-UPNG.encode = function(bufs, w, h, ps, dels, tabs, forbidPlte) {
+UPNG.encode = function(bufs, w, h2, ps, dels, tabs, forbidPlte) {
   if (ps == null) ps = 0;
   if (forbidPlte == null) forbidPlte = false;
-  var nimg = UPNG.encode.compress(bufs, w, h, ps, [false, false, false, 0, forbidPlte]);
+  var nimg = UPNG.encode.compress(bufs, w, h2, ps, [false, false, false, 0, forbidPlte]);
   UPNG.encode.compressPNG(nimg, -1);
-  return UPNG.encode._main(nimg, w, h, dels, tabs);
+  return UPNG.encode._main(nimg, w, h2, dels, tabs);
 };
-UPNG.encodeLL = function(bufs, w, h, cc, ac, depth, dels, tabs) {
+UPNG.encodeLL = function(bufs, w, h2, cc, ac, depth, dels, tabs) {
   var nimg = { ctype: 0 + (cc == 1 ? 0 : 2) + (ac == 0 ? 0 : 4), depth, frames: [] };
   var time = Date.now();
   var bipp = (cc + ac) * depth, bipl = bipp * w;
   for (var i4 = 0; i4 < bufs.length; i4++)
-    nimg.frames.push({ rect: { x: 0, y: 0, width: w, height: h }, img: new Uint8Array(bufs[i4]), blend: 0, dispose: 1, bpp: Math.ceil(bipp / 8), bpl: Math.ceil(bipl / 8) });
+    nimg.frames.push({ rect: { x: 0, y: 0, width: w, height: h2 }, img: new Uint8Array(bufs[i4]), blend: 0, dispose: 1, bpp: Math.ceil(bipp / 8), bpl: Math.ceil(bipl / 8) });
   UPNG.encode.compressPNG(nimg, 0, true);
-  var out = UPNG.encode._main(nimg, w, h, dels, tabs);
+  var out = UPNG.encode._main(nimg, w, h2, dels, tabs);
   return out;
 };
-UPNG.encode._main = function(nimg, w, h, dels, tabs) {
+UPNG.encode._main = function(nimg, w, h2, dels, tabs) {
   if (tabs == null) tabs = {};
   var crc = UPNG.crc.crc, wUi = UPNG._bin.writeUint, wUs = UPNG._bin.writeUshort, wAs = UPNG._bin.writeASCII;
   var offset = 8, anim = nimg.frames.length > 1, pltAlpha = false;
@@ -13565,7 +15818,7 @@ UPNG.encode._main = function(nimg, w, h, dels, tabs) {
   offset += 4;
   wUi(data2, offset, w);
   offset += 4;
-  wUi(data2, offset, h);
+  wUi(data2, offset, h2);
   offset += 4;
   data2[offset] = nimg.depth;
   offset++;
@@ -13700,7 +15953,7 @@ UPNG.encode.compressPNG = function(out, filter, levelZero) {
     frm.cimg = UPNG.encode._filterZero(frm.img, nh, frm.bpp, frm.bpl, fdata, filter, levelZero);
   }
 };
-UPNG.encode.compress = function(bufs, w, h, ps, prms) {
+UPNG.encode.compress = function(bufs, w, h2, ps, prms) {
   var onlyBlend = prms[0], evenCrd = prms[1], forbidPrev = prms[2], minBits = prms[3], forbidPlte = prms[4];
   var ctype = 6, depth = 8, alphaAnd = 255;
   for (var j = 0; j < bufs.length; j++) {
@@ -13708,7 +15961,7 @@ UPNG.encode.compress = function(bufs, w, h, ps, prms) {
     for (var i4 = 0; i4 < ilen; i4 += 4) alphaAnd &= img[i4 + 3];
   }
   var gotAlpha = alphaAnd != 255;
-  var frms = UPNG.encode.framize(bufs, w, h, onlyBlend, evenCrd, forbidPrev);
+  var frms = UPNG.encode.framize(bufs, w, h2, onlyBlend, evenCrd, forbidPrev);
   var cmap2 = {}, plte = [], inds = [];
   if (ps != 0) {
     var nbufs = [];
@@ -13793,18 +16046,18 @@ UPNG.encode.compress = function(bufs, w, h, ps, prms) {
   }
   return { ctype, depth, plte, frames: frms };
 };
-UPNG.encode.framize = function(bufs, w, h, alwaysBlend, evenCrd, forbidPrev) {
+UPNG.encode.framize = function(bufs, w, h2, alwaysBlend, evenCrd, forbidPrev) {
   var frms = [];
   for (var j = 0; j < bufs.length; j++) {
     var cimg = new Uint8Array(bufs[j]), cimg32 = new Uint32Array(cimg.buffer);
     var nimg;
-    var nx = 0, ny = 0, nw = w, nh = h, blend = alwaysBlend ? 1 : 0;
+    var nx = 0, ny = 0, nw = w, nh = h2, blend = alwaysBlend ? 1 : 0;
     if (j != 0) {
       var tlim = forbidPrev || alwaysBlend || j == 1 || frms[j - 2].dispose != 0 ? 1 : 2, tstp = 0, tarea = 1e9;
       for (var it = 0; it < tlim; it++) {
         var pimg = new Uint8Array(bufs[j - 1 - it]), p32 = new Uint32Array(bufs[j - 1 - it]);
-        var mix = w, miy = h, max2 = -1, may = -1;
-        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var mix = w, miy = h2, max2 = -1, may = -1;
+        for (var y = 0; y < h2; y++) for (var x = 0; x < w; x++) {
           var i4 = y * w + x;
           if (cimg32[i4] != p32[i4]) {
             if (x < mix) mix = x;
@@ -13831,10 +16084,10 @@ UPNG.encode.framize = function(bufs, w, h, alwaysBlend, evenCrd, forbidPrev) {
       var pimg = new Uint8Array(bufs[j - 1 - tstp]);
       if (tstp == 1) frms[j - 1].dispose = 2;
       nimg = new Uint8Array(nw * nh * 4);
-      UPNG._copyTile(pimg, w, h, nimg, nw, nh, -nx, -ny, 0);
-      blend = UPNG._copyTile(cimg, w, h, nimg, nw, nh, -nx, -ny, 3) ? 1 : 0;
-      if (blend == 1) UPNG.encode._prepareDiff(cimg, w, h, nimg, { x: nx, y: ny, width: nw, height: nh });
-      else UPNG._copyTile(cimg, w, h, nimg, nw, nh, -nx, -ny, 0);
+      UPNG._copyTile(pimg, w, h2, nimg, nw, nh, -nx, -ny, 0);
+      blend = UPNG._copyTile(cimg, w, h2, nimg, nw, nh, -nx, -ny, 3) ? 1 : 0;
+      if (blend == 1) UPNG.encode._prepareDiff(cimg, w, h2, nimg, { x: nx, y: ny, width: nw, height: nh });
+      else UPNG._copyTile(cimg, w, h2, nimg, nw, nh, -nx, -ny, 0);
     } else nimg = cimg.slice(0);
     frms.push({ rect: { x: nx, y: ny, width: nw, height: nh }, img: nimg, blend, dispose: 0 });
   }
@@ -13847,8 +16100,8 @@ UPNG.encode.framize = function(bufs, w, h, alwaysBlend, evenCrd, forbidPrev) {
     var r = { x: miX, y: miY, width: maX - miX, height: maY - miY };
     frms[j - 1].dispose = 1;
     if (j - 1 != 0)
-      UPNG.encode._updateFrame(bufs, w, h, frms, j - 1, r, evenCrd);
-    UPNG.encode._updateFrame(bufs, w, h, frms, j, r, evenCrd);
+      UPNG.encode._updateFrame(bufs, w, h2, frms, j - 1, r, evenCrd);
+    UPNG.encode._updateFrame(bufs, w, h2, frms, j, r, evenCrd);
   }
   var area = 0;
   if (bufs.length != 1) for (var i4 = 0; i4 < frms.length; i4++) {
@@ -13857,11 +16110,11 @@ UPNG.encode.framize = function(bufs, w, h, alwaysBlend, evenCrd, forbidPrev) {
   }
   return frms;
 };
-UPNG.encode._updateFrame = function(bufs, w, h, frms, i4, r, evenCrd) {
+UPNG.encode._updateFrame = function(bufs, w, h2, frms, i4, r, evenCrd) {
   var U8 = Uint8Array, U32 = Uint32Array;
   var pimg = new U8(bufs[i4 - 1]), pimg32 = new U32(bufs[i4 - 1]), nimg = i4 + 1 < bufs.length ? new U8(bufs[i4 + 1]) : null;
   var cimg = new U8(bufs[i4]), cimg32 = new U32(cimg.buffer);
-  var mix = w, miy = h, max2 = -1, may = -1;
+  var mix = w, miy = h2, max2 = -1, may = -1;
   for (var y = 0; y < r.height; y++) for (var x = 0; x < r.width; x++) {
     var cx2 = r.x + x, cy2 = r.y + y;
     var j = cy2 * w + cx2, cc = cimg32[j];
@@ -13884,23 +16137,23 @@ UPNG.encode._updateFrame = function(bufs, w, h, frms, i4, r, evenCrd) {
   fr.blend = 1;
   fr.img = new Uint8Array(r.width * r.height * 4);
   if (frms[i4 - 1].dispose == 0) {
-    UPNG._copyTile(pimg, w, h, fr.img, r.width, r.height, -r.x, -r.y, 0);
-    UPNG.encode._prepareDiff(cimg, w, h, fr.img, r);
+    UPNG._copyTile(pimg, w, h2, fr.img, r.width, r.height, -r.x, -r.y, 0);
+    UPNG.encode._prepareDiff(cimg, w, h2, fr.img, r);
   } else
-    UPNG._copyTile(cimg, w, h, fr.img, r.width, r.height, -r.x, -r.y, 0);
+    UPNG._copyTile(cimg, w, h2, fr.img, r.width, r.height, -r.x, -r.y, 0);
 };
-UPNG.encode._prepareDiff = function(cimg, w, h, nimg, rec) {
-  UPNG._copyTile(cimg, w, h, nimg, rec.width, rec.height, -rec.x, -rec.y, 2);
+UPNG.encode._prepareDiff = function(cimg, w, h2, nimg, rec) {
+  UPNG._copyTile(cimg, w, h2, nimg, rec.width, rec.height, -rec.x, -rec.y, 2);
 };
-UPNG.encode._filterZero = function(img, h, bpp, bpl, data2, filter, levelZero) {
+UPNG.encode._filterZero = function(img, h2, bpp, bpl, data2, filter, levelZero) {
   var fls = [], ftry = [0, 1, 2, 3, 4];
   if (filter != -1) ftry = [filter];
-  else if (h * bpl > 5e5 || bpp == 1) ftry = [0];
+  else if (h2 * bpl > 5e5 || bpp == 1) ftry = [0];
   var opts;
   if (levelZero) opts = { level: 0 };
   var CMPR = levelZero && UZIP != null ? UZIP : import_pako4.default;
   for (var i4 = 0; i4 < ftry.length; i4++) {
-    for (var y = 0; y < h; y++) UPNG.encode._filterLine(data2, img, y, bpl, bpp, ftry[i4]);
+    for (var y = 0; y < h2; y++) UPNG.encode._filterLine(data2, img, y, bpl, bpp, ftry[i4]);
     fls.push(CMPR["deflate"](data2, opts));
   }
   var ti, tsize = 1e9;
@@ -18537,19 +20790,19 @@ var rotateRectangle = function(rectangle, borderWidth, degreeAngle) {
   if (degreeAngle === void 0) {
     degreeAngle = 0;
   }
-  var x = rectangle.x, y = rectangle.y, w = rectangle.width, h = rectangle.height;
+  var x = rectangle.x, y = rectangle.y, w = rectangle.width, h2 = rectangle.height;
   var r = reduceRotation(degreeAngle);
   var b = borderWidth / 2;
   if (r === 0)
-    return { x: x - b, y: y - b, width: w, height: h };
+    return { x: x - b, y: y - b, width: w, height: h2 };
   else if (r === 90)
-    return { x: x - h + b, y: y - b, width: h, height: w };
+    return { x: x - h2 + b, y: y - b, width: h2, height: w };
   else if (r === 180)
-    return { x: x - w + b, y: y - h + b, width: w, height: h };
+    return { x: x - w + b, y: y - h2 + b, width: w, height: h2 };
   else if (r === 270)
-    return { x: x - b, y: y - w + b, width: h, height: w };
+    return { x: x - b, y: y - w + b, width: h2, height: w };
   else
-    return { x: x - b, y: y - b, width: w, height: h };
+    return { x: x - b, y: y - b, width: w, height: h2 };
 };
 
 // node_modules/pdf-lib/es/api/operators.js
@@ -56402,14 +58655,25 @@ function splitKeywords(value) {
   return String(value || "").split(/[,，;；\n]/).map((item) => item.trim()).filter(Boolean);
 }
 async function inspectSourcePdf(bytes) {
-  const doc = await PDFDocument_default.load(bytes, { updateMetadata: false });
+  let doc;
+  let encrypted = false;
+  try {
+    doc = await PDFDocument_default.load(bytes, { updateMetadata: false });
+  } catch (error2) {
+    const message = error2 instanceof Error ? error2.message : String(error2 || "");
+    if (!/is encrypted/i.test(message)) throw error2;
+    doc = await PDFDocument_default.load(bytes, { updateMetadata: false, ignoreEncryption: true });
+    encrypted = true;
+  }
   const meta = {};
-  meta.title = normalizeMeta(doc.getTitle());
-  meta.author = normalizeMeta(doc.getAuthor());
-  meta.subject = normalizeMeta(doc.getSubject());
-  meta.keywords = normalizeMeta(doc.getKeywords());
-  meta.creator = normalizeMeta(doc.getCreator());
-  meta.producer = normalizeMeta(doc.getProducer());
+  if (!encrypted) {
+    meta.title = normalizeMeta(doc.getTitle());
+    meta.author = normalizeMeta(doc.getAuthor());
+    meta.subject = normalizeMeta(doc.getSubject());
+    meta.keywords = normalizeMeta(doc.getKeywords());
+    meta.creator = normalizeMeta(doc.getCreator());
+    meta.producer = normalizeMeta(doc.getProducer());
+  }
   let outlines = false;
   let forms = false;
   try {
@@ -56423,7 +58687,8 @@ async function inspectSourcePdf(bytes) {
   return {
     pageCount: doc.getPageCount(),
     meta,
-    features: { outlines, forms }
+    features: { outlines, forms },
+    encrypted
   };
 }
 function pageHasOriginalOrder(pages, sourcePageCount) {
@@ -56545,7 +58810,16 @@ async function buildEditedPdf({
   // embedding keeps exports portable and visually correct (at a larger size).
   fontSubset = false
 }) {
-  const sourceDoc = await PDFDocument_default.load(sourceBytes, { updateMetadata: false });
+  let sourceDoc;
+  try {
+    sourceDoc = await PDFDocument_default.load(sourceBytes, { updateMetadata: false });
+  } catch (error2) {
+    const message = error2 instanceof Error ? error2.message : String(error2 || "");
+    if (/is encrypted/i.test(message)) {
+      throw new Error("这份 PDF 采用加密存储；当前可以正常阅读，但暂不支持编辑后保存。");
+    }
+    throw error2;
+  }
   const sourcePages = sourceDoc.getPages();
   const sourcePageCount = sourcePages.length;
   const originalRotations = sourcePages.map((page) => {
@@ -56661,195 +58935,2558 @@ function describeAnnotation(ann) {
   return names[ann?.type] || "未知";
 }
 
-// src/document-text.js
-var pageTextCache = /* @__PURE__ */ new WeakMap();
-function cacheFor(pdfDocument) {
-  let pages = pageTextCache.get(pdfDocument);
-  if (!pages) {
-    pages = /* @__PURE__ */ new Map();
-    pageTextCache.set(pdfDocument, pages);
-  }
-  return pages;
-}
-function getPageTextContent(pdfDocument, pageNumber) {
-  if (!pdfDocument || !Number.isInteger(pageNumber) || pageNumber < 1) {
-    return Promise.reject(new Error("无效的 PDF 页面编号"));
-  }
-  const pages = cacheFor(pdfDocument);
-  const known = pages.get(pageNumber);
-  if (known) return known;
-  const pending = Promise.resolve(pdfDocument.getPage(pageNumber)).then((page) => page.getTextContent());
-  pages.set(pageNumber, pending);
-  pending.catch(() => {
-    if (pages.get(pageNumber) === pending) pages.delete(pageNumber);
-  });
-  return pending;
-}
-function primeDocumentText(pdfDocument) {
-  if (!pdfDocument || !Number.isInteger(pdfDocument.numPages)) return;
-  const pages = cacheFor(pdfDocument);
-  if (pages.get("__prime__")) return;
-  pages.set("__prime__", true);
-  void (async () => {
-    for (let number = 1; number <= pdfDocument.numPages; number += 1) {
-      try {
-        await getPageTextContent(pdfDocument, number);
-      } catch {
-      }
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-  })();
-}
-
-// src/document-summary.js
-var MAX_SUMMARY_INPUT_CHARS = 48e3;
-var PAGE_HEADER_RESERVE = 22;
-function cleanPageText(value) {
-  return String(value || "").replace(/\u0000/g, " ").replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-}
-function appendSpaced(output, piece) {
-  if (!piece) return output;
-  if (!output) return piece;
-  const previous = output[output.length - 1];
-  const first = piece[0];
-  const needSpace = /[A-Za-z0-9.,;:!?)]$/.test(previous) && /^[A-Za-z0-9(]/.test(first);
-  return output + (needSpace ? " " : "") + piece;
-}
-function textContentToString(items) {
-  let output = "";
-  for (const item of items || []) {
-    if (!item || typeof item.str !== "string") continue;
-    output = appendSpaced(output, item.str);
-    if (item.hasEOL) output += "\n";
-  }
-  return cleanPageText(output);
-}
-function splitExcerpt(text, limit) {
-  if (text.length <= limit) return text;
-  if (limit < 24) return text.slice(0, limit);
-  const marker = "\n…\n";
-  const head2 = Math.floor((limit - marker.length) * 0.68);
-  const tail = limit - marker.length - head2;
-  return text.slice(0, head2).trimEnd() + marker + text.slice(-tail).trimStart();
-}
-function buildSummarySource(pageTexts, maxChars = MAX_SUMMARY_INPUT_CHARS) {
-  const pages = (Array.isArray(pageTexts) ? pageTexts : []).map((value, index) => ({
-    number: index + 1,
-    text: cleanPageText(value)
-  }));
-  const nonEmpty = pages.filter((page) => page.text);
-  const pageCount = pages.length;
-  if (!nonEmpty.length) {
-    return { text: "", pageCount, usedPages: 0, sampled: false, totalChars: 0 };
-  }
-  const totalChars = nonEmpty.reduce((total, page) => total + page.text.length, 0);
-  const available = Math.max(2e3, maxChars - nonEmpty.length * PAGE_HEADER_RESERVE);
-  let sampled = false;
-  let parts;
-  if (totalChars <= available) {
-    parts = nonEmpty.map((page) => ({ ...page, excerpt: page.text }));
-  } else {
-    sampled = true;
-    const perPage = Math.floor(available / nonEmpty.length);
-    parts = nonEmpty.map((page) => ({
-      ...page,
-      excerpt: splitExcerpt(page.text, perPage)
-    }));
-  }
-  const text = parts.map((page) => `【第 ${page.number} 页${sampled ? " · 摘录" : ""}】
-${page.excerpt}`).join("\n\n");
-  return {
-    text,
-    pageCount,
-    usedPages: nonEmpty.length,
-    sampled,
-    totalChars
-  };
-}
-async function collectDocumentText(pdfDocument, maxChars = MAX_SUMMARY_INPUT_CHARS) {
-  if (!pdfDocument || !Number.isInteger(pdfDocument.numPages)) {
-    return { text: "", pageCount: 0, usedPages: 0, sampled: false, totalChars: 0 };
-  }
-  const pageTexts = [];
-  for (let number = 1; number <= pdfDocument.numPages; number += 1) {
-    let text = "";
-    try {
-      const content = await getPageTextContent(pdfDocument, number);
-      text = textContentToString(content?.items);
-    } catch {
-    }
-    pageTexts.push(text);
-  }
-  return buildSummarySource(pageTexts, maxChars);
-}
-async function requestDocumentSummary({ text, title: title2, pageCount, signal }) {
-  let response;
-  try {
-    response = await fetch("/api/pdf-studio/summary", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text, title: title2 || "", pageCount: pageCount || 0 }),
-      signal
-    });
-  } catch (error2) {
-    if (error2?.name === "AbortError") throw error2;
-    throw new Error("无法连接 DSH 模型服务，请确认 DeepSeek Harness 正在运行。");
-  }
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-  }
-  if (!response.ok) {
-    throw new Error(payload?.error || payload?.message || `生成摘要失败（${response.status}）。`);
-  }
-  const summary = String(payload?.summary || "").trim();
-  if (!summary) throw new Error("模型没有返回可用的摘要，请重试。");
-  return {
-    summary,
-    model: payload?.model || "",
-    provider: payload?.provider || ""
-  };
-}
-async function attachAgentDocumentContext({ sessionId, title: title2, pageCount, text, sampled, signal }) {
-  const query = `sessionId=${encodeURIComponent(sessionId || "")}`;
-  let response;
-  try {
-    response = await fetch(`/api/pdf-studio/agent-context?${query}`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: title2 || "", pageCount: pageCount || 0, text: text || "", sampled: Boolean(sampled) }),
-      signal
-    });
-  } catch (error2) {
-    if (error2?.name === "AbortError") throw error2;
-    throw new Error("无法把当前 PDF 的文本同步到该对话。");
-  }
-  let payload = null;
-  try {
-    payload = await response.json();
-  } catch {
-  }
-  if (!response.ok || payload?.ok === false) {
-    throw new Error(payload?.error || payload?.message || `同步 PDF 对话上下文失败（${response.status}）。`);
-  }
-  return payload;
-}
-async function detachAgentDocumentContext(sessionId) {
-  if (!sessionId) return;
-  try {
-    await fetch(`/api/pdf-studio/agent-context?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE" });
-  } catch {
-  }
-}
-
 // src/styles.css
-var styles_default = '/* DSH PDF Studio — a calm, paper-like PDF workspace.\n   All rules are scoped under .pdfs-root so the plugin cannot leak into the host. */\n\n@font-face {\n  font-family: "PDF Studio Noto";\n  src: url("/api/pdf-studio/assets/fonts/NotoSansSC-Regular.ttf") format("truetype");\n  font-weight: 400;\n  font-style: normal;\n  font-display: swap;\n}\n@font-face {\n  font-family: "PDF Studio Noto";\n  src: url("/api/pdf-studio/assets/fonts/NotoSansSC-Bold.ttf") format("truetype");\n  font-weight: 700;\n  font-style: normal;\n  font-display: swap;\n}\n\n.pdfs-root {\n  --pdfs-bg: #f4f4f4;\n  --pdfs-surface: #ffffff;\n  --pdfs-surface-2: #f0f0f0;\n  --pdfs-border: #dddddd;\n  --pdfs-border-strong: #c2c2c2;\n  --pdfs-text: #111111;\n  --pdfs-text2: #595959;\n  --pdfs-text3: color-mix(in srgb, var(--pdfs-text2) 72%, var(--pdfs-bg));\n  /* Keep the whole workspace and every new annotation strictly grayscale.\n     Do not inherit DSH accent or status colors here: the user asked for a\n     black/white/gray editor, independent of the host palette. */\n  --pdfs-accent: #171717;\n  --pdfs-accent-strong: #000000;\n  --pdfs-accent-ink: #111111;\n  --pdfs-accent-soft: #e8e8e8;\n  --pdfs-hover: #ededed;\n  --pdfs-canvas-bg: #e7e7e7;\n  --pdfs-paper: #ffffff;\n  --pdfs-paper-line: #e8e8e8;\n  --pdfs-paper-border: #d6d6d6;\n  --pdfs-danger: #333333;\n  --pdfs-danger-strong: #262626;\n  --pdfs-danger-soft: #ededed;\n  --pdfs-success: #4a4a4a;\n  --pdfs-success-soft: #efefef;\n  --pdfs-warning: #666666;\n  --pdfs-warning-soft: #f0f0f0;\n  --pdfs-shadow: 0 20px 50px rgba(0, 0, 0, .20), 0 2px 8px rgba(0, 0, 0, .08);\n  --pdfs-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;\n  --pdfs-display: "Charter", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;\n  --pdfs-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Microsoft YaHei UI", monospace;\n\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  height: 100%;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n  box-sizing: border-box;\n  background: var(--pdfs-bg);\n  color: var(--pdfs-text);\n  font-family: var(--pdfs-ui);\n  font-size: 13px;\n  line-height: 1.45;\n  -webkit-font-smoothing: antialiased;\n  text-rendering: optimizeLegibility;\n  color-scheme: light;\n}\n\n.pdfs-root *,\n.pdfs-root *::before,\n.pdfs-root *::after { box-sizing: border-box; }\n/* Keep this reset at zero/one-class specificity.  A `.pdfs-root button`\n   selector would outrank every `.pdfs-…` class color below and turn white\n   primary-button labels back into inherited dark text. */\n.pdfs-root :where(button, input, textarea) { font: inherit; color: inherit; }\n.pdfs-root button { cursor: pointer; }\n.pdfs-root button:disabled { cursor: not-allowed; }\n.pdfs-root h1,\n.pdfs-root h2,\n.pdfs-root h3,\n.pdfs-root h4,\n.pdfs-root p { margin: 0; }\n.pdfs-root svg { flex: none; }\n.pdfs-root button:focus-visible,\n.pdfs-root input:focus-visible,\n.pdfs-root textarea:focus-visible,\n.pdfs-root [tabindex]:focus-visible { outline: 2px solid var(--pdfs-accent); outline-offset: 2px; }\n.pdfs-root ::selection { background: color-mix(in srgb, var(--pdfs-accent) 25%, transparent); }\n.pdfs-root ::-webkit-scrollbar { width: 10px; height: 10px; }\n.pdfs-root ::-webkit-scrollbar-track { background: transparent; }\n.pdfs-root ::-webkit-scrollbar-thumb {\n  border: 3px solid transparent;\n  border-radius: 99px;\n  background: color-mix(in srgb, var(--pdfs-text2) 28%, transparent);\n  background-clip: padding-box;\n}\n.pdfs-root ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--pdfs-text2) 42%, transparent); background-clip: padding-box; }\n\n.pdfs-visually-hidden {\n  position: absolute !important;\n  width: 1px; height: 1px;\n  margin: -1px; padding: 0;\n  overflow: hidden; clip: rect(0 0 0 0);\n  white-space: nowrap; border: 0;\n}\n.pdfs-muted { color: var(--pdfs-text3); }\n\n/* ------------------------------------------------------------ buttons */\n.pdfs-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 32px;\n  padding: 0 12px;\n  border: 1px solid transparent;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1;\n  white-space: nowrap;\n  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease, transform .08s ease;\n}\n.pdfs-btn:active:not(:disabled) { transform: translateY(1px); }\n.pdfs-btn-primary {\n  background: var(--pdfs-accent-strong);\n  color: #ffffff;\n  box-shadow: 0 5px 14px color-mix(in srgb, var(--pdfs-accent-strong) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, .16);\n}\n.pdfs-btn-primary:hover:not(:disabled) { filter: brightness(.93); }\n.pdfs-btn-primary:disabled { opacity: .48; box-shadow: none; }\n.pdfs-btn-ghost { border-color: var(--pdfs-border); background: var(--pdfs-surface); color: var(--pdfs-text2); }\n.pdfs-btn-ghost:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); border-color: var(--pdfs-border-strong); }\n.pdfs-btn-ghost:disabled { opacity: .45; }\n.pdfs-btn-danger { background: var(--pdfs-danger-strong); color: #ffffff; box-shadow: 0 5px 14px color-mix(in srgb, var(--pdfs-danger-strong) 25%, transparent); }\n.pdfs-btn-danger:hover:not(:disabled) { filter: brightness(.93); }\n.pdfs-btn-danger:disabled { opacity: .45; box-shadow: none; }\n.pdfs-btn-small { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 7px; }\n.pdfs-btn-large { height: 44px; padding: 0 19px; font-size: 13px; border-radius: 11px; gap: 8px; }\n\n.pdfs-icon-btn {\n  display: inline-grid;\n  place-items: center;\n  flex: none;\n  width: 30px; height: 30px;\n  padding: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  transition: background .15s ease, color .15s ease, transform .08s ease;\n}\n.pdfs-icon-btn:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-icon-btn:active:not(:disabled) { transform: translateY(1px); }\n.pdfs-icon-btn:disabled { opacity: .33; }\n.pdfs-icon-btn-small { width: 26px; height: 26px; border-radius: 7px; }\n.pdfs-icon-btn-danger:hover:not(:disabled) { background: var(--pdfs-danger-soft); color: var(--pdfs-danger); }\n\n.pdfs-link-btn {\n  padding: 3px 5px;\n  border: 0;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--pdfs-accent-ink);\n  font-size: 11.5px;\n  font-weight: 600;\n  white-space: nowrap;\n}\n.pdfs-link-btn:hover { text-decoration: underline; text-underline-offset: 2px; }\n\n/* ------------------------------------------------------------ loading / boot */\n.pdfs-boot,\n.pdfs-opening-mask {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 10px;\n  width: 100%; height: 100%;\n  min-height: 240px;\n  padding: 24px;\n  background:\n    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--pdfs-accent) 8%, transparent), transparent 42%),\n    var(--pdfs-bg);\n}\n.pdfs-boot-mark {\n  display: grid; place-items: center;\n  width: 58px; height: 58px;\n  margin-bottom: 4px;\n  border-radius: 17px;\n  background: var(--pdfs-accent-strong);\n  color: #ffffff;\n  font-family: var(--pdfs-display);\n  font-size: 17px;\n  font-weight: 700;\n  letter-spacing: -.04em;\n  box-shadow: 0 14px 30px color-mix(in srgb, var(--pdfs-accent) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25);\n}\n.pdfs-boot-mark-error { background: var(--pdfs-danger-strong); box-shadow: 0 14px 30px color-mix(in srgb, var(--pdfs-danger-strong) 26%, transparent); }\n.pdfs-boot-title { font-family: var(--pdfs-display); font-size: 18px; font-weight: 700; letter-spacing: -.015em; }\n.pdfs-boot p { max-width: 460px; color: var(--pdfs-text3); font-size: 12px; line-height: 1.75; text-align: center; }\n.pdfs-boot .pdfs-btn { margin-top: 5px; }\n\n.pdfs-spinner {\n  display: inline-block;\n  width: 22px; height: 22px;\n  flex: none;\n  border: 2.5px solid color-mix(in srgb, var(--pdfs-accent) 25%, transparent);\n  border-top-color: var(--pdfs-accent-ink);\n  border-radius: 50%;\n  animation: pdfs-spin .75s linear infinite;\n}\n.pdfs-spinner-small { width: 14px; height: 14px; border-width: 2px; }\n\n/* ------------------------------------------------------------ welcome */\n.pdfs-welcome {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 1;\n  width: 100%;\n  min-height: 0;\n  padding: clamp(22px, 4vw, 48px) clamp(22px, 5vw, 64px) 20px;\n  overflow: auto;\n  background:\n    radial-gradient(circle at 8% 4%, color-mix(in srgb, var(--pdfs-accent) 9%, transparent), transparent 32%),\n    linear-gradient(155deg, var(--pdfs-bg), color-mix(in srgb, var(--pdfs-bg) 86%, var(--pdfs-surface-2)));\n}\n.pdfs-welcome-glow {\n  /* The two corner washes are painted by .pdfs-welcome\'s own gradients.\n     Decorative offspring are kept as markup hooks only so they cannot enlarge\n     the scrollable area when they bleed past the panel edge. */\n  display: none;\n}\n.pdfs-welcome-inner {\n  position: relative;\n  z-index: 1;\n  display: grid;\n  grid-template-columns: minmax(0, 1.04fr) minmax(280px, .86fr);\n  align-items: center;\n  gap: clamp(24px, 4vw, 52px);\n  flex: 1;\n  width: 100%;\n  max-width: 1120px;\n  min-height: 330px;\n  margin: 0 auto;\n}\n.pdfs-welcome-copy { min-width: 0; max-width: 560px; }\n.pdfs-eyebrow {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  padding: 5px 10px 5px 8px;\n  border: 1px solid color-mix(in srgb, var(--pdfs-accent) 18%, var(--pdfs-border));\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--pdfs-accent) 7%, var(--pdfs-surface));\n  color: var(--pdfs-accent-ink);\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: .14em;\n  line-height: 1.2;\n}\n.pdfs-eyebrow-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--pdfs-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pdfs-accent) 16%, transparent); }\n.pdfs-welcome h1 {\n  margin: 19px 0 17px;\n  color: var(--pdfs-text);\n  font-family: var(--pdfs-display);\n  font-size: clamp(35px, 4.4vw, 58px);\n  font-weight: 700;\n  line-height: 1.17;\n  letter-spacing: -.035em;\n}\n.pdfs-welcome h1 em { color: var(--pdfs-accent-ink); font-style: normal; }\n.pdfs-welcome-lede { max-width: 485px; margin: 0 0 25px; color: var(--pdfs-text2); font-size: 13.5px; line-height: 1.92; }\n.pdfs-welcome-actions { display: flex; flex-wrap: wrap; gap: 9px; }\n.pdfs-welcome-drop-hint { margin-top: 15px; color: var(--pdfs-text3); font-size: 11px; }\n.pdfs-welcome-error {\n  display: flex; align-items: flex-start; gap: 8px;\n  max-width: 470px;\n  margin-top: 15px;\n  padding: 10px 8px 10px 12px;\n  border: 1px solid color-mix(in srgb, var(--pdfs-danger) 24%, var(--pdfs-border));\n  border-radius: 10px;\n  background: var(--pdfs-danger-soft);\n  color: var(--pdfs-danger);\n  font-size: 11.5px;\n  line-height: 1.65;\n}\n.pdfs-welcome-error > svg { margin-top: 2px; }\n.pdfs-welcome-error > span { flex: 1; min-width: 0; }\n.pdfs-welcome-error .pdfs-icon-btn { margin: -4px -2px -4px 0; color: var(--pdfs-danger); }\n\n/* welcome paper illustration */\n.pdfs-welcome-art { position: relative; justify-self: center; width: 100%; max-width: 410px; height: 365px; }\n.pdfs-art-paper {\n  position: absolute;\n  color: #252525;\n  border: 1px solid #d9d9d9;\n  border-radius: 9px;\n  background: #fefefe;\n  box-shadow: 0 22px 46px rgba(43, 43, 43, .16), 0 2px 5px rgba(43, 43, 43, .08);\n}\n.pdfs-art-paper-back { top: 42px; left: 9%; width: 62%; height: 76%; padding: 25px; transform: rotate(-10deg); background: #f1f1f1; opacity: .85; }\n.pdfs-art-paper-mid { top: 27px; left: 28%; width: 62%; height: 79%; padding: 25px; transform: rotate(8deg); background: #f7f7f7; }\n.pdfs-art-paper-front {\n  top: 20px; left: 18%; width: 65%; height: 85%;\n  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;\n  padding: 20px 22px 16px;\n  transform: rotate(-2deg);\n  background: #fefefe;\n  box-shadow: 0 24px 50px rgba(43, 43, 43, .20), 0 3px 8px rgba(43, 43, 43, .08);\n}\n.pdfs-art-topline { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 4px; }\n.pdfs-art-tag { display: inline-flex; align-items: center; gap: 4px; color: #535353; font-family: var(--pdfs-ui); font-size: 9px; font-weight: 700; letter-spacing: .05em; }\n.pdfs-art-tag-dot { width: 5px; height: 5px; border-radius: 50%; background: #535353; }\n.pdfs-art-dots { color: #a6a6a6; font-size: 14px; letter-spacing: 2px; line-height: 1; }\n.pdfs-art-heading { color: #242424; font-family: var(--pdfs-display); font-size: 15px; font-weight: 700; letter-spacing: -.01em; }\n.pdfs-art-line { display: block; width: 80%; height: 4px; margin: 2px 0; border-radius: 99px; background: #e3e3e3; }\n.pdfs-art-line.w-50 { width: 50%; } .pdfs-art-line.w-55 { width: 55%; } .pdfs-art-line.w-60 { width: 60%; }\n.pdfs-art-line.w-70 { width: 70%; } .pdfs-art-line.w-75 { width: 75%; } .pdfs-art-line.w-80 { width: 80%; }\n.pdfs-art-line.w-85 { width: 85%; } .pdfs-art-line.w-90 { width: 90%; }\n.pdfs-art-mark { display: inline-block; margin: 1px 0 0 -2px; padding: 2px 6px 1px; border-radius: 2px; background: #e5e5e5; transform: rotate(-1.3deg); }\n.pdfs-art-mark-ink { color: #4d4d4d; font-family: var(--pdfs-ui); font-size: 10px; font-weight: 700; line-height: 1.5; }\n.pdfs-art-ink { width: 100%; margin-top: 4px; color: #838383; }\n.pdfs-art-ink svg { width: 100%; height: auto; display: block; }\n.pdfs-art-sig { display: block; margin-top: 2px; color: #878787; font-family: var(--pdfs-ui); font-size: 8px; letter-spacing: .06em; }\n.pdfs-art-box {\n  position: absolute;\n  right: 17px; bottom: 58px;\n  display: grid; place-items: center;\n  width: 37%; height: 43px;\n  border: 1.5px solid #787878;\n  border-radius: 2px;\n  background: #f8f8f8;\n  color: #616161;\n  font-family: var(--pdfs-ui);\n  font-size: 8px;\n  font-weight: 700;\n  transform: rotate(1.5deg);\n}\n.pdfs-art-page-no { position: absolute; right: 19px; bottom: 17px; color: #909090; font-family: var(--pdfs-display); font-size: 10px; letter-spacing: .04em; }\n.pdfs-art-sticker {\n  position: absolute; z-index: 3;\n  display: inline-flex; align-items: center; gap: 5px;\n  padding: 6px 10px;\n  border: 1px solid var(--pdfs-border);\n  border-radius: 999px;\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text2);\n  font-size: 10.5px; font-weight: 600;\n  box-shadow: 0 7px 18px color-mix(in srgb, #222222 14%, transparent);\n  animation: pdfs-float 5.8s ease-in-out infinite;\n}\n.pdfs-art-sticker svg { color: var(--pdfs-accent-ink); }\n.pdfs-art-sticker-a { top: 20px; right: 0; }\n.pdfs-art-sticker-b { bottom: 29px; left: 0; animation-delay: -2.7s; }\n\n.pdfs-feature-row {\n  position: relative; z-index: 1;\n  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 10px;\n  width: 100%; max-width: 1120px; margin: 24px auto 0;\n}\n.pdfs-feature-card {\n  display: flex; align-items: center; gap: 11px;\n  padding: 12px 14px;\n  border: 1px solid color-mix(in srgb, var(--pdfs-border) 82%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--pdfs-surface) 82%, transparent);\n  backdrop-filter: blur(8px);\n}\n.pdfs-feature-icon { display: grid; place-items: center; flex: none; width: 35px; height: 35px; border-radius: 10px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }\n.pdfs-feature-card strong { display: block; margin-bottom: 2px; color: var(--pdfs-text); font-size: 12px; font-weight: 700; }\n.pdfs-feature-card span { display: block; color: var(--pdfs-text3); font-size: 10.5px; line-height: 1.55; }\n.pdfs-welcome-foot {\n  position: relative; z-index: 1;\n  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;\n  width: 100%; max-width: 1120px; margin: 17px auto 0;\n  color: var(--pdfs-text3); font-size: 10.5px;\n}\n.pdfs-welcome-foot span { display: inline-flex; align-items: center; gap: 5px; }\n\n/* ------------------------------------------------------------ app shell */\n.pdfs-app {\n  display: flex;\n  flex-direction: column;\n  width: 100%;\n  flex: 1;\n  min-width: 0;\n  min-height: 0;\n  height: 100%;\n  background: var(--pdfs-bg);\n}\n.pdfs-topbar {\n  position: relative; z-index: 10;\n  display: flex; align-items: center; gap: 9px;\n  flex: none;\n  min-height: 54px;\n  padding: 0 15px;\n  border-bottom: 1px solid var(--pdfs-border);\n  background: var(--pdfs-surface);\n}\n.pdfs-brand { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }\n.pdfs-brand-mark {\n  display: grid; place-items: center;\n  width: 31px; height: 31px;\n  border-radius: 9px;\n  background: linear-gradient(145deg, var(--pdfs-accent-strong), color-mix(in srgb, var(--pdfs-accent-strong) 82%, #000000));\n  color: #ffffff;\n  box-shadow: 0 5px 12px color-mix(in srgb, var(--pdfs-accent) 23%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22);\n}\n.pdfs-brand-name { color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }\n.pdfs-topbar-sep { flex: none; width: 1px; height: 21px; background: var(--pdfs-border); }\n.pdfs-doc-chip {\n  display: flex; align-items: center; gap: 7px;\n  flex: 0 1 auto;\n  min-width: 0;\n  padding: 5px 10px 5px 8px;\n  border: 1px solid color-mix(in srgb, var(--pdfs-border) 82%, transparent);\n  border-radius: 9px;\n  background: var(--pdfs-surface-2);\n  color: var(--pdfs-text2);\n}\n.pdfs-doc-chip > svg { color: var(--pdfs-accent-ink); }\n.pdfs-doc-chip-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.2; }\n.pdfs-doc-name { max-width: 33vw; overflow: hidden; color: var(--pdfs-text); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-doc-status { color: var(--pdfs-text3); font-size: 9.5px; white-space: nowrap; }\n.pdfs-doc-close {\n  display: grid; place-items: center;\n  flex: none;\n  width: 24px; height: 24px;\n  margin: 0 -4px 0 1px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--pdfs-text3);\n  transition: background .15s ease, color .15s ease, border-color .15s ease;\n}\n.pdfs-doc-close:hover:not(:disabled) { border-color: var(--pdfs-border); background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-doc-close:focus-visible { outline: 2px solid var(--pdfs-accent); outline-offset: 1px; }\n.pdfs-doc-close:disabled { cursor: not-allowed; opacity: .45; }\n.pdfs-topbar-spacer { flex: 1; min-width: 4px; }\n.pdfs-topbar-actions { display: flex; align-items: center; gap: 2px; flex: none; }\n.pdfs-topbar-action-sep { flex: none; width: 1px; height: 19px; margin: 0 4px; background: var(--pdfs-border); }\n\n/* workspace summary + tab strip */\n.pdfs-workspace-summary {\n  display: flex; flex-direction: column; gap: 1px;\n  flex: 0 1 auto;\n  min-width: 0;\n  line-height: 1.2;\n}\n.pdfs-workspace-title { color: var(--pdfs-text); font-size: 11.5px; font-weight: 600; white-space: nowrap; }\n\n.pdfs-tabbar {\n  display: flex; align-items: center; gap: 8px;\n  flex: none;\n  height: 40px;\n  min-width: 0;\n  padding: 0 10px 0 11px;\n  border-bottom: 1px solid var(--pdfs-border);\n  background: color-mix(in srgb, var(--pdfs-surface-2) 70%, var(--pdfs-surface));\n}\n.pdfs-tabs {\n  display: flex; align-items: center; gap: 4px;\n  flex: 1 1 auto;\n  height: 100%;\n  min-width: 0;\n  padding: 5px 0 5px;\n  overflow-x: auto;\n  overflow-y: hidden;\n  scrollbar-width: none;\n}\n.pdfs-tabs::-webkit-scrollbar { display: none; }\n.pdfs-tab {\n  display: flex; align-items: center;\n  flex: 0 1 210px;\n  min-width: 108px;\n  max-width: 210px;\n  height: 30px;\n  min-height: 30px;\n  border: 1px solid transparent;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  transition: background .15s ease, border-color .15s ease, color .15s ease;\n}\n.pdfs-tab:hover { background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-tab.is-active {\n  border-color: var(--pdfs-border);\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text);\n  box-shadow: 0 1px 2px color-mix(in srgb, #1a1a1a 7%, transparent);\n}\n.pdfs-tab-main {\n  display: flex; align-items: center; gap: 6px;\n  flex: 1;\n  width: 0;\n  min-width: 0;\n  height: 100%;\n  padding: 0 2px 0 8px;\n  border: 0;\n  border-radius: 8px 0 0 8px;\n  background: transparent;\n  color: inherit;\n  text-align: left;\n}\n.pdfs-tab-main > svg { flex: none; color: var(--pdfs-accent-ink); }\n.pdfs-tab-name { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }\n.pdfs-tab.is-active .pdfs-tab-name { font-weight: 600; }\n.pdfs-tab-unsaved {\n  display: block; flex: none;\n  width: 6px; height: 6px;\n  border-radius: 50%;\n  background: var(--pdfs-accent-strong);\n}\n.pdfs-tab-close {\n  display: grid; place-items: center;\n  flex: none;\n  width: 24px; height: 24px;\n  margin-right: 3px;\n  padding: 0;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--pdfs-text3);\n  transition: background .15s ease, color .15s ease;\n}\n.pdfs-tab-close:hover:not(:disabled) { background: color-mix(in srgb, var(--pdfs-text) 9%, transparent); color: var(--pdfs-text); }\n.pdfs-tab-main:focus-visible, .pdfs-tab-close:focus-visible, .pdfs-tab-add:focus-visible {\n  outline: 2px solid var(--pdfs-accent); outline-offset: -2px;\n}\n.pdfs-tab-main:disabled, .pdfs-tab-close:disabled, .pdfs-tab-add:disabled { cursor: not-allowed; opacity: .45; }\n.pdfs-tab-add {\n  display: grid; place-items: center;\n  flex: none;\n  width: 29px; height: 29px;\n  padding: 0;\n  border: 1px dashed var(--pdfs-border-strong);\n  border-radius: 8px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  transition: background .15s ease, color .15s ease, border-color .15s ease;\n}\n.pdfs-tab-add:hover:not(:disabled) { border-style: solid; border-color: var(--pdfs-accent); background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }\n.pdfs-tabbar-hint {\n  flex: none;\n  margin-left: auto;\n  padding-left: 8px;\n  overflow: hidden;\n  color: var(--pdfs-text3);\n  font-size: 10px;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n.pdfs-body { position: relative; display: flex; flex: 1; align-items: stretch; width: 100%; min-width: 0; min-height: 0; overflow: hidden; }\n\n/* left tool rail */\n.pdfs-rail {\n  display: flex; flex-direction: column; align-items: center; justify-content: space-between;\n  flex: none;\n  width: 60px;\n  padding: 9px 6px;\n  overflow-y: auto;\n  border-right: 1px solid var(--pdfs-border);\n  background: var(--pdfs-surface);\n}\n.pdfs-rail-tools, .pdfs-rail-bottom { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }\n.pdfs-rail-bottom { padding-top: 7px; border-top: 1px solid var(--pdfs-border); }\n.pdfs-tool-btn {\n  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;\n  width: 47px; min-height: 45px;\n  padding: 5px 2px;\n  border: 0;\n  border-radius: 10px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  font-size: 9.5px;\n  font-weight: 600;\n  line-height: 1.15;\n  transition: background .15s ease, color .15s ease, box-shadow .15s ease;\n}\n.pdfs-tool-btn:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-tool-btn.is-active {\n  background: var(--pdfs-accent-soft);\n  color: var(--pdfs-accent-ink);\n  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pdfs-accent) 16%, transparent);\n}\n.pdfs-tool-btn:disabled { opacity: .34; }\n.pdfs-tool-btn-plain { min-height: 40px; }\n\n/* page thumbnail drawer */\n.pdfs-pages {\n  display: flex; flex-direction: column; flex: none;\n  width: 150px;\n  min-width: 0; min-height: 0;\n  overflow: hidden;\n  border-right: 1px solid var(--pdfs-border);\n  background: color-mix(in srgb, var(--pdfs-surface-2) 72%, var(--pdfs-surface));\n}\n.pdfs-pages-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 10px 8px 3px 11px; }\n.pdfs-pages-title { display: flex; align-items: center; gap: 6px; color: var(--pdfs-text2); font-size: 11.5px; font-weight: 700; }\n.pdfs-pages-count { padding: 0 6px; border: 1px solid var(--pdfs-border); border-radius: 99px; background: var(--pdfs-surface); color: var(--pdfs-text3); font-size: 9.5px; font-weight: 600; line-height: 1.7; }\n.pdfs-page-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: none; padding: 3px 9px 7px; }\n.pdfs-page-op { display: grid; place-items: center; height: 26px; padding: 0; border: 1px solid var(--pdfs-border); border-radius: 6px; background: var(--pdfs-surface); color: var(--pdfs-text2); transition: background .15s ease, color .15s ease, border-color .15s ease; }\n.pdfs-page-op:hover:not(:disabled) { border-color: var(--pdfs-border-strong); background: var(--pdfs-surface); color: var(--pdfs-text); }\n.pdfs-page-op:disabled { opacity: .3; }\n.pdfs-thumb-list { display: flex; flex-direction: column; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 2px 9px 12px; overflow-y: auto; }\n.pdfs-thumb { display: flex; justify-content: center; flex: none; width: 100%; }\n.pdfs-thumb-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 4px 4px 3px; border: 0; border-radius: 7px; background: transparent; }\n.pdfs-thumb-btn:hover .pdfs-thumb-frame { border-color: var(--pdfs-border-strong); box-shadow: 0 4px 10px rgba(28, 28, 28, .16); }\n.pdfs-thumb-frame { position: relative; display: block; max-width: 100%; overflow: hidden; border: 1px solid #d5d5d5; border-radius: 2px; background: #ffffff; box-shadow: 0 2px 5px rgba(28, 28, 28, .12); transition: border-color .15s ease, box-shadow .15s ease; }\n.pdfs-thumb.is-active .pdfs-thumb-frame { border-color: var(--pdfs-accent-ink); box-shadow: 0 0 0 2px var(--pdfs-accent-soft), 0 4px 10px rgba(28, 28, 28, .15); }\n.pdfs-thumb-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }\n.pdfs-thumb-skeleton { position: absolute; inset: 0; background: linear-gradient(100deg, #e9e9e9 20%, #f7f7f7 40%, #e9e9e9 60%); background-size: 200% 100%; animation: pdfs-shimmer 1.4s linear infinite; }\n.pdfs-thumb-num { color: var(--pdfs-text3); font-size: 9.5px; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1; }\n.pdfs-thumb.is-active .pdfs-thumb-num { color: var(--pdfs-accent-ink); }\n.pdfs-pages-foot { flex: none; padding: 7px 8px; border-top: 1px solid var(--pdfs-border); color: var(--pdfs-text3); font-size: 9px; line-height: 1.5; text-align: center; }\n\n/* center stage */\n.pdfs-center { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; background: var(--pdfs-canvas-bg); }\n.pdfs-stage {\n  position: relative;\n  flex: 1;\n  min-width: 0; min-height: 0;\n  overflow: auto;\n  background:\n    radial-gradient(circle at 50% 7%, color-mix(in srgb, #ffffff 18%, transparent), transparent 44%),\n    var(--pdfs-canvas-bg);\n  outline: none;\n  scroll-behavior: auto;\n}\n.pdfs-stage-inner {\n  display: flex;\n  align-items: flex-start;\n  justify-content: center;\n  width: max-content;\n  min-width: 100%;\n  min-height: 100%;\n  padding: 25px 30px 34px;\n}\n.pdfs-sheet-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }\n.pdfs-stage.is-continuous .pdfs-stage-inner {\n  flex-direction: column;\n  align-items: center;\n  justify-content: flex-start;\n  gap: 38px;\n}\n.pdfs-neighbor {\n  position: relative;\n  flex: none;\n  overflow: hidden;\n  border: 1px solid #d2d2d2;\n  border-radius: 2px;\n  background: #ffffff;\n  /* Do not put a large blurred box-shadow on the page canvases. With 40\n     mounted sheets the compositor re-rasterises the shadows when the active\n     page changes, which froze the real Electron window for seconds. A hairline\n     border (and outline on the active sheet) keeps the paper edges with no\n     offscreen blur allocation. */\n  box-shadow: none;\n  cursor: pointer;\n  user-select: none;\n  -webkit-user-select: none;\n  transition: border-color .15s ease;\n}\n.pdfs-neighbor:hover {\n  border-color: #8c8c8c;\n  box-shadow: none;\n}\n.pdfs-neighbor:focus-visible {\n  outline: 2px solid var(--pdfs-text);\n  outline-offset: 3px;\n}\n.pdfs-neighbor-canvas { display: block; width: 100%; height: 100%; background: #ffffff; }\n.pdfs-neighbor-overlay {\n  position: absolute;\n  left: 0;\n  top: 0;\n  z-index: 1;\n  display: block;\n  pointer-events: none;\n}\n.pdfs-tool-select .pdfs-neighbor { cursor: text; }\n.pdfs-neighbor-tag {\n  position: absolute;\n  top: 10px;\n  left: 10px;\n  padding: 4px 8px;\n  border: 1px solid color-mix(in srgb, var(--pdfs-text) 17%, transparent);\n  border-radius: 4px;\n  background: color-mix(in srgb, #ffffff 92%, transparent);\n  color: var(--pdfs-text2);\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.2;\n  pointer-events: none;\n}\n.pdfs-sheet {\n  position: relative;\n  flex: none;\n  overflow: hidden;\n  border-radius: 2px;\n  background: #ffffff;\n  outline: 1px solid #bdbdbd;\n  outline-offset: 0;\n  box-shadow: none;\n}\n.pdfs-page-canvas { position: absolute; left: 0; top: 0; display: block; background: #ffffff; }\n.pdfs-overlay {\n  position: absolute; left: 0; top: 0; z-index: 2;\n  display: block;\n  touch-action: none;\n  user-select: none;\n  -webkit-user-select: none;\n}\n.pdfs-tool-select .pdfs-overlay { cursor: default; }\n.pdfs-tool-text .pdfs-overlay { cursor: text; }\n.pdfs-tool-ink .pdfs-overlay,\n.pdfs-tool-highlight .pdfs-overlay,\n.pdfs-tool-rect .pdfs-overlay,\n.pdfs-tool-ellipse .pdfs-overlay { cursor: crosshair; }\n.pdfs-selection-tools {\n  position: absolute;\n  z-index: 7;\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  padding: 4px;\n  border: 1px solid var(--pdfs-border-strong);\n  border-radius: 10px;\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text2);\n  box-shadow: 0 9px 26px color-mix(in srgb, #131313 18%, transparent), 0 1px 3px color-mix(in srgb, #131313 10%, transparent);\n  white-space: nowrap;\n  transform: translateX(-50%);\n  animation: pdfs-pop .14s ease-out;\n}\n.pdfs-sel-btn {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 28px;\n  padding: 0 6px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1;\n  transition: background .15s ease, color .15s ease;\n}\n.pdfs-sel-btn:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-sel-btn:disabled { opacity: .48; }\n.pdfs-page-loading,\n.pdfs-page-error {\n  position: absolute; inset: 0; z-index: 4;\n  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;\n  padding: 20px;\n  background: rgba(254, 254, 254, .82);\n  color: #646464;\n  font-size: 11.5px;\n  text-align: center;\n  backdrop-filter: blur(2px);\n}\n.pdfs-page-error { background: rgba(251, 251, 251, .97); color: #4c4c4c; }\n.pdfs-page-error strong { font-size: 13px; }\n.pdfs-page-error span { max-width: 320px; line-height: 1.6; opacity: .8; }\n.pdfs-stage-empty { display: grid; place-items: center; flex: 1; color: var(--pdfs-text3); font-size: 12px; }\n\n/* status bar */\n.pdfs-statusbar {\n  display: flex; align-items: center; justify-content: space-between; gap: 8px;\n  flex: none;\n  min-height: 38px;\n  padding: 0 9px;\n  border-top: 1px solid var(--pdfs-border);\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text2);\n  font-size: 10.5px;\n}\n.pdfs-status-left, .pdfs-status-right { display: flex; align-items: center; gap: 2px; min-width: 0; }\n.pdfs-status-center { display: flex; align-items: center; gap: 5px; color: var(--pdfs-text3); font-size: 10px; white-space: nowrap; }\n.pdfs-status-sep { flex: none; width: 1px; height: 17px; margin: 0 4px; background: var(--pdfs-border); }\n.pdfs-page-jump { display: inline-flex; align-items: center; gap: 4px; margin: 0 2px; color: var(--pdfs-text2); font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.pdfs-page-jump input {\n  width: 34px; height: 24px;\n  padding: 0 2px;\n  border: 1px solid var(--pdfs-border);\n  border-radius: 6px;\n  outline: none;\n  background: var(--pdfs-surface-2);\n  color: var(--pdfs-text);\n  font-size: 10.5px;\n  font-variant-numeric: tabular-nums;\n  text-align: center;\n}\n.pdfs-page-jump input:focus { border-color: var(--pdfs-accent-ink); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }\n.pdfs-zoom-percent {\n  min-width: 46px; height: 25px;\n  padding: 0 4px;\n  border: 0; border-radius: 6px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;\n}\n.pdfs-zoom-percent:hover { background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-fit-btn {\n  display: inline-flex; align-items: center; gap: 4px;\n  height: 26px;\n  padding: 0 7px;\n  border: 1px solid transparent;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--pdfs-text2);\n  font-size: 10.5px; font-weight: 600;\n  white-space: nowrap;\n}\n.pdfs-fit-btn:hover { background: var(--pdfs-hover); }\n.pdfs-fit-btn.is-active { background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }\n\n/* ------------------------------------------------------------ properties panel */\n.pdfs-props {\n  display: flex; flex-direction: column; flex: none;\n  width: 272px; min-width: 0; min-height: 0;\n  overflow: hidden;\n  border-left: 1px solid var(--pdfs-border);\n  background: var(--pdfs-surface);\n}\n.pdfs-props-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; flex: none; padding: 13px 12px 10px 14px; border-bottom: 1px solid var(--pdfs-border); }\n.pdfs-props-head > div:first-child { min-width: 0; }\n.pdfs-props-kicker { margin-bottom: 3px; color: var(--pdfs-accent-ink); font-size: 9px; font-weight: 700; letter-spacing: .14em; }\n.pdfs-props-head h2 { overflow: hidden; color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-props-actions { display: flex; gap: 1px; flex: none; }\n.pdfs-props-close { display: none; }\n.pdfs-props-scroll { flex: 1; min-height: 0; padding: 2px 14px 20px; overflow-y: auto; }\n.pdfs-prop-section { padding: 14px 0 15px; border-bottom: 1px solid var(--pdfs-border); }\n.pdfs-meta-section { padding-bottom: 10px; }\n.pdfs-prop-section:last-child { border-bottom: 0; }\n.pdfs-prop-section h3 { margin: 0 0 10px; color: var(--pdfs-text2); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }\n.pdfs-props.is-insight { width: clamp(300px, 27vw, 372px); }\n\n.pdfs-summary {\n  margin: 12px 0 2px;\n  padding: 13px 13px 12px;\n  border: 1px solid var(--pdfs-border-strong);\n  border-radius: 12px;\n  background:\n    radial-gradient(circle at 100% 0, rgba(0, 0, 0, .045), transparent 46%),\n    var(--pdfs-surface-2);\n}\n.pdfs-summary-head { display: flex; align-items: flex-start; gap: 9px; }\n.pdfs-summary-icon {\n  display: inline-grid; place-items: center; flex: none;\n  width: 30px; height: 30px;\n  border-radius: 9px;\n  background: var(--pdfs-accent);\n  color: #ffffff;\n}\n.pdfs-summary-heading { flex: 1; min-width: 0; }\n.pdfs-summary-heading h3 { margin: 1px 0 0; color: var(--pdfs-text); font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: .02em; }\n.pdfs-summary-heading p { margin-top: 3px; color: var(--pdfs-text3); font-size: 10px; line-height: 1.4; }\n.pdfs-summary-refresh { flex: none; width: 25px; height: 25px; }\n.pdfs-summary.is-loading .pdfs-summary-refresh svg { animation: pdfs-spin .9s linear infinite; }\n.pdfs-summary-loading {\n  display: flex; align-items: center; gap: 9px;\n  min-height: 82px; margin-top: 11px;\n  color: var(--pdfs-text2); font-size: 11px; line-height: 1.6;\n}\n.pdfs-summary-loading .pdfs-spinner { width: 15px; height: 15px; border-width: 2px; }\n.pdfs-summary-muted { margin-top: 12px; color: var(--pdfs-text3); font-size: 10.5px; line-height: 1.7; }\n.pdfs-summary-text {\n  margin-top: 11px; padding-top: 11px;\n  border-top: 1px solid var(--pdfs-border);\n  color: var(--pdfs-text);\n  font-size: 11.5px;\n  line-height: 1.82;\n  word-break: break-word;\n}\n.pdfs-summary-text p + p { margin-top: 8px; }\n.pdfs-summary-foot {\n  display: flex; justify-content: space-between; gap: 8px;\n  margin-top: 12px; padding-top: 9px;\n  border-top: 1px dashed var(--pdfs-border-strong);\n  color: var(--pdfs-text3); font-size: 9.5px; line-height: 1.45;\n}\n.pdfs-summary-foot span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-summary-foot span:last-child { flex: none; }\n.pdfs-summary-error { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--pdfs-border); color: var(--pdfs-text2); font-size: 10.5px; line-height: 1.65; }\n.pdfs-summary-error > div { display: flex; align-items: center; gap: 6px; color: var(--pdfs-text); font-weight: 650; }\n.pdfs-summary-error p { margin-top: 6px; color: var(--pdfs-text2); }\n.pdfs-summary-retry { height: 26px; margin-top: 9px; padding: 0 9px; font-size: 10.5px; }\n.pdfs-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; min-width: 0; }\n.pdfs-field:last-child { margin-bottom: 0; }\n.pdfs-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }\n.pdfs-field-label { color: var(--pdfs-text2); font-size: 11px; font-weight: 500; line-height: 1.35; }\n.pdfs-field-value { flex: none; padding: 1px 6px; border-radius: 5px; background: var(--pdfs-surface-2); color: var(--pdfs-text2); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.55; }\n.pdfs-field-note { margin: 8px 0 0; color: var(--pdfs-text3); font-size: 10px; line-height: 1.7; }\n\n.pdfs-color-row { display: grid; grid-template-columns: repeat(6, 22px); align-items: center; gap: 8px; }\n.pdfs-swatch {\n  position: relative;\n  display: grid; place-items: center;\n  width: 22px; height: 22px;\n  padding: 0;\n  border: 1px solid color-mix(in srgb, var(--pdfs-text) 15%, transparent);\n  border-radius: 50%;\n  color: #ffffff;\n  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .48);\n  transition: transform .12s ease;\n}\n.pdfs-swatch:hover { transform: scale(1.12); }\n.pdfs-swatch svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }\n.pdfs-swatch.is-active { outline: 2px solid var(--pdfs-accent); outline-offset: 2px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .68); }\n.pdfs-swatch-none { color: #8a8a8a; background-color: #ffffff; background-image: linear-gradient(135deg, transparent 44%, #b1b1b1 44%, #b1b1b1 56%, transparent 56%); }\n.pdfs-range {\n  display: block;\n  width: 100%; height: 20px;\n  margin: 0;\n  padding: 0;\n  border: 0;\n  outline: none;\n  background: transparent;\n  cursor: pointer;\n  -webkit-appearance: none;\n  appearance: none;\n}\n.pdfs-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(to right, var(--pdfs-accent) var(--pdfs-range-pct, 0%), var(--pdfs-border) var(--pdfs-range-pct, 0%)); }\n.pdfs-range::-webkit-slider-thumb {\n  width: 14px; height: 14px;\n  margin-top: -5px;\n  border: 2px solid var(--pdfs-accent);\n  border-radius: 50%;\n  background: var(--pdfs-surface);\n  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);\n  -webkit-appearance: none;\n  appearance: none;\n}\n.pdfs-range::-moz-range-track { height: 4px; border-radius: 99px; background: var(--pdfs-border); }\n.pdfs-range::-moz-range-progress { height: 4px; border-radius: 99px; background: var(--pdfs-accent); }\n.pdfs-range::-moz-range-thumb { width: 11px; height: 11px; border: 2px solid var(--pdfs-accent); border-radius: 50%; background: var(--pdfs-surface); }\n.pdfs-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--pdfs-accent-soft); }\n.pdfs-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--pdfs-accent-soft); }\n\n.pdfs-segmented { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); }\n.pdfs-segmented button { flex: 1; height: 25px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }\n.pdfs-segmented button:hover { color: var(--pdfs-text); }\n.pdfs-segmented button.is-active { background: var(--pdfs-surface); color: var(--pdfs-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }\n.pdfs-markup-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 2px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); }\n.pdfs-markup-kinds button { height: 26px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; }\n.pdfs-markup-kinds button:hover { color: var(--pdfs-text); }\n.pdfs-markup-kinds button.is-active { background: var(--pdfs-surface); color: var(--pdfs-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }\n.pdfs-text-input, .pdfs-textarea {\n  width: 100%;\n  padding: 7px 9px;\n  border: 1px solid var(--pdfs-border);\n  border-radius: 7px;\n  outline: none;\n  background: var(--pdfs-surface-2);\n  color: var(--pdfs-text);\n  font-size: 11.5px;\n  line-height: 1.55;\n  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;\n}\n.pdfs-text-input::placeholder, .pdfs-textarea::placeholder { color: var(--pdfs-text3); }\n.pdfs-text-input:focus, .pdfs-textarea:focus { border-color: var(--pdfs-accent-ink); background: var(--pdfs-surface); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }\n.pdfs-textarea { min-height: 86px; resize: vertical; }\n\n.pdfs-tips-card { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 6px; padding: 11px 12px; border: 1px solid var(--pdfs-border); border-radius: 10px; background: var(--pdfs-surface-2); }\n.pdfs-tips-icon { display: grid; place-items: center; flex: none; width: 31px; height: 31px; border-radius: 9px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }\n.pdfs-tips-card h3 { margin: 1px 0 3px; color: var(--pdfs-text); font-size: 11.5px; font-weight: 700; }\n.pdfs-tips-card p { margin: 0; color: var(--pdfs-text3); font-size: 10px; line-height: 1.65; }\n\n/* ------------------------------------------------------------ drop overlay, toast, opening mask */\n.pdfs-drop-overlay {\n  position: absolute; inset: 7px; z-index: 70;\n  display: grid; place-items: center;\n  border: 2px dashed var(--pdfs-accent);\n  border-radius: 14px;\n  background: color-mix(in srgb, var(--pdfs-bg) 76%, transparent);\n  backdrop-filter: blur(5px);\n  pointer-events: none;\n  animation: pdfs-fade .14s ease-out;\n}\n.pdfs-drop-overlay-card {\n  display: flex; flex-direction: column; align-items: center; gap: 5px;\n  padding: 22px 28px;\n  border: 1px solid var(--pdfs-border);\n  border-radius: 15px;\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text2);\n  box-shadow: var(--pdfs-shadow);\n  text-align: center;\n}\n.pdfs-drop-overlay-card > svg { color: var(--pdfs-accent-ink); }\n.pdfs-drop-overlay-card strong { color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 17px; }\n.pdfs-drop-overlay-card span { font-size: 11px; }\n\n.pdfs-toast {\n  position: absolute; left: 50%; bottom: 52px; z-index: 90;\n  display: flex; align-items: center; gap: 8px;\n  max-width: min(520px, calc(100% - 32px));\n  padding: 9px 8px 9px 11px;\n  border: 1px solid var(--pdfs-border);\n  border-radius: 11px;\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text);\n  box-shadow: 0 12px 32px color-mix(in srgb, #171717 22%, transparent), 0 2px 7px color-mix(in srgb, #171717 8%, transparent);\n  font-size: 11.5px;\n  line-height: 1.55;\n  transform: translateX(-50%);\n  animation: pdfs-toast-in .2s ease-out;\n}\n.pdfs-toast-icon { display: grid; place-items: center; flex: none; width: 25px; height: 25px; border-radius: 7px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }\n.pdfs-toast-success .pdfs-toast-icon { background: var(--pdfs-success-soft); color: var(--pdfs-success); }\n.pdfs-toast-error .pdfs-toast-icon { background: var(--pdfs-danger-soft); color: var(--pdfs-danger); }\n.pdfs-toast-text { flex: 1; min-width: 0; }\n.pdfs-toast-close { display: grid; place-items: center; flex: none; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--pdfs-text3); }\n.pdfs-toast-close:hover { background: var(--pdfs-hover); color: var(--pdfs-text); }\n\n.pdfs-opening-mask { position: absolute; inset: 0; z-index: 80; background: color-mix(in srgb, var(--pdfs-bg) 88%, transparent); backdrop-filter: blur(4px); }\n.pdfs-opening-card { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 190px; padding: 23px 28px; border: 1px solid var(--pdfs-border); border-radius: 15px; background: var(--pdfs-surface); box-shadow: var(--pdfs-shadow); }\n.pdfs-opening-card strong { margin-top: 4px; color: var(--pdfs-text); font-size: 12.5px; font-weight: 700; }\n.pdfs-opening-card > span { max-width: 340px; overflow: hidden; color: var(--pdfs-text3); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }\n\n/* ------------------------------------------------------------ modal shell */\n.pdfs-modal-layer {\n  position: fixed; inset: 0; z-index: 2147482000;\n  display: flex; align-items: center; justify-content: center;\n  padding: 24px;\n  background: color-mix(in srgb, #191919 44%, transparent);\n  backdrop-filter: blur(4px);\n  animation: pdfs-fade .15s ease-out;\n}\n.pdfs-modal {\n  display: flex; flex-direction: column;\n  width: min(620px, 100%);\n  max-width: 100%;\n  max-height: min(88vh, 820px);\n  overflow: hidden;\n  border: 1px solid var(--pdfs-border-strong);\n  border-radius: 16px;\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text);\n  box-shadow: 0 28px 80px rgba(14, 14, 14, .33), 0 3px 12px rgba(14, 14, 14, .15);\n  animation: pdfs-pop .18s ease-out;\n}\n.pdfs-modal-head {\n  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;\n  flex: none;\n  padding: 17px 18px 14px 20px;\n  border-bottom: 1px solid var(--pdfs-border);\n}\n.pdfs-modal-title { display: flex; align-items: center; gap: 9px; min-width: 0; }\n.pdfs-modal-title-icon { display: grid; place-items: center; flex: none; width: 31px; height: 31px; border-radius: 9px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }\n.pdfs-modal-title h2 { overflow: hidden; margin: 0; color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 18px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-modal-body { flex: 1; min-height: 0; padding: 17px 20px; overflow: auto; }\n.pdfs-modal-footer { flex: none; padding: 13px 20px; border-top: 1px solid var(--pdfs-border); background: color-mix(in srgb, var(--pdfs-bg) 38%, var(--pdfs-surface)); }\n.pdfs-dialog-text { margin: 0 !important; color: var(--pdfs-text); font-size: 12.5px; line-height: 1.8; white-space: pre-wrap; }\n.pdfs-dialog-details { margin: 8px 0 0 !important; color: var(--pdfs-text3); font-size: 11px; line-height: 1.7; }\n.pdfs-dialog-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }\n.pdfs-dialog-actions .pdfs-btn { white-space: nowrap; }\n.pdfs-conflict-path { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); color: var(--pdfs-text2); font-family: var(--pdfs-mono); font-size: 10.5px; line-height: 1.6; word-break: break-all; }\n.pdfs-conflict-path svg { color: var(--pdfs-text3); }\n.pdfs-modal .pdfs-btn-ghost { background: transparent; }\n\n/* file browser */\n.pdfs-file-browser { max-width: 100%; height: min(650px, 88vh); }\n.pdfs-file-browser .pdfs-modal-body { display: flex; padding: 0; overflow: hidden; }\n.pdfs-browser-layout { display: flex; flex: 1; min-height: 0; width: 100%; }\n.pdfs-browser-side { flex: none; width: 170px; padding: 14px 10px; overflow-y: auto; border-right: 1px solid var(--pdfs-border); background: color-mix(in srgb, var(--pdfs-surface-2) 62%, var(--pdfs-surface)); }\n.pdfs-browser-side-title { padding: 0 8px 6px; color: var(--pdfs-text3); font-size: 9.5px; font-weight: 700; letter-spacing: .09em; }\n.pdfs-browser-side-title-gap { padding-top: 13px; }\n.pdfs-browser-shortcuts, .pdfs-browser-drives { display: flex; flex-direction: column; gap: 2px; }\n.pdfs-browser-shortcut, .pdfs-browser-drive { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--pdfs-text2); font-size: 11.5px; text-align: left; }\n.pdfs-browser-shortcut span, .pdfs-browser-drive span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-browser-shortcut svg, .pdfs-browser-drive svg { color: var(--pdfs-text3); }\n.pdfs-browser-shortcut:hover:not(:disabled), .pdfs-browser-drive:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }\n.pdfs-browser-shortcut.is-active, .pdfs-browser-drive.is-active { background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); font-weight: 600; }\n.pdfs-browser-shortcut.is-active svg, .pdfs-browser-drive.is-active svg { color: var(--pdfs-accent-ink); }\n.pdfs-browser-shortcut:disabled, .pdfs-browser-drive:disabled { opacity: .5; }\n.pdfs-browser-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }\n.pdfs-browser-nav { display: flex; align-items: center; gap: 3px; flex: none; padding: 10px 12px 6px; }\n.pdfs-browser-address { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; height: 32px; padding: 0 2px 0 9px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; }\n.pdfs-browser-address:focus-within { border-color: var(--pdfs-accent-ink); background: var(--pdfs-surface); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }\n.pdfs-browser-address input { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--pdfs-text); font-family: var(--pdfs-mono); font-size: 10.5px; }\n.pdfs-browser-address input::placeholder { color: var(--pdfs-text3); }\n.pdfs-browser-address .pdfs-btn { padding: 0 8px; }\n.pdfs-browser-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; padding: 5px 15px 7px 14px; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; }\n.pdfs-browser-list-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-browser-count { flex: none; color: var(--pdfs-text3); font-size: 10px; font-weight: 400; }\n.pdfs-browser-list { flex: 1; min-height: 0; padding: 0 9px 9px; overflow-y: auto; }\n.pdfs-browser-group-title { padding: 8px 6px 4px; color: var(--pdfs-text3); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; }\n.pdfs-browser-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--pdfs-text); text-align: left; }\n.pdfs-browser-row:hover { background: var(--pdfs-hover); }\n.pdfs-browser-row.is-selected { background: var(--pdfs-accent-soft); }\n.pdfs-browser-row-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; }\n.pdfs-browser-row-icon-folder { background: color-mix(in srgb, #b0b0b0 17%, transparent); color: #808080; }\n.pdfs-browser-row-icon-file { background: color-mix(in srgb, var(--pdfs-accent) 10%, transparent); color: var(--pdfs-accent-ink); }\n.pdfs-browser-row-name { flex: 1; min-width: 0; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-browser-row-chevron { color: var(--pdfs-text3); }\n.pdfs-browser-row-check { color: var(--pdfs-accent-ink); }\n.pdfs-browser-message { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 160px; padding: 28px 20px; color: var(--pdfs-text3); font-size: 11px; text-align: center; }\n.pdfs-browser-message strong { color: var(--pdfs-text2); font-size: 12.5px; }\n.pdfs-browser-message > svg { color: var(--pdfs-text3); }\n.pdfs-browser-message .pdfs-btn { margin-top: 5px; }\n.pdfs-browser-error { color: var(--pdfs-danger); }\n.pdfs-browser-error > svg { color: var(--pdfs-danger); }\n.pdfs-browser-error strong { color: var(--pdfs-danger); }\n.pdfs-browser-truncated { margin: 10px 5px 4px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--pdfs-warning) 22%, var(--pdfs-border)); border-radius: 7px; background: var(--pdfs-warning-soft); color: var(--pdfs-warning); font-size: 10.5px; line-height: 1.65; }\n.pdfs-browser-footer { display: flex; flex-direction: column; gap: 9px; }\n.pdfs-browser-footer-main { min-width: 0; }\n.pdfs-browser-name-field { display: flex; align-items: center; gap: 8px; width: 100%; }\n.pdfs-browser-name-field > span { flex: none; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; }\n.pdfs-browser-name-field input { flex: 1; min-width: 0; height: 31px; padding: 0 9px; border: 1px solid var(--pdfs-border); border-radius: 7px; outline: none; background: var(--pdfs-surface-2); color: var(--pdfs-text); font-size: 11.5px; }\n.pdfs-browser-name-field input:focus { border-color: var(--pdfs-accent-ink); background: var(--pdfs-surface); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }\n.pdfs-browser-selection { display: flex; align-items: center; gap: 6px; min-height: 24px; overflow: hidden; color: var(--pdfs-text2); font-family: var(--pdfs-mono); font-size: 10.5px; }\n.pdfs-browser-selection span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-browser-selection svg { color: var(--pdfs-accent-ink); }\n.pdfs-browser-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }\n.pdfs-browser-actions .pdfs-link-btn { margin-right: auto; }\n\n/* ------------------------------------------------------------ keyframes */\n@keyframes pdfs-spin { to { transform: rotate(360deg); } }\n@keyframes pdfs-shimmer { to { background-position: -200% 0; } }\n@keyframes pdfs-fade { from { opacity: 0; } to { opacity: 1; } }\n@keyframes pdfs-pop { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }\n@keyframes pdfs-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }\n@keyframes pdfs-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }\n\n/* ------------------------------------------------------------ responsive */\n@media (max-width: 1120px) {\n  .pdfs-status-center { display: none; }\n  .pdfs-doc-name { max-width: 24vw; }\n  .pdfs-tabbar-hint { display: none; }\n}\n@media (max-width: 980px) {\n  .pdfs-brand-name { display: none; }\n  .pdfs-props { width: 248px; }\n  .pdfs-welcome-art { transform: scale(.9); margin: -12px; }\n  .pdfs-welcome h1 { font-size: clamp(34px, 4.8vw, 48px); }\n}\n@media (max-width: 860px) {\n  .pdfs-welcome-inner { display: block; min-height: 0; }\n  .pdfs-welcome-art { display: none; }\n  .pdfs-welcome-copy { max-width: 620px; }\n  .pdfs-welcome h1 { margin-top: 16px; font-size: clamp(32px, 6vw, 47px); }\n  .pdfs-feature-row { margin-top: 26px; }\n  .pdfs-topbar { padding: 0 9px; gap: 6px; }\n  .pdfs-topbar-actions .pdfs-btn-label { display: none; }\n  .pdfs-topbar-actions .pdfs-btn { padding: 0 8px; }\n  .pdfs-topbar-action-sep { margin: 0 1px; }\n  .pdfs-workspace-summary { display: none; }\n  .pdfs-pages { width: 136px; }\n  .pdfs-thumb-list { padding-left: 5px; padding-right: 5px; }\n  .pdfs-props { width: 235px; }\n}\n@media (max-width: 760px) {\n  .pdfs-props { width: 218px; }\n  .pdfs-rail { width: 54px; padding-left: 4px; padding-right: 4px; }\n  .pdfs-tool-btn { width: 44px; }\n  .pdfs-pages { width: 124px; }\n  .pdfs-feature-row { grid-template-columns: 1fr; gap: 7px; }\n  .pdfs-feature-card { padding: 9px 12px; }\n  .pdfs-feature-card br { display: none; }\n  .pdfs-browser-side { width: 140px; }\n  .pdfs-modal-layer { padding: 12px; }\n  .pdfs-fit-btn span { display: none; }\n  .pdfs-doc-chip { padding-right: 7px; }\n  .pdfs-tab { min-width: 96px; flex-basis: 170px; }\n}\n@media (max-width: 640px) {\n  .pdfs-welcome { padding: 22px 18px 15px; }\n  .pdfs-welcome h1 { font-size: 34px; }\n  .pdfs-welcome-lede { font-size: 12.5px; }\n  .pdfs-welcome-foot { font-size: 9.5px; gap: 6px; }\n  .pdfs-btn-large { height: 40px; padding: 0 14px; font-size: 12px; }\n  .pdfs-props {\n    position: absolute; z-index: 20; top: 0; right: 0; bottom: 0;\n    display: flex;\n    width: min(280px, calc(100vw - 96px));\n    box-shadow: -16px 0 42px rgba(28, 28, 28, .24);\n  }\n  .pdfs-props-close { display: inline-grid; }\n  .pdfs-pages { width: 112px; }\n  .pdfs-page-ops { gap: 2px; padding-left: 5px; padding-right: 5px; }\n  .pdfs-thumb-list { gap: 4px; }\n  .pdfs-browser-side { display: none; }\n  .pdfs-browser-nav { padding: 8px 8px 5px; }\n  .pdfs-browser-list-head { padding-left: 10px; padding-right: 10px; }\n  .pdfs-browser-actions .pdfs-link-btn { flex-basis: 100%; text-align: left; }\n  .pdfs-props.is-insight { width: min(340px, calc(100vw - 68px)); }\n}\n\n/* Embedded Agent conversation. The panel sits below the PDF workspace in the\n   remaining flex space, so the PDF stays visible while the real DSH chat and\n   composer share the same window. */\n.pdfs-agent-toggle.is-active {\n  background: var(--pdfs-hover);\n  color: var(--pdfs-text);\n}\n.pdfs-agent-dock {\n  flex: 0 0 clamp(210px, 32vh, 330px);\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  border-top: 1px solid var(--pdfs-border-strong);\n  background: var(--pdfs-surface);\n}\n.pdfs-agent-dock[hidden] { display: none; }\n.pdfs-agent-restore {\n  flex: none;\n  display: flex; align-items: center; gap: 10px;\n  width: 100%;\n  min-height: 44px;\n  padding: 7px 13px;\n  border: 0;\n  border-top: 1px solid var(--pdfs-border-strong);\n  border-radius: 0;\n  background: var(--pdfs-surface);\n  color: var(--pdfs-text);\n  text-align: left;\n}\n.pdfs-agent-restore:hover { background: var(--pdfs-hover); }\n.pdfs-agent-restore-icon {\n  display: inline-grid; place-items: center; flex: none;\n  width: 28px; height: 28px;\n  border-radius: 8px;\n  background: var(--pdfs-accent);\n  color: #ffffff;\n}\n.pdfs-agent-restore-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }\n.pdfs-agent-restore-copy strong { color: var(--pdfs-text); font-size: 11.5px; font-weight: 650; line-height: 1.4; }\n.pdfs-agent-restore-copy span { overflow: hidden; color: var(--pdfs-text3); font-size: 10px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-agent-restore-action { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--pdfs-accent-ink); font-size: 10.5px; font-weight: 650; white-space: nowrap; }\n.pdfs-agent-head {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  min-height: 34px;\n  padding: 4px 10px;\n  border-bottom: 1px solid var(--pdfs-border);\n  color: var(--pdfs-text2);\n  font-size: 11px;\n}\n.pdfs-agent-mark {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  border-radius: 6px;\n  border: 1px solid var(--pdfs-border);\n  background: var(--pdfs-surface-2);\n  color: var(--pdfs-text);\n}\n.pdfs-agent-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }\n.pdfs-agent-heading strong { color: var(--pdfs-text); font-size: 12px; font-weight: 650; white-space: nowrap; }\n.pdfs-agent-heading span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.pdfs-agent-head-spacer { flex: 1; }\n.pdfs-agent-collapse { height: 24px; padding: 0 6px; font-size: 10.5px; }\n.pdfs-agent-body {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n  overflow: hidden;\n}\n.pdfs-agent-conversation {\n  flex: 1;\n  min-height: 0;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n}\n.pdfs-agent-conversation > * { flex: 1; min-height: 0; min-width: 0; }\n.pdfs-agent-placeholder {\n  flex: 1;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  color: var(--pdfs-text2);\n  font-size: 12px;\n}\n.pdfs-agent-placeholder.is-error { color: var(--pdfs-danger); }\n.pdfs-agent-ask-error {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 4px 10px;\n  border-bottom: 1px solid var(--pdfs-border);\n  color: var(--pdfs-danger);\n  font-size: 11px;\n}\n.pdfs-agent-retry-ask {\n  margin-left: auto;\n  border: 0;\n  background: transparent;\n  color: var(--pdfs-text2);\n  cursor: pointer;\n  text-decoration: underline;\n}\n\n/* Integrated AI panel: the summary card is followed directly by the real DSH\n   conversation inside the right insight column. It gets its own bounded\n   height, while the whole column remains scrollable for metadata below. */\n.pdfs-agent-inline {\n  flex: 0 0 auto;\n  display: flex;\n  flex-direction: column;\n  height: clamp(300px, 42vh, 420px);\n  min-height: 0;\n  margin: 10px 0 8px;\n  overflow: hidden;\n  border: 1px solid var(--pdfs-border-strong);\n  border-radius: 12px;\n  background: var(--pdfs-surface-2);\n}\n.pdfs-agent-inline-head {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  min-height: 38px;\n  padding: 5px 10px;\n  border-bottom: 1px solid var(--pdfs-border);\n}\n.pdfs-agent-inline-heading { display: flex; flex-direction: column; min-width: 0; gap: 1px; }\n.pdfs-agent-inline-heading strong { color: var(--pdfs-text); font-size: 11.5px; font-weight: 700; line-height: 1.25; }\n.pdfs-agent-inline-heading span {\n  overflow: hidden;\n  color: var(--pdfs-text3);\n  font-size: 9.5px;\n  line-height: 1.3;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.pdfs-agent-inline-body {\n  flex: 1;\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  position: relative;\n  overflow: hidden;\n}\n.pdfs-agent-inline .pdfs-agent-placeholder { padding: 12px; font-size: 11px; }\n\n@media (max-width: 640px) {\n  .pdfs-agent-heading span { display: none; }\n  .pdfs-agent-dock { flex-basis: 32vh; }\n  .pdfs-agent-restore-copy span { display: none; }\n}\n@media (max-height: 620px) {\n  .pdfs-welcome { padding-top: 20px; padding-bottom: 14px; }\n  .pdfs-welcome-art { height: 300px; transform: scale(.82); margin: -24px -12px; }\n  .pdfs-welcome h1 { font-size: clamp(32px, 4vw, 46px); }\n  .pdfs-welcome-lede { margin-bottom: 16px; line-height: 1.7; }\n  .pdfs-feature-row { display: none; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .pdfs-root *, .pdfs-root *::before, .pdfs-root *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }\n}\n';
+var styles_default = `/* DSH PDF Studio — a calm, paper-like PDF workspace.
+   All rules are scoped under .pdfs-root so the plugin cannot leak into the host. */
+
+@font-face {
+  font-family: "PDF Studio Noto";
+  src: url("/api/pdf-studio/assets/fonts/NotoSansSC-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "PDF Studio Noto";
+  src: url("/api/pdf-studio/assets/fonts/NotoSansSC-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+.pdfs-root {
+  --pdfs-bg: #f4f4f4;
+  --pdfs-surface: #ffffff;
+  --pdfs-surface-2: #f0f0f0;
+  --pdfs-border: #dddddd;
+  --pdfs-border-strong: #c2c2c2;
+  --pdfs-text: #111111;
+  --pdfs-text2: #595959;
+  --pdfs-text3: color-mix(in srgb, var(--pdfs-text2) 72%, var(--pdfs-bg));
+  /* Keep the whole workspace and every new annotation strictly grayscale.
+     Do not inherit DSH accent or status colors here: the user asked for a
+     black/white/gray editor, independent of the host palette. */
+  --pdfs-accent: #171717;
+  --pdfs-accent-strong: #000000;
+  --pdfs-accent-ink: #111111;
+  --pdfs-accent-soft: #e8e8e8;
+  --pdfs-hover: #ededed;
+  --pdfs-canvas-bg: #e7e7e7;
+  --pdfs-paper: #ffffff;
+  --pdfs-paper-line: #e8e8e8;
+  --pdfs-paper-border: #d6d6d6;
+  --pdfs-danger: #333333;
+  --pdfs-danger-strong: #262626;
+  --pdfs-danger-soft: #ededed;
+  --pdfs-success: #4a4a4a;
+  --pdfs-success-soft: #efefef;
+  --pdfs-warning: #666666;
+  --pdfs-warning-soft: #f0f0f0;
+  --pdfs-shadow: 0 20px 50px rgba(0, 0, 0, .20), 0 2px 8px rgba(0, 0, 0, .08);
+  --pdfs-ui: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  --pdfs-display: "Charter", "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --pdfs-mono: "Cascadia Code", "JetBrains Mono", Consolas, "Microsoft YaHei UI", monospace;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--pdfs-bg);
+  color: var(--pdfs-text);
+  font-family: var(--pdfs-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  color-scheme: light;
+}
+
+.pdfs-view-slot {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.pdfs-view-slot[hidden] { display: none !important; }
+
+.pdfs-root *,
+.pdfs-root *::before,
+.pdfs-root *::after { box-sizing: border-box; }
+/* Keep this reset at zero/one-class specificity.  A \`.pdfs-root button\`
+   selector would outrank every \`.pdfs-…\` class color below and turn white
+   primary-button labels back into inherited dark text. */
+.pdfs-root :where(button, input, textarea) { font: inherit; color: inherit; }
+.pdfs-root button { cursor: pointer; }
+.pdfs-root button:disabled { cursor: not-allowed; }
+.pdfs-root h1,
+.pdfs-root h2,
+.pdfs-root h3,
+.pdfs-root h4,
+.pdfs-root p { margin: 0; }
+.pdfs-root svg { flex: none; }
+.pdfs-root button:focus-visible,
+.pdfs-root input:focus-visible,
+.pdfs-root textarea:focus-visible,
+.pdfs-root [tabindex]:focus-visible { outline: 2px solid var(--pdfs-accent); outline-offset: 2px; }
+.pdfs-root ::selection { background: color-mix(in srgb, var(--pdfs-accent) 25%, transparent); }
+.pdfs-root ::-webkit-scrollbar { width: 10px; height: 10px; }
+.pdfs-root ::-webkit-scrollbar-track { background: transparent; }
+.pdfs-root ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--pdfs-text2) 28%, transparent);
+  background-clip: padding-box;
+}
+.pdfs-root ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--pdfs-text2) 42%, transparent); background-clip: padding-box; }
+
+.pdfs-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+.pdfs-muted { color: var(--pdfs-text3); }
+
+/* ------------------------------------------------------------ buttons */
+.pdfs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, box-shadow .15s ease, filter .15s ease, transform .08s ease;
+}
+.pdfs-btn:active:not(:disabled) { transform: translateY(1px); }
+.pdfs-btn-primary {
+  background: var(--pdfs-accent-strong);
+  color: #ffffff;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--pdfs-accent-strong) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.pdfs-btn-primary:hover:not(:disabled) { filter: brightness(.93); }
+.pdfs-btn-primary:disabled { opacity: .48; box-shadow: none; }
+.pdfs-btn-ghost { border-color: var(--pdfs-border); background: var(--pdfs-surface); color: var(--pdfs-text2); }
+.pdfs-btn-ghost:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); border-color: var(--pdfs-border-strong); }
+.pdfs-btn-ghost:disabled { opacity: .45; }
+.pdfs-btn-danger { background: var(--pdfs-danger-strong); color: #ffffff; box-shadow: 0 5px 14px color-mix(in srgb, var(--pdfs-danger-strong) 25%, transparent); }
+.pdfs-btn-danger:hover:not(:disabled) { filter: brightness(.93); }
+.pdfs-btn-danger:disabled { opacity: .45; box-shadow: none; }
+.pdfs-btn-small { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+.pdfs-btn-large { height: 44px; padding: 0 19px; font-size: 13px; border-radius: 11px; gap: 8px; }
+
+.pdfs-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px; height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  transition: background .15s ease, color .15s ease, transform .08s ease;
+}
+.pdfs-icon-btn:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-icon-btn:active:not(:disabled) { transform: translateY(1px); }
+.pdfs-icon-btn:disabled { opacity: .33; }
+.pdfs-icon-btn-small { width: 26px; height: 26px; border-radius: 7px; }
+.pdfs-icon-btn-danger:hover:not(:disabled) { background: var(--pdfs-danger-soft); color: var(--pdfs-danger); }
+
+.pdfs-link-btn {
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--pdfs-accent-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pdfs-link-btn:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ------------------------------------------------------------ loading / boot */
+.pdfs-boot,
+.pdfs-opening-mask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%; height: 100%;
+  min-height: 240px;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--pdfs-accent) 8%, transparent), transparent 42%),
+    var(--pdfs-bg);
+}
+.pdfs-boot-mark {
+  display: grid; place-items: center;
+  width: 58px; height: 58px;
+  margin-bottom: 4px;
+  border-radius: 17px;
+  background: var(--pdfs-accent-strong);
+  color: #ffffff;
+  font-family: var(--pdfs-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--pdfs-accent) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25);
+}
+.pdfs-boot-mark-error { background: var(--pdfs-danger-strong); box-shadow: 0 14px 30px color-mix(in srgb, var(--pdfs-danger-strong) 26%, transparent); }
+.pdfs-boot-title { font-family: var(--pdfs-display); font-size: 18px; font-weight: 700; letter-spacing: -.015em; }
+.pdfs-boot p { max-width: 460px; color: var(--pdfs-text3); font-size: 12px; line-height: 1.75; text-align: center; }
+.pdfs-boot .pdfs-btn { margin-top: 5px; }
+
+.pdfs-spinner {
+  display: inline-block;
+  width: 22px; height: 22px;
+  flex: none;
+  border: 2.5px solid color-mix(in srgb, var(--pdfs-accent) 25%, transparent);
+  border-top-color: var(--pdfs-accent-ink);
+  border-radius: 50%;
+  animation: pdfs-spin .75s linear infinite;
+}
+.pdfs-spinner-small { width: 14px; height: 14px; border-width: 2px; }
+
+/* ------------------------------------------------------------ welcome */
+.pdfs-welcome {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: clamp(22px, 4vw, 48px) clamp(22px, 5vw, 64px) 20px;
+  overflow: auto;
+  background:
+    radial-gradient(circle at 8% 4%, color-mix(in srgb, var(--pdfs-accent) 9%, transparent), transparent 32%),
+    linear-gradient(155deg, var(--pdfs-bg), color-mix(in srgb, var(--pdfs-bg) 86%, var(--pdfs-surface-2)));
+}
+.pdfs-welcome-glow {
+  /* The two corner washes are painted by .pdfs-welcome's own gradients.
+     Decorative offspring are kept as markup hooks only so they cannot enlarge
+     the scrollable area when they bleed past the panel edge. */
+  display: none;
+}
+.pdfs-welcome-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(280px, .86fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 52px);
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  min-height: 330px;
+  margin: 0 auto;
+}
+.pdfs-welcome-copy { min-width: 0; max-width: 560px; }
+.pdfs-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--pdfs-accent) 18%, var(--pdfs-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pdfs-accent) 7%, var(--pdfs-surface));
+  color: var(--pdfs-accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  line-height: 1.2;
+}
+.pdfs-eyebrow-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--pdfs-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pdfs-accent) 16%, transparent); }
+.pdfs-welcome h1 {
+  margin: 19px 0 17px;
+  color: var(--pdfs-text);
+  font-family: var(--pdfs-display);
+  font-size: clamp(35px, 4.4vw, 58px);
+  font-weight: 700;
+  line-height: 1.17;
+  letter-spacing: -.035em;
+}
+.pdfs-welcome h1 em { color: var(--pdfs-accent-ink); font-style: normal; }
+.pdfs-welcome-lede { max-width: 485px; margin: 0 0 25px; color: var(--pdfs-text2); font-size: 13.5px; line-height: 1.92; }
+.pdfs-welcome-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.pdfs-welcome-drop-hint { margin-top: 15px; color: var(--pdfs-text3); font-size: 11px; }
+.pdfs-welcome-error {
+  display: flex; align-items: flex-start; gap: 8px;
+  max-width: 470px;
+  margin-top: 15px;
+  padding: 10px 8px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--pdfs-danger) 24%, var(--pdfs-border));
+  border-radius: 10px;
+  background: var(--pdfs-danger-soft);
+  color: var(--pdfs-danger);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+.pdfs-welcome-error > svg { margin-top: 2px; }
+.pdfs-welcome-error > span { flex: 1; min-width: 0; }
+.pdfs-welcome-error .pdfs-icon-btn { margin: -4px -2px -4px 0; color: var(--pdfs-danger); }
+
+/* welcome paper illustration */
+.pdfs-welcome-art { position: relative; justify-self: center; width: 100%; max-width: 410px; height: 365px; }
+.pdfs-art-paper {
+  position: absolute;
+  color: #252525;
+  border: 1px solid #d9d9d9;
+  border-radius: 9px;
+  background: #fefefe;
+  box-shadow: 0 22px 46px rgba(43, 43, 43, .16), 0 2px 5px rgba(43, 43, 43, .08);
+}
+.pdfs-art-paper-back { top: 42px; left: 9%; width: 62%; height: 76%; padding: 25px; transform: rotate(-10deg); background: #f1f1f1; opacity: .85; }
+.pdfs-art-paper-mid { top: 27px; left: 28%; width: 62%; height: 79%; padding: 25px; transform: rotate(8deg); background: #f7f7f7; }
+.pdfs-art-paper-front {
+  top: 20px; left: 18%; width: 65%; height: 85%;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  padding: 20px 22px 16px;
+  transform: rotate(-2deg);
+  background: #fefefe;
+  box-shadow: 0 24px 50px rgba(43, 43, 43, .20), 0 3px 8px rgba(43, 43, 43, .08);
+}
+.pdfs-art-topline { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 4px; }
+.pdfs-art-tag { display: inline-flex; align-items: center; gap: 4px; color: #535353; font-family: var(--pdfs-ui); font-size: 9px; font-weight: 700; letter-spacing: .05em; }
+.pdfs-art-tag-dot { width: 5px; height: 5px; border-radius: 50%; background: #535353; }
+.pdfs-art-dots { color: #a6a6a6; font-size: 14px; letter-spacing: 2px; line-height: 1; }
+.pdfs-art-heading { color: #242424; font-family: var(--pdfs-display); font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.pdfs-art-line { display: block; width: 80%; height: 4px; margin: 2px 0; border-radius: 99px; background: #e3e3e3; }
+.pdfs-art-line.w-50 { width: 50%; } .pdfs-art-line.w-55 { width: 55%; } .pdfs-art-line.w-60 { width: 60%; }
+.pdfs-art-line.w-70 { width: 70%; } .pdfs-art-line.w-75 { width: 75%; } .pdfs-art-line.w-80 { width: 80%; }
+.pdfs-art-line.w-85 { width: 85%; } .pdfs-art-line.w-90 { width: 90%; }
+.pdfs-art-mark { display: inline-block; margin: 1px 0 0 -2px; padding: 2px 6px 1px; border-radius: 2px; background: #e5e5e5; transform: rotate(-1.3deg); }
+.pdfs-art-mark-ink { color: #4d4d4d; font-family: var(--pdfs-ui); font-size: 10px; font-weight: 700; line-height: 1.5; }
+.pdfs-art-ink { width: 100%; margin-top: 4px; color: #838383; }
+.pdfs-art-ink svg { width: 100%; height: auto; display: block; }
+.pdfs-art-sig { display: block; margin-top: 2px; color: #878787; font-family: var(--pdfs-ui); font-size: 8px; letter-spacing: .06em; }
+.pdfs-art-box {
+  position: absolute;
+  right: 17px; bottom: 58px;
+  display: grid; place-items: center;
+  width: 37%; height: 43px;
+  border: 1.5px solid #787878;
+  border-radius: 2px;
+  background: #f8f8f8;
+  color: #616161;
+  font-family: var(--pdfs-ui);
+  font-size: 8px;
+  font-weight: 700;
+  transform: rotate(1.5deg);
+}
+.pdfs-art-page-no { position: absolute; right: 19px; bottom: 17px; color: #909090; font-family: var(--pdfs-display); font-size: 10px; letter-spacing: .04em; }
+.pdfs-art-sticker {
+  position: absolute; z-index: 3;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 999px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text2);
+  font-size: 10.5px; font-weight: 600;
+  box-shadow: 0 7px 18px color-mix(in srgb, #222222 14%, transparent);
+  animation: pdfs-float 5.8s ease-in-out infinite;
+}
+.pdfs-art-sticker svg { color: var(--pdfs-accent-ink); }
+.pdfs-art-sticker-a { top: 20px; right: 0; }
+.pdfs-art-sticker-b { bottom: 29px; left: 0; animation-delay: -2.7s; }
+
+.pdfs-feature-row {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%; max-width: 1120px; margin: 24px auto 0;
+}
+.pdfs-feature-card {
+  display: flex; align-items: center; gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--pdfs-border) 82%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pdfs-surface) 82%, transparent);
+  backdrop-filter: blur(8px);
+}
+.pdfs-feature-icon { display: grid; place-items: center; flex: none; width: 35px; height: 35px; border-radius: 10px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }
+.pdfs-feature-card strong { display: block; margin-bottom: 2px; color: var(--pdfs-text); font-size: 12px; font-weight: 700; }
+.pdfs-feature-card span { display: block; color: var(--pdfs-text3); font-size: 10.5px; line-height: 1.55; }
+.pdfs-welcome-foot {
+  position: relative; z-index: 1;
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  width: 100%; max-width: 1120px; margin: 17px auto 0;
+  color: var(--pdfs-text3); font-size: 10.5px;
+}
+.pdfs-welcome-foot span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ------------------------------------------------------------ app shell */
+.pdfs-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--pdfs-bg);
+}
+.pdfs-topbar {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; gap: 9px;
+  flex: none;
+  min-height: 54px;
+  padding: 0 15px;
+  border-bottom: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-brand { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.pdfs-brand-mark {
+  display: grid; place-items: center;
+  width: 31px; height: 31px;
+  border-radius: 9px;
+  background: linear-gradient(145deg, var(--pdfs-accent-strong), color-mix(in srgb, var(--pdfs-accent-strong) 82%, #000000));
+  color: #ffffff;
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--pdfs-accent) 23%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.pdfs-brand-name { color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.pdfs-topbar-sep { flex: none; width: 1px; height: 21px; background: var(--pdfs-border); }
+.pdfs-doc-chip {
+  display: flex; align-items: center; gap: 7px;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--pdfs-border) 82%, transparent);
+  border-radius: 9px;
+  background: var(--pdfs-surface-2);
+  color: var(--pdfs-text2);
+}
+.pdfs-doc-chip > svg { color: var(--pdfs-accent-ink); }
+.pdfs-doc-chip-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 1.2; }
+.pdfs-doc-name { max-width: 33vw; overflow: hidden; color: var(--pdfs-text); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-doc-status { color: var(--pdfs-text3); font-size: 9.5px; white-space: nowrap; }
+.pdfs-doc-close {
+  display: grid; place-items: center;
+  flex: none;
+  width: 24px; height: 24px;
+  margin: 0 -4px 0 1px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pdfs-text3);
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pdfs-doc-close:hover:not(:disabled) { border-color: var(--pdfs-border); background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-doc-close:focus-visible { outline: 2px solid var(--pdfs-accent); outline-offset: 1px; }
+.pdfs-doc-close:disabled { cursor: not-allowed; opacity: .45; }
+.pdfs-topbar-spacer { flex: 1; min-width: 4px; }
+.pdfs-topbar-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.pdfs-topbar-action-sep { flex: none; width: 1px; height: 19px; margin: 0 4px; background: var(--pdfs-border); }
+
+/* workspace summary + tab strip */
+.pdfs-workspace-summary {
+  display: flex; flex-direction: column; gap: 1px;
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.2;
+}
+.pdfs-workspace-title { color: var(--pdfs-text); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+.pdfs-tabbar {
+  display: flex; align-items: center; gap: 8px;
+  flex: none;
+  height: 40px;
+  min-width: 0;
+  padding: 0 10px 0 11px;
+  border-bottom: 1px solid var(--pdfs-border);
+  background: color-mix(in srgb, var(--pdfs-surface-2) 70%, var(--pdfs-surface));
+}
+.pdfs-tabs {
+  display: flex; align-items: center; gap: 4px;
+  flex: 1 1 auto;
+  height: 100%;
+  min-width: 0;
+  padding: 5px 0 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.pdfs-tabs::-webkit-scrollbar { display: none; }
+.pdfs-tab {
+  display: flex; align-items: center;
+  flex: 0 1 210px;
+  min-width: 108px;
+  max-width: 210px;
+  height: 30px;
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.pdfs-tab:hover { background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-tab.is-active {
+  border-color: var(--pdfs-border);
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  box-shadow: 0 1px 2px color-mix(in srgb, #1a1a1a 7%, transparent);
+}
+.pdfs-tab-main {
+  display: flex; align-items: center; gap: 6px;
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px 0 8px;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.pdfs-tab-main > svg { flex: none; color: var(--pdfs-accent-ink); }
+.pdfs-tab-name { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.pdfs-tab.is-active .pdfs-tab-name { font-weight: 600; }
+.pdfs-tab-unsaved {
+  display: block; flex: none;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--pdfs-accent-strong);
+}
+.pdfs-tab-close {
+  display: grid; place-items: center;
+  flex: none;
+  width: 24px; height: 24px;
+  margin-right: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pdfs-text3);
+  transition: background .15s ease, color .15s ease;
+}
+.pdfs-tab-close:hover:not(:disabled) { background: color-mix(in srgb, var(--pdfs-text) 9%, transparent); color: var(--pdfs-text); }
+.pdfs-tab-main:focus-visible, .pdfs-tab-close:focus-visible, .pdfs-tab-add:focus-visible {
+  outline: 2px solid var(--pdfs-accent); outline-offset: -2px;
+}
+.pdfs-tab-main:disabled, .pdfs-tab-close:disabled, .pdfs-tab-add:disabled { cursor: not-allowed; opacity: .45; }
+.pdfs-tab-add {
+  display: grid; place-items: center;
+  flex: none;
+  width: 29px; height: 29px;
+  padding: 0;
+  border: 1px dashed var(--pdfs-border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pdfs-tab-add:hover:not(:disabled) { border-style: solid; border-color: var(--pdfs-accent); background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }
+.pdfs-tabbar-hint {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  overflow: hidden;
+  color: var(--pdfs-text3);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pdfs-body { position: relative; display: flex; flex: 1; align-items: stretch; width: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+
+/* left tool rail */
+.pdfs-rail {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  flex: none;
+  width: 60px;
+  padding: 9px 6px;
+  overflow-y: auto;
+  border-right: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-rail-tools, .pdfs-rail-bottom { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; }
+.pdfs-rail-bottom { padding-top: 7px; border-top: 1px solid var(--pdfs-border); }
+.pdfs-tool-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  width: 47px; min-height: 45px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.pdfs-tool-btn:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-tool-btn.is-active {
+  background: var(--pdfs-accent-soft);
+  color: var(--pdfs-accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pdfs-accent) 16%, transparent);
+}
+.pdfs-tool-btn:disabled { opacity: .34; }
+.pdfs-tool-btn-plain { min-height: 40px; }
+
+/* page thumbnail drawer */
+.pdfs-pages {
+  display: flex; flex-direction: column; flex: none;
+  width: 150px;
+  min-width: 0; min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--pdfs-border);
+  background: color-mix(in srgb, var(--pdfs-surface-2) 72%, var(--pdfs-surface));
+}
+.pdfs-pages-head { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 10px 8px 3px 11px; }
+.pdfs-pages-title { display: flex; align-items: center; gap: 6px; color: var(--pdfs-text2); font-size: 11.5px; font-weight: 700; }
+.pdfs-pages-count { padding: 0 6px; border: 1px solid var(--pdfs-border); border-radius: 99px; background: var(--pdfs-surface); color: var(--pdfs-text3); font-size: 9.5px; font-weight: 600; line-height: 1.7; }
+.pdfs-page-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; flex: none; padding: 3px 9px 7px; }
+.pdfs-page-op { display: grid; place-items: center; height: 26px; padding: 0; border: 1px solid var(--pdfs-border); border-radius: 6px; background: var(--pdfs-surface); color: var(--pdfs-text2); transition: background .15s ease, color .15s ease, border-color .15s ease; }
+.pdfs-page-op:hover:not(:disabled) { border-color: var(--pdfs-border-strong); background: var(--pdfs-surface); color: var(--pdfs-text); }
+.pdfs-page-op:disabled { opacity: .3; }
+.pdfs-thumb-list { display: flex; flex-direction: column; align-items: center; gap: 7px; flex: 1; min-height: 0; padding: 2px 9px 12px; overflow-y: auto; }
+.pdfs-thumb { display: flex; justify-content: center; flex: none; width: 100%; }
+.pdfs-thumb-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 4px 4px 3px; border: 0; border-radius: 7px; background: transparent; }
+.pdfs-thumb-btn:hover .pdfs-thumb-frame { border-color: var(--pdfs-border-strong); box-shadow: 0 4px 10px rgba(28, 28, 28, .16); }
+.pdfs-thumb-frame { position: relative; display: block; max-width: 100%; overflow: hidden; border: 1px solid #d5d5d5; border-radius: 2px; background: #ffffff; box-shadow: 0 2px 5px rgba(28, 28, 28, .12); transition: border-color .15s ease, box-shadow .15s ease; }
+.pdfs-thumb.is-active .pdfs-thumb-frame { border-color: var(--pdfs-accent-ink); box-shadow: 0 0 0 2px var(--pdfs-accent-soft), 0 4px 10px rgba(28, 28, 28, .15); }
+.pdfs-thumb-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pdfs-thumb-skeleton { position: absolute; inset: 0; background: linear-gradient(100deg, #e9e9e9 20%, #f7f7f7 40%, #e9e9e9 60%); background-size: 200% 100%; animation: pdfs-shimmer 1.4s linear infinite; }
+.pdfs-thumb-num { color: var(--pdfs-text3); font-size: 9.5px; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1; }
+.pdfs-thumb.is-active .pdfs-thumb-num { color: var(--pdfs-accent-ink); }
+.pdfs-pages-foot { flex: none; padding: 7px 8px; border-top: 1px solid var(--pdfs-border); color: var(--pdfs-text3); font-size: 9px; line-height: 1.5; text-align: center; }
+
+/* center stage */
+.pdfs-center { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; background: var(--pdfs-canvas-bg); }
+.pdfs-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0; min-height: 0;
+  overflow: auto;
+  background:
+    radial-gradient(circle at 50% 7%, color-mix(in srgb, #ffffff 18%, transparent), transparent 44%),
+    var(--pdfs-canvas-bg);
+  outline: none;
+  scroll-behavior: auto;
+}
+.pdfs-stage-inner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 25px 30px 34px;
+}
+.pdfs-sheet-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none; }
+.pdfs-stage.is-continuous .pdfs-stage-inner {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 38px;
+}
+.pdfs-neighbor {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid #d2d2d2;
+  border-radius: 2px;
+  background: #ffffff;
+  /* Do not put a large blurred box-shadow on the page canvases. With 40
+     mounted sheets the compositor re-rasterises the shadows when the active
+     page changes, which froze the real Electron window for seconds. A hairline
+     border (and outline on the active sheet) keeps the paper edges with no
+     offscreen blur allocation. */
+  box-shadow: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color .15s ease;
+}
+.pdfs-neighbor:hover {
+  border-color: #8c8c8c;
+  box-shadow: none;
+}
+.pdfs-neighbor:focus-visible {
+  outline: 2px solid var(--pdfs-text);
+  outline-offset: 3px;
+}
+.pdfs-neighbor-canvas { display: block; width: 100%; height: 100%; background: #ffffff; }
+.pdfs-neighbor-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+.pdfs-tool-select .pdfs-neighbor { cursor: text; }
+.pdfs-neighbor-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--pdfs-text) 17%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, #ffffff 92%, transparent);
+  color: var(--pdfs-text2);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.pdfs-sheet {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #ffffff;
+  outline: 1px solid #bdbdbd;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.pdfs-page-canvas { position: absolute; left: 0; top: 0; display: block; background: #ffffff; }
+.pdfs-overlay {
+  position: absolute; left: 0; top: 0; z-index: 2;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pdfs-tool-select .pdfs-overlay { cursor: default; }
+.pdfs-tool-text .pdfs-overlay { cursor: text; }
+.pdfs-tool-ink .pdfs-overlay,
+.pdfs-tool-highlight .pdfs-overlay,
+.pdfs-tool-rect .pdfs-overlay,
+.pdfs-tool-ellipse .pdfs-overlay { cursor: crosshair; }
+.pdfs-selection-tools {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 10px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text2);
+  box-shadow: 0 9px 26px color-mix(in srgb, #131313 18%, transparent), 0 1px 3px color-mix(in srgb, #131313 10%, transparent);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: pdfs-pop .14s ease-out;
+}
+.pdfs-sel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background .15s ease, color .15s ease;
+}
+.pdfs-sel-btn:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-sel-btn:disabled { opacity: .48; }
+.pdfs-page-loading,
+.pdfs-page-error {
+  position: absolute; inset: 0; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 20px;
+  background: rgba(254, 254, 254, .82);
+  color: #646464;
+  font-size: 11.5px;
+  text-align: center;
+  backdrop-filter: blur(2px);
+}
+.pdfs-page-error { background: rgba(251, 251, 251, .97); color: #4c4c4c; }
+.pdfs-page-error strong { font-size: 13px; }
+.pdfs-page-error span { max-width: 320px; line-height: 1.6; opacity: .8; }
+.pdfs-stage-empty { display: grid; place-items: center; flex: 1; color: var(--pdfs-text3); font-size: 12px; }
+
+/* status bar */
+.pdfs-statusbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  flex: none;
+  min-height: 38px;
+  padding: 0 9px;
+  border-top: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+}
+.pdfs-status-left, .pdfs-status-right { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.pdfs-status-center { display: flex; align-items: center; gap: 5px; color: var(--pdfs-text3); font-size: 10px; white-space: nowrap; }
+.pdfs-status-sep { flex: none; width: 1px; height: 17px; margin: 0 4px; background: var(--pdfs-border); }
+.pdfs-page-jump { display: inline-flex; align-items: center; gap: 4px; margin: 0 2px; color: var(--pdfs-text2); font-size: 10.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pdfs-page-jump input {
+  width: 34px; height: 24px;
+  padding: 0 2px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--pdfs-surface-2);
+  color: var(--pdfs-text);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pdfs-page-jump input:focus { border-color: var(--pdfs-accent-ink); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }
+.pdfs-zoom-percent {
+  min-width: 46px; height: 25px;
+  padding: 0 4px;
+  border: 0; border-radius: 6px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.pdfs-zoom-percent:hover { background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-fit-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 10.5px; font-weight: 600;
+  white-space: nowrap;
+}
+.pdfs-fit-btn:hover { background: var(--pdfs-hover); }
+.pdfs-fit-btn.is-active { background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }
+
+/* ------------------------------------------------------------ properties panel */
+.pdfs-props {
+  display: flex; flex-direction: column; flex: none;
+  width: 272px; min-width: 0; min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-props-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; flex: none; padding: 13px 12px 10px 14px; border-bottom: 1px solid var(--pdfs-border); }
+.pdfs-props-head > div:first-child { min-width: 0; }
+.pdfs-props-kicker { margin-bottom: 3px; color: var(--pdfs-accent-ink); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.pdfs-props-head h2 { overflow: hidden; color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-props-actions { display: flex; gap: 1px; flex: none; }
+.pdfs-props-close { display: none; }
+.pdfs-props-return {
+  display: inline-grid;
+  flex: none;
+  width: auto;
+  min-width: 34px;
+  padding: 0 5px;
+  font-family: var(--pdfs-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.pdfs-props-scroll { flex: 1; min-height: 0; padding: 2px 14px 20px; overflow-y: auto; }
+.pdfs-prop-section { padding: 14px 0 15px; border-bottom: 1px solid var(--pdfs-border); }
+.pdfs-meta-section { padding-bottom: 10px; }
+.pdfs-prop-section:last-child { border-bottom: 0; }
+.pdfs-prop-section h3 { margin: 0 0 10px; color: var(--pdfs-text2); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; }
+.pdfs-props.is-insight { width: clamp(300px, 27vw, 372px); }
+
+.pdfs-summary {
+  margin: 12px 0 2px;
+  padding: 13px 13px 12px;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 12px;
+  --pdfs-summary-title: #1559b5;
+  --pdfs-summary-key: #c0262d;
+  background:
+    radial-gradient(circle at 100% 0, rgba(0, 0, 0, .045), transparent 46%),
+    var(--pdfs-surface-2);
+}
+.pdfs-summary-head { display: flex; align-items: flex-start; gap: 9px; }
+.pdfs-summary-icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  background: var(--pdfs-accent);
+  color: #ffffff;
+}
+.pdfs-summary-heading { flex: 1; min-width: 0; }
+.pdfs-summary-heading h3 { margin: 1px 0 0; color: var(--pdfs-text); font-size: 12px; font-weight: 700; line-height: 1.3; letter-spacing: .02em; }
+.pdfs-summary-heading p { margin-top: 3px; color: var(--pdfs-text3); font-size: 10px; line-height: 1.4; }
+.pdfs-summary-refresh { flex: none; width: 25px; height: 25px; }
+.pdfs-summary.is-loading .pdfs-summary-refresh svg { animation: pdfs-spin .9s linear infinite; }
+.pdfs-summary-loading {
+  display: flex; align-items: center; gap: 9px;
+  min-height: 82px; margin-top: 11px;
+  color: var(--pdfs-text2); font-size: 11px; line-height: 1.6;
+}
+.pdfs-summary-loading .pdfs-spinner { width: 15px; height: 15px; border-width: 2px; }
+.pdfs-summary-muted { margin-top: 12px; color: var(--pdfs-text3); font-size: 10.5px; line-height: 1.7; }
+.pdfs-summary-text {
+  margin-top: 11px; padding-top: 11px;
+  border-top: 1px solid var(--pdfs-border);
+  color: var(--pdfs-text);
+  font-size: 11.5px;
+  line-height: 1.82;
+  word-break: break-word;
+}
+.pdfs-summary-text p + p { margin-top: 8px; }
+.pdfs-summary-emphasis { font-style: normal; font-weight: 700; }
+.pdfs-summary-title { color: var(--pdfs-summary-title); }
+.pdfs-summary-authors { color: var(--pdfs-text); }
+.pdfs-summary-key { color: var(--pdfs-summary-key); }
+.pdfs-summary-foot {
+  display: flex; justify-content: space-between; gap: 8px;
+  margin-top: 12px; padding-top: 9px;
+  border-top: 1px dashed var(--pdfs-border-strong);
+  color: var(--pdfs-text3); font-size: 9.5px; line-height: 1.45;
+}
+.pdfs-summary-foot span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-summary-foot span:last-child { flex: none; }
+.pdfs-summary-error { margin-top: 11px; padding-top: 10px; border-top: 1px solid var(--pdfs-border); color: var(--pdfs-text2); font-size: 10.5px; line-height: 1.65; }
+.pdfs-summary-error > div { display: flex; align-items: center; gap: 6px; color: var(--pdfs-text); font-weight: 650; }
+.pdfs-summary-error p { margin-top: 6px; color: var(--pdfs-text2); }
+.pdfs-summary-retry { height: 26px; margin-top: 9px; padding: 0 9px; font-size: 10.5px; }
+.pdfs-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 13px; min-width: 0; }
+.pdfs-field:last-child { margin-bottom: 0; }
+.pdfs-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pdfs-field-label { color: var(--pdfs-text2); font-size: 11px; font-weight: 500; line-height: 1.35; }
+.pdfs-field-value { flex: none; padding: 1px 6px; border-radius: 5px; background: var(--pdfs-surface-2); color: var(--pdfs-text2); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.55; }
+.pdfs-field-note { margin: 8px 0 0; color: var(--pdfs-text3); font-size: 10px; line-height: 1.7; }
+
+.pdfs-color-row { display: grid; grid-template-columns: repeat(6, 22px); align-items: center; gap: 8px; }
+.pdfs-swatch {
+  position: relative;
+  display: grid; place-items: center;
+  width: 22px; height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--pdfs-text) 15%, transparent);
+  border-radius: 50%;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .48);
+  transition: transform .12s ease;
+}
+.pdfs-swatch:hover { transform: scale(1.12); }
+.pdfs-swatch svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4)); }
+.pdfs-swatch.is-active { outline: 2px solid var(--pdfs-accent); outline-offset: 2px; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .68); }
+.pdfs-swatch-none { color: #8a8a8a; background-color: #ffffff; background-image: linear-gradient(135deg, transparent 44%, #b1b1b1 44%, #b1b1b1 56%, transparent 56%); }
+.pdfs-range {
+  display: block;
+  width: 100%; height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pdfs-range::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: linear-gradient(to right, var(--pdfs-accent) var(--pdfs-range-pct, 0%), var(--pdfs-border) var(--pdfs-range-pct, 0%)); }
+.pdfs-range::-webkit-slider-thumb {
+  width: 14px; height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--pdfs-accent);
+  border-radius: 50%;
+  background: var(--pdfs-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .18);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pdfs-range::-moz-range-track { height: 4px; border-radius: 99px; background: var(--pdfs-border); }
+.pdfs-range::-moz-range-progress { height: 4px; border-radius: 99px; background: var(--pdfs-accent); }
+.pdfs-range::-moz-range-thumb { width: 11px; height: 11px; border: 2px solid var(--pdfs-accent); border-radius: 50%; background: var(--pdfs-surface); }
+.pdfs-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--pdfs-accent-soft); }
+.pdfs-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--pdfs-accent-soft); }
+
+.pdfs-segmented { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); }
+.pdfs-segmented button { flex: 1; height: 25px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+.pdfs-segmented button:hover { color: var(--pdfs-text); }
+.pdfs-segmented button.is-active { background: var(--pdfs-surface); color: var(--pdfs-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.pdfs-markup-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 2px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); }
+.pdfs-markup-kinds button { height: 26px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; }
+.pdfs-markup-kinds button:hover { color: var(--pdfs-text); }
+.pdfs-markup-kinds button.is-active { background: var(--pdfs-surface); color: var(--pdfs-text); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.pdfs-text-input, .pdfs-textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 7px;
+  outline: none;
+  background: var(--pdfs-surface-2);
+  color: var(--pdfs-text);
+  font-size: 11.5px;
+  line-height: 1.55;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.pdfs-text-input::placeholder, .pdfs-textarea::placeholder { color: var(--pdfs-text3); }
+.pdfs-text-input:focus, .pdfs-textarea:focus { border-color: var(--pdfs-accent-ink); background: var(--pdfs-surface); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }
+.pdfs-textarea { min-height: 86px; resize: vertical; }
+
+.pdfs-tips-card { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 6px; padding: 11px 12px; border: 1px solid var(--pdfs-border); border-radius: 10px; background: var(--pdfs-surface-2); }
+.pdfs-tips-icon { display: grid; place-items: center; flex: none; width: 31px; height: 31px; border-radius: 9px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }
+.pdfs-tips-card h3 { margin: 1px 0 3px; color: var(--pdfs-text); font-size: 11.5px; font-weight: 700; }
+.pdfs-tips-card p { margin: 0; color: var(--pdfs-text3); font-size: 10px; line-height: 1.65; }
+
+/* ------------------------------------------------------------ drop overlay, toast, opening mask */
+.pdfs-drop-overlay {
+  position: absolute; inset: 7px; z-index: 70;
+  display: grid; place-items: center;
+  border: 2px dashed var(--pdfs-accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--pdfs-bg) 76%, transparent);
+  backdrop-filter: blur(5px);
+  pointer-events: none;
+  animation: pdfs-fade .14s ease-out;
+}
+.pdfs-drop-overlay-card {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 22px 28px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 15px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text2);
+  box-shadow: var(--pdfs-shadow);
+  text-align: center;
+}
+.pdfs-drop-overlay-card > svg { color: var(--pdfs-accent-ink); }
+.pdfs-drop-overlay-card strong { color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 17px; }
+.pdfs-drop-overlay-card span { font-size: 11px; }
+
+.pdfs-toast {
+  position: absolute; left: 50%; bottom: 52px; z-index: 90;
+  display: flex; align-items: center; gap: 8px;
+  max-width: min(520px, calc(100% - 32px));
+  padding: 9px 8px 9px 11px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 11px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  box-shadow: 0 12px 32px color-mix(in srgb, #171717 22%, transparent), 0 2px 7px color-mix(in srgb, #171717 8%, transparent);
+  font-size: 11.5px;
+  line-height: 1.55;
+  transform: translateX(-50%);
+  animation: pdfs-toast-in .2s ease-out;
+}
+.pdfs-toast-icon { display: grid; place-items: center; flex: none; width: 25px; height: 25px; border-radius: 7px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }
+.pdfs-toast-success .pdfs-toast-icon { background: var(--pdfs-success-soft); color: var(--pdfs-success); }
+.pdfs-toast-error .pdfs-toast-icon { background: var(--pdfs-danger-soft); color: var(--pdfs-danger); }
+.pdfs-toast-text { flex: 1; min-width: 0; }
+.pdfs-toast-close { display: grid; place-items: center; flex: none; width: 23px; height: 23px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--pdfs-text3); }
+.pdfs-toast-close:hover { background: var(--pdfs-hover); color: var(--pdfs-text); }
+
+.pdfs-opening-mask { position: absolute; inset: 0; z-index: 80; background: color-mix(in srgb, var(--pdfs-bg) 88%, transparent); backdrop-filter: blur(4px); }
+.pdfs-opening-card { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 190px; padding: 23px 28px; border: 1px solid var(--pdfs-border); border-radius: 15px; background: var(--pdfs-surface); box-shadow: var(--pdfs-shadow); }
+.pdfs-opening-card strong { margin-top: 4px; color: var(--pdfs-text); font-size: 12.5px; font-weight: 700; }
+.pdfs-opening-card > span { max-width: 340px; overflow: hidden; color: var(--pdfs-text3); font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ------------------------------------------------------------ modal shell */
+.pdfs-modal-layer {
+  position: fixed; inset: 0; z-index: 2147482000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, #191919 44%, transparent);
+  backdrop-filter: blur(4px);
+  animation: pdfs-fade .15s ease-out;
+}
+.pdfs-modal {
+  display: flex; flex-direction: column;
+  width: min(620px, 100%);
+  max-width: 100%;
+  max-height: min(88vh, 820px);
+  overflow: hidden;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 16px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  box-shadow: 0 28px 80px rgba(14, 14, 14, .33), 0 3px 12px rgba(14, 14, 14, .15);
+  animation: pdfs-pop .18s ease-out;
+}
+.pdfs-modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  flex: none;
+  padding: 17px 18px 14px 20px;
+  border-bottom: 1px solid var(--pdfs-border);
+}
+.pdfs-modal-title { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.pdfs-modal-title-icon { display: grid; place-items: center; flex: none; width: 31px; height: 31px; border-radius: 9px; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); }
+.pdfs-modal-title h2 { overflow: hidden; margin: 0; color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 18px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-modal-body { flex: 1; min-height: 0; padding: 17px 20px; overflow: auto; }
+.pdfs-modal-footer { flex: none; padding: 13px 20px; border-top: 1px solid var(--pdfs-border); background: color-mix(in srgb, var(--pdfs-bg) 38%, var(--pdfs-surface)); }
+.pdfs-dialog-text { margin: 0 !important; color: var(--pdfs-text); font-size: 12.5px; line-height: 1.8; white-space: pre-wrap; }
+.pdfs-dialog-details { margin: 8px 0 0 !important; color: var(--pdfs-text3); font-size: 11px; line-height: 1.7; }
+.pdfs-dialog-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.pdfs-dialog-actions .pdfs-btn { white-space: nowrap; }
+.pdfs-conflict-path { display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); color: var(--pdfs-text2); font-family: var(--pdfs-mono); font-size: 10.5px; line-height: 1.6; word-break: break-all; }
+.pdfs-conflict-path svg { color: var(--pdfs-text3); }
+.pdfs-modal .pdfs-btn-ghost { background: transparent; }
+
+/* file browser */
+.pdfs-file-browser { max-width: 100%; height: min(650px, 88vh); }
+.pdfs-file-browser .pdfs-modal-body { display: flex; padding: 0; overflow: hidden; }
+.pdfs-browser-layout { display: flex; flex: 1; min-height: 0; width: 100%; }
+.pdfs-browser-side { flex: none; width: 170px; padding: 14px 10px; overflow-y: auto; border-right: 1px solid var(--pdfs-border); background: color-mix(in srgb, var(--pdfs-surface-2) 62%, var(--pdfs-surface)); }
+.pdfs-browser-side-title { padding: 0 8px 6px; color: var(--pdfs-text3); font-size: 9.5px; font-weight: 700; letter-spacing: .09em; }
+.pdfs-browser-side-title-gap { padding-top: 13px; }
+.pdfs-browser-shortcuts, .pdfs-browser-drives { display: flex; flex-direction: column; gap: 2px; }
+.pdfs-browser-shortcut, .pdfs-browser-drive { display: flex; align-items: center; gap: 7px; width: 100%; padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--pdfs-text2); font-size: 11.5px; text-align: left; }
+.pdfs-browser-shortcut span, .pdfs-browser-drive span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-browser-shortcut svg, .pdfs-browser-drive svg { color: var(--pdfs-text3); }
+.pdfs-browser-shortcut:hover:not(:disabled), .pdfs-browser-drive:hover:not(:disabled) { background: var(--pdfs-hover); color: var(--pdfs-text); }
+.pdfs-browser-shortcut.is-active, .pdfs-browser-drive.is-active { background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); font-weight: 600; }
+.pdfs-browser-shortcut.is-active svg, .pdfs-browser-drive.is-active svg { color: var(--pdfs-accent-ink); }
+.pdfs-browser-shortcut:disabled, .pdfs-browser-drive:disabled { opacity: .5; }
+.pdfs-browser-main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.pdfs-browser-nav { display: flex; align-items: center; gap: 3px; flex: none; padding: 10px 12px 6px; }
+.pdfs-browser-address { display: flex; align-items: center; gap: 3px; flex: 1; min-width: 0; height: 32px; padding: 0 2px 0 9px; border: 1px solid var(--pdfs-border); border-radius: 8px; background: var(--pdfs-surface-2); transition: border-color .15s ease, box-shadow .15s ease, background .15s ease; }
+.pdfs-browser-address:focus-within { border-color: var(--pdfs-accent-ink); background: var(--pdfs-surface); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }
+.pdfs-browser-address input { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0; outline: 0; background: transparent; color: var(--pdfs-text); font-family: var(--pdfs-mono); font-size: 10.5px; }
+.pdfs-browser-address input::placeholder { color: var(--pdfs-text3); }
+.pdfs-browser-address .pdfs-btn { padding: 0 8px; }
+.pdfs-browser-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; padding: 5px 15px 7px 14px; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; }
+.pdfs-browser-list-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-browser-count { flex: none; color: var(--pdfs-text3); font-size: 10px; font-weight: 400; }
+.pdfs-browser-list { flex: 1; min-height: 0; padding: 0 9px 9px; overflow-y: auto; }
+.pdfs-browser-group-title { padding: 8px 6px 4px; color: var(--pdfs-text3); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; }
+.pdfs-browser-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--pdfs-text); text-align: left; }
+.pdfs-browser-row:hover { background: var(--pdfs-hover); }
+.pdfs-browser-row.is-selected { background: var(--pdfs-accent-soft); }
+.pdfs-browser-row-icon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 6px; }
+.pdfs-browser-row-icon-folder { background: color-mix(in srgb, #b0b0b0 17%, transparent); color: #808080; }
+.pdfs-browser-row-icon-file { background: color-mix(in srgb, var(--pdfs-accent) 10%, transparent); color: var(--pdfs-accent-ink); }
+.pdfs-browser-row-name { flex: 1; min-width: 0; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-browser-row-chevron { color: var(--pdfs-text3); }
+.pdfs-browser-row-check { color: var(--pdfs-accent-ink); }
+.pdfs-browser-message { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 160px; padding: 28px 20px; color: var(--pdfs-text3); font-size: 11px; text-align: center; }
+.pdfs-browser-message strong { color: var(--pdfs-text2); font-size: 12.5px; }
+.pdfs-browser-message > svg { color: var(--pdfs-text3); }
+.pdfs-browser-message .pdfs-btn { margin-top: 5px; }
+.pdfs-browser-error { color: var(--pdfs-danger); }
+.pdfs-browser-error > svg { color: var(--pdfs-danger); }
+.pdfs-browser-error strong { color: var(--pdfs-danger); }
+.pdfs-browser-truncated { margin: 10px 5px 4px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--pdfs-warning) 22%, var(--pdfs-border)); border-radius: 7px; background: var(--pdfs-warning-soft); color: var(--pdfs-warning); font-size: 10.5px; line-height: 1.65; }
+.pdfs-browser-footer { display: flex; flex-direction: column; gap: 9px; }
+.pdfs-browser-footer-main { min-width: 0; }
+.pdfs-browser-name-field { display: flex; align-items: center; gap: 8px; width: 100%; }
+.pdfs-browser-name-field > span { flex: none; color: var(--pdfs-text2); font-size: 11px; font-weight: 600; }
+.pdfs-browser-name-field input { flex: 1; min-width: 0; height: 31px; padding: 0 9px; border: 1px solid var(--pdfs-border); border-radius: 7px; outline: none; background: var(--pdfs-surface-2); color: var(--pdfs-text); font-size: 11.5px; }
+.pdfs-browser-name-field input:focus { border-color: var(--pdfs-accent-ink); background: var(--pdfs-surface); box-shadow: 0 0 0 2px var(--pdfs-accent-soft); }
+.pdfs-browser-selection { display: flex; align-items: center; gap: 6px; min-height: 24px; overflow: hidden; color: var(--pdfs-text2); font-family: var(--pdfs-mono); font-size: 10.5px; }
+.pdfs-browser-selection span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-browser-selection svg { color: var(--pdfs-accent-ink); }
+.pdfs-browser-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.pdfs-browser-actions .pdfs-link-btn { margin-right: auto; }
+
+/* ------------------------------------------------------------ keyframes */
+@keyframes pdfs-spin { to { transform: rotate(360deg); } }
+@keyframes pdfs-shimmer { to { background-position: -200% 0; } }
+@keyframes pdfs-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pdfs-pop { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes pdfs-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pdfs-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* ------------------------------------------------------------ responsive */
+@media (max-width: 1120px) {
+  .pdfs-status-center { display: none; }
+  .pdfs-doc-name { max-width: 24vw; }
+  .pdfs-tabbar-hint { display: none; }
+}
+@media (max-width: 980px) {
+  .pdfs-brand-name { display: none; }
+  .pdfs-props { width: 248px; }
+  .pdfs-welcome-art { transform: scale(.9); margin: -12px; }
+  .pdfs-welcome h1 { font-size: clamp(34px, 4.8vw, 48px); }
+}
+@media (max-width: 860px) {
+  .pdfs-welcome-inner { display: block; min-height: 0; }
+  .pdfs-welcome-art { display: none; }
+  .pdfs-welcome-copy { max-width: 620px; }
+  .pdfs-welcome h1 { margin-top: 16px; font-size: clamp(32px, 6vw, 47px); }
+  .pdfs-feature-row { margin-top: 26px; }
+  .pdfs-topbar { padding: 0 9px; gap: 6px; }
+  .pdfs-topbar-actions .pdfs-btn-label { display: none; }
+  .pdfs-topbar-actions .pdfs-btn { padding: 0 8px; }
+  .pdfs-topbar-action-sep { margin: 0 1px; }
+  .pdfs-workspace-summary { display: none; }
+  .pdfs-pages { width: 136px; }
+  .pdfs-thumb-list { padding-left: 5px; padding-right: 5px; }
+  .pdfs-props { width: 235px; }
+}
+@media (max-width: 760px) {
+  .pdfs-props { width: 218px; }
+  .pdfs-rail { width: 54px; padding-left: 4px; padding-right: 4px; }
+  .pdfs-tool-btn { width: 44px; }
+  .pdfs-pages { width: 124px; }
+  .pdfs-feature-row { grid-template-columns: 1fr; gap: 7px; }
+  .pdfs-feature-card { padding: 9px 12px; }
+  .pdfs-feature-card br { display: none; }
+  .pdfs-browser-side { width: 140px; }
+  .pdfs-modal-layer { padding: 12px; }
+  .pdfs-fit-btn span { display: none; }
+  .pdfs-doc-chip { padding-right: 7px; }
+  .pdfs-tab { min-width: 96px; flex-basis: 170px; }
+}
+@media (max-width: 640px) {
+  .pdfs-welcome { padding: 22px 18px 15px; }
+  .pdfs-welcome h1 { font-size: 34px; }
+  .pdfs-welcome-lede { font-size: 12.5px; }
+  .pdfs-welcome-foot { font-size: 9.5px; gap: 6px; }
+  .pdfs-btn-large { height: 40px; padding: 0 14px; font-size: 12px; }
+  .pdfs-props {
+    position: absolute; z-index: 20; top: 0; right: 0; bottom: 0;
+    display: flex;
+    width: min(280px, calc(100vw - 96px));
+    box-shadow: -16px 0 42px rgba(28, 28, 28, .24);
+  }
+  .pdfs-props-close { display: inline-grid; }
+  .pdfs-pages { width: 112px; }
+  .pdfs-page-ops { gap: 2px; padding-left: 5px; padding-right: 5px; }
+  .pdfs-thumb-list { gap: 4px; }
+  .pdfs-browser-side { display: none; }
+  .pdfs-browser-nav { padding: 8px 8px 5px; }
+  .pdfs-browser-list-head { padding-left: 10px; padding-right: 10px; }
+  .pdfs-browser-actions .pdfs-link-btn { flex-basis: 100%; text-align: left; }
+  .pdfs-props.is-insight { width: min(340px, calc(100vw - 68px)); }
+}
+
+/* Embedded Agent conversation. The panel sits below the PDF workspace in the
+   remaining flex space, so the PDF stays visible while the real DSH chat and
+   composer share the same window. */
+.pdfs-agent-toggle.is-active {
+  background: var(--pdfs-hover);
+  color: var(--pdfs-text);
+}
+.pdfs-agent-dock {
+  flex: 0 0 clamp(210px, 32vh, 330px);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--pdfs-border-strong);
+  background: var(--pdfs-surface);
+}
+.pdfs-agent-dock[hidden] { display: none; }
+.pdfs-agent-restore {
+  flex: none;
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 0;
+  border-top: 1px solid var(--pdfs-border-strong);
+  border-radius: 0;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  text-align: left;
+}
+.pdfs-agent-restore:hover { background: var(--pdfs-hover); }
+.pdfs-agent-restore-icon {
+  display: inline-grid; place-items: center; flex: none;
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: var(--pdfs-accent);
+  color: #ffffff;
+}
+.pdfs-agent-restore-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+.pdfs-agent-restore-copy strong { color: var(--pdfs-text); font-size: 11.5px; font-weight: 650; line-height: 1.4; }
+.pdfs-agent-restore-copy span { overflow: hidden; color: var(--pdfs-text3); font-size: 10px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-agent-restore-action { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--pdfs-accent-ink); font-size: 10.5px; font-weight: 650; white-space: nowrap; }
+.pdfs-agent-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--pdfs-border);
+  color: var(--pdfs-text2);
+  font-size: 11px;
+}
+.pdfs-agent-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface-2);
+  color: var(--pdfs-text);
+}
+.pdfs-agent-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pdfs-agent-heading strong { color: var(--pdfs-text); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.pdfs-agent-heading span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-agent-head-spacer { flex: 1; }
+.pdfs-agent-collapse { height: 24px; padding: 0 6px; font-size: 10.5px; }
+.pdfs-agent-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.pdfs-agent-conversation {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pdfs-agent-conversation > * { flex: 1; min-height: 0; min-width: 0; }
+.pdfs-agent-placeholder {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--pdfs-text2);
+  font-size: 12px;
+}
+.pdfs-agent-placeholder.is-error { color: var(--pdfs-danger); }
+.pdfs-agent-ask-error {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--pdfs-border);
+  color: var(--pdfs-danger);
+  font-size: 11px;
+}
+.pdfs-agent-retry-ask {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--pdfs-text2);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Integrated AI panel: the summary card is followed directly by the real DSH
+   conversation inside the right insight column. It gets its own bounded
+   height, while the whole column remains scrollable for metadata below. */
+.pdfs-agent-inline {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: clamp(300px, 42vh, 420px);
+  min-height: 0;
+  margin: 10px 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 12px;
+  background: var(--pdfs-surface-2);
+}
+.pdfs-agent-inline-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--pdfs-border);
+}
+.pdfs-agent-inline-heading { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pdfs-agent-inline-heading strong { color: var(--pdfs-text); font-size: 11.5px; font-weight: 700; line-height: 1.25; }
+.pdfs-agent-inline-heading span {
+  overflow: hidden;
+  color: var(--pdfs-text3);
+  font-size: 9.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pdfs-agent-inline-new { flex: none; margin-left: auto; white-space: nowrap; }
+.pdfs-agent-inline-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.pdfs-agent-inline .pdfs-agent-placeholder { padding: 12px; font-size: 11px; }
+
+@media (max-width: 640px) {
+  .pdfs-agent-heading span { display: none; }
+  .pdfs-agent-dock { flex-basis: 32vh; }
+  .pdfs-agent-restore-copy span { display: none; }
+}
+@media (max-height: 620px) {
+  .pdfs-welcome { padding-top: 20px; padding-bottom: 14px; }
+  .pdfs-welcome-art { height: 300px; transform: scale(.82); margin: -24px -12px; }
+  .pdfs-welcome h1 { font-size: clamp(32px, 4vw, 46px); }
+  .pdfs-welcome-lede { margin-bottom: 16px; line-height: 1.7; }
+  .pdfs-feature-row { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdfs-root *, .pdfs-root *::before, .pdfs-root *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* ------------------------------------------------------- local knowledge base */
+.pdfs-kb-home-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(300px, .86fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 58px);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  flex: 1;
+}
+.pdfs-kb-home-copy { min-width: 0; max-width: 600px; }
+.pdfs-kb-home-art { position: relative; width: 100%; height: 318px; }
+.pdfs-kb-art-card {
+  position: absolute;
+  padding: 25px 27px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 14px;
+  background: var(--pdfs-surface);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .10), 0 2px 6px rgba(0, 0, 0, .05);
+}
+.pdfs-kb-art-card-back {
+  top: 20px;
+  left: 0;
+  width: 68%;
+  height: 235px;
+  padding-left: 22px;
+  color: var(--pdfs-text2);
+  transform: rotate(-7deg);
+  opacity: .72;
+}
+.pdfs-kb-art-card-back > :not(.pdfs-kb-art-kicker) { visibility: hidden; }
+.pdfs-kb-art-card-front {
+  top: 58px;
+  right: 0;
+  width: 74%;
+  min-height: 252px;
+  transform: rotate(2.5deg);
+}
+.pdfs-kb-art-kicker {
+  display: block;
+  color: var(--pdfs-text3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .15em;
+}
+.pdfs-kb-art-card strong {
+  display: block;
+  margin: 12px 0 20px;
+  font-family: var(--pdfs-display);
+  font-size: 20px;
+  line-height: 1.45;
+  letter-spacing: -.015em;
+}
+.pdfs-kb-art-bar {
+  width: 82%;
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 99px;
+  background: var(--pdfs-surface-2);
+}
+.pdfs-kb-art-bar.is-short { width: 49%; }
+.pdfs-kb-art-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--pdfs-border);
+  color: var(--pdfs-text2);
+  font-size: 11px;
+}
+.pdfs-kb-art-row i {
+  color: var(--pdfs-text3);
+  font-size: 10px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.pdfs-kb-home-features {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 25px auto 0;
+}
+.pdfs-kb-home-features > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--pdfs-surface) 84%, transparent);
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+.pdfs-kb-home-features svg { color: var(--pdfs-text2); }
+.pdfs-kb-home-features strong { display: block; color: var(--pdfs-text); font-size: 11.5px; }
+
+.pdfs-kb {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--pdfs-bg);
+}
+.pdfs-kb-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 13px 26px;
+  border-bottom: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-kb-toolbar .pdfs-brand { display: inline-flex; align-items: center; gap: 9px; flex: none; }
+.pdfs-kb-toolbar .pdfs-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  background: var(--pdfs-text);
+  color: var(--pdfs-surface);
+}
+.pdfs-kb-toolbar .pdfs-brand-name { font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.pdfs-kb-library-identity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 160px;
+  overflow: hidden;
+}
+.pdfs-kb-library-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.pdfs-kb-kind {
+  flex: none;
+  padding: 3px 8px;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 999px;
+  color: var(--pdfs-text2);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pdfs-kb-kind.is-temp { background: var(--pdfs-surface-2); color: var(--pdfs-text); }
+.pdfs-kb-path-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pdfs-text3);
+  font-family: var(--pdfs-mono);
+  font-size: 10px;
+}
+.pdfs-kb-toolbar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.pdfs-kb-searchbar {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 17px 28px 12px;
+}
+.pdfs-kb-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 760px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 10px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text3);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .025);
+}
+.pdfs-kb-search:focus-within { border-color: var(--pdfs-border-strong); box-shadow: 0 0 0 3px rgba(0, 0, 0, .055); }
+.pdfs-kb-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--pdfs-text);
+  font-size: 12.5px;
+}
+.pdfs-kb-search input::placeholder { color: var(--pdfs-text3); }
+.pdfs-kb-search > button { border: none; background: transparent; color: var(--pdfs-text3); font-size: 19px; line-height: 1; padding: 2px 4px; }
+.pdfs-kb-tag-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.pdfs-kb-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 999px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+}
+.pdfs-kb-filter-chip span { color: var(--pdfs-text3); font-size: 9.5px; }
+.pdfs-kb-filter-chip:hover { border-color: var(--pdfs-border-strong); }
+.pdfs-kb-filter-chip.is-active { border-color: var(--pdfs-text); background: var(--pdfs-text); color: var(--pdfs-surface); }
+.pdfs-kb-filter-chip.is-active span { color: inherit; opacity: .7; }
+
+.pdfs-kb-results { flex: 1; min-height: 0; overflow: auto; padding: 6px 28px 30px; }
+.pdfs-kb-results-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.pdfs-kb-results-head h2 { font-family: var(--pdfs-display); font-size: 23px; letter-spacing: -.02em; }
+.pdfs-kb-results-head p { margin-top: 3px; color: var(--pdfs-text3); font-size: 10.5px; }
+.pdfs-kb-temp-note { max-width: 48%; color: var(--pdfs-text3); font-size: 10.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.pdfs-kb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(288px, 1fr));
+  gap: 13px;
+}
+.pdfs-kb-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 240px;
+  padding: 17px 18px 15px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 14px;
+  background: var(--pdfs-surface);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .025);
+}
+.pdfs-kb-card:hover { border-color: var(--pdfs-border-strong); box-shadow: 0 8px 22px rgba(0, 0, 0, .055); }
+.pdfs-kb-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.pdfs-kb-card-icon {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  background: var(--pdfs-surface-2);
+  color: var(--pdfs-text2);
+}
+.pdfs-kb-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 999px;
+  color: var(--pdfs-text3);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+.pdfs-kb-summary-badge.is-ready { border-color: var(--pdfs-border-strong); background: var(--pdfs-surface-2); color: var(--pdfs-text); font-weight: 600; }
+.pdfs-kb-card-title {
+  display: block;
+  width: 100%;
+  margin: 13px 0 7px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--pdfs-text);
+  text-align: left;
+  font-family: var(--pdfs-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+.pdfs-kb-card-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pdfs-kb-card-title:disabled { color: var(--pdfs-text2); }
+.pdfs-kb-card-authors {
+  display: -webkit-box;
+  min-height: 34px;
+  overflow: hidden;
+  color: var(--pdfs-text2);
+  font-size: 11px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.pdfs-kb-card-meta { display: flex; flex-wrap: wrap; gap: 5px 10px; margin: 10px 0 12px; color: var(--pdfs-text3); font-size: 9.5px; overflow-wrap: anywhere; }
+.pdfs-kb-card-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto; }
+.pdfs-kb-card-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.pdfs-kb-card-tag { padding: 3px 7px; border-radius: 999px; background: var(--pdfs-surface-2); color: var(--pdfs-text2); font-size: 9.5px; }
+.pdfs-kb-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; flex: none; }
+.pdfs-kb-muted { color: var(--pdfs-text3); font-size: 10px; }
+.pdfs-kb-empty, .pdfs-kb-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 52px 20px;
+  color: var(--pdfs-text3);
+  font-size: 11.5px;
+  text-align: center;
+}
+.pdfs-kb-empty-icon { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 3px; border-radius: 18px; background: var(--pdfs-surface-2); color: var(--pdfs-text2); }
+.pdfs-kb-empty h3 { color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 21px; }
+.pdfs-kb-empty p { max-width: 390px; line-height: 1.75; }
+.pdfs-kb-loading { flex-direction: row; }
+.pdfs-kb-error, .pdfs-kb-inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 9px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+.pdfs-kb-error { margin: 0 28px 10px; }
+.pdfs-kb-error span { display: inline-flex; align-items: center; gap: 6px; }
+
+.pdfs-kb-folder-dialog, .pdfs-kb-meta-dialog { display: flex; flex-direction: column; gap: 12px; }
+.pdfs-kb-meta-dialog-shell .pdfs-kb-meta-dialog { gap: 13px; }
+.pdfs-kb-dialog-lede { color: var(--pdfs-text2); font-size: 11.5px; line-height: 1.8; }
+.pdfs-kb-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.pdfs-kb-path-row { display: flex; align-items: center; gap: 7px; }
+.pdfs-kb-path-input { flex: 1; min-width: 0; font-family: var(--pdfs-mono); font-size: 11px !important; }
+.pdfs-kb-shortcuts { display: flex; flex-wrap: wrap; gap: 3px 13px; }
+.pdfs-kb-link-btn { padding: 2px 0; border: none; background: transparent; color: var(--pdfs-text2); font-size: 10.5px; text-decoration: underline; text-underline-offset: 3px; }
+.pdfs-kb-link-btn:hover { color: var(--pdfs-text); }
+.pdfs-kb-dir-list {
+  max-height: 230px;
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 10px;
+  background: var(--pdfs-bg);
+}
+.pdfs-kb-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--pdfs-text);
+  text-align: left;
+  font-size: 11.5px;
+}
+.pdfs-kb-dir-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-kb-dir-row:hover:not(:disabled) { background: var(--pdfs-hover); }
+.pdfs-kb-dir-empty { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 27px 10px; color: var(--pdfs-text3); font-size: 11px; }
+.pdfs-kb-path-status { display: flex; align-items: center; gap: 6px; color: var(--pdfs-text2); font-size: 10.5px; }
+.pdfs-kb-path-status.is-library { color: var(--pdfs-text); font-weight: 600; }
+.pdfs-kb-name-field { display: block; }
+.pdfs-kb-edit-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 23px; }
+.pdfs-kb-edit-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: var(--pdfs-surface-2); font-size: 10.5px; }
+.pdfs-kb-edit-tag button { padding: 0 1px; border: none; background: transparent; color: var(--pdfs-text2); font-size: 15px; line-height: 1; }
+.pdfs-kb-tag-add-row { display: flex; align-items: center; gap: 7px; }
+.pdfs-kb-tag-add-row .pdfs-text-input { flex: 1; min-width: 0; }
+.pdfs-kb-original-file { padding-top: 10px; border-top: 1px solid var(--pdfs-border); color: var(--pdfs-text3); font-size: 10px; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .pdfs-kb-home-inner { grid-template-columns: minmax(0, 1fr); }
+  .pdfs-kb-home-art { display: none; }
+  .pdfs-kb-card-actions { justify-content: flex-start; }
+  .pdfs-kb-card-bottom { flex-direction: column; align-items: stretch; }
+  .pdfs-kb-temp-note { max-width: 100%; }
+  .pdfs-kb-results-head { flex-direction: column; align-items: flex-start; }
+  .pdfs-kb-home-features { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --------------------------------------------------- library detail pane */
+.pdfs-kb-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.pdfs-kb-body.has-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 410px);
+}
+.pdfs-kb-body.has-detail .pdfs-kb-results { padding-right: 22px; }
+.pdfs-kb-card { cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.pdfs-kb-card.is-selected {
+  border-color: var(--pdfs-text);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .09), 0 8px 22px rgba(0, 0, 0, .055);
+}
+.pdfs-kb-card.is-citation {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--pdfs-surface) 76%, var(--pdfs-bg));
+}
+.pdfs-kb-card.is-citation .pdfs-kb-card-icon {
+  border: 1px dashed var(--pdfs-border-strong);
+  background: transparent;
+}
+.pdfs-kb-missing-pdf-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 10px 11px;
+  border: 1.5px dashed var(--pdfs-border-strong);
+  border-radius: 9px;
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+}
+.pdfs-kb-missing-pdf-box span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------ grouped, paged document list */
+.pdfs-kb-body {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+}
+.pdfs-kb-body.has-detail {
+  grid-template-columns: 184px minmax(0, 1fr) minmax(340px, 410px);
+}
+.pdfs-kb-body.has-group-chat {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr) minmax(340px, 410px);
+}
+.pdfs-kb-body.has-group-chat .pdfs-kb-results { padding-right: 22px; }
+.pdfs-kb-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 11px 16px;
+  border-right: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-kb-groups-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 5px; }
+.pdfs-kb-groups-head h2 { font-size: 12px; font-weight: 700; }
+.pdfs-kb-groups-head span { color: var(--pdfs-text3); font-size: 9.5px; white-space: nowrap; }
+.pdfs-kb-group-list { display: flex; flex-direction: column; gap: 3px; flex: 1; min-height: 100px; overflow: auto; }
+.pdfs-kb-group-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: left;
+}
+.pdfs-kb-group-item > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-kb-group-item > span:last-child { flex: none; color: var(--pdfs-text3); font-size: 9.5px; }
+.pdfs-kb-group-item:hover { background: var(--pdfs-hover); }
+.pdfs-kb-group-item.is-active { background: var(--pdfs-text); color: var(--pdfs-surface); }
+.pdfs-kb-group-item.is-active > span:last-child { color: inherit; opacity: .68; }
+.pdfs-kb-group-create { display: flex; gap: 4px; align-items: center; }
+.pdfs-kb-group-create input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 7px;
+  background: var(--pdfs-surface-2);
+  color: var(--pdfs-text);
+  font-size: 10px;
+}
+.pdfs-kb-group-create .pdfs-btn { padding-left: 7px; padding-right: 7px; }
+.pdfs-kb-results { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 10px; }
+.pdfs-kb-results-head { flex: none; }
+.pdfs-kb-list-scroll {
+  flex: 1;
+  min-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  position: relative;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.pdfs-kb-list-inner { position: relative; width: 100%; }
+.pdfs-kb-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding: 10px 13px;
+  border-radius: 9px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .025);
+}
+.pdfs-kb-row:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, .045); }
+.pdfs-kb-row .pdfs-kb-row-icon { flex: none; width: 32px; height: 32px; }
+.pdfs-kb-row-main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.pdfs-kb-row .pdfs-kb-card-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pdfs-kb-row .pdfs-kb-card-authors {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 1.45;
+  -webkit-line-clamp: unset;
+}
+.pdfs-kb-row .pdfs-kb-card-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 9px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+.pdfs-kb-row .pdfs-kb-card-tags { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.pdfs-kb-row .pdfs-kb-card-tag { padding: 2px 6px; font-size: 9px; white-space: nowrap; }
+.pdfs-kb-row .pdfs-kb-missing-pdf-box {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  margin: 0;
+  padding: 2px 6px;
+  border-width: 1px;
+  border-radius: 5px;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.pdfs-kb-row .pdfs-kb-muted { font-size: 9px; white-space: nowrap; }
+.pdfs-kb-row-side { display: flex; flex: none; align-items: center; justify-content: flex-end; align-self: stretch; gap: 7px; }
+.pdfs-kb-row-group-select {
+  max-width: 120px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 7px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text2);
+  font-size: 10px;
+}
+.pdfs-kb-list-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 32px;
+  padding: 7px 0 0;
+  color: var(--pdfs-text3);
+  font-size: 10px;
+}
+.pdfs-kb-list-foot .pdfs-spinner { width: 13px; height: 13px; }
+@media (max-width: 960px) {
+  .pdfs-kb-body { grid-template-columns: 150px minmax(0, 1fr); }
+  .pdfs-kb-body.has-detail { grid-template-columns: 150px minmax(0, 1fr) minmax(310px, 360px); }
+  .pdfs-kb-body.has-group-chat { grid-template-columns: 150px minmax(0, 1fr) minmax(310px, 360px); }
+  .pdfs-kb-row .pdfs-kb-card-tags { display: none; }
+  .pdfs-kb-row-group-select { max-width: 86px; }
+}
+
+.pdfs-kb-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 17px 22px 26px;
+  border-left: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-kb-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pdfs-kb-detail-kicker {
+  color: var(--pdfs-text3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.pdfs-kb-detail-close {
+  flex: none;
+  width: auto;
+  min-width: 34px;
+  padding: 0 5px;
+  font-family: var(--pdfs-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.pdfs-kb-detail-title {
+  margin: 0;
+  color: var(--pdfs-text);
+  font-family: var(--pdfs-display);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.pdfs-kb-detail-authors {
+  margin: -3px 0 2px;
+  color: var(--pdfs-text2);
+  font-size: 11.5px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.pdfs-kb-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 2px 0 3px;
+}
+.pdfs-kb-detail-meta > div {
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 9px;
+  background: var(--pdfs-bg);
+}
+.pdfs-kb-detail-doi { grid-column: span 2; }
+.pdfs-kb-detail-meta dt {
+  margin-bottom: 3px;
+  color: var(--pdfs-text3);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+.pdfs-kb-detail-meta dd {
+  margin: 0;
+  color: var(--pdfs-text);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pdfs-kb-detail-meta a {
+  color: var(--pdfs-text);
+  text-decoration: underline;
+  text-decoration-color: var(--pdfs-border-strong);
+  text-underline-offset: 2px;
+}
+.pdfs-kb-detail-mono { font-family: var(--pdfs-mono); font-size: 10.5px; }
+.pdfs-kb-detail-empty { color: var(--pdfs-text3); }
+.pdfs-kb-detail-open {
+  width: 100%;
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.pdfs-kb-detail-no-pdf {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1.5px dashed var(--pdfs-border-strong);
+  border-radius: 11px;
+  background: var(--pdfs-bg);
+  color: var(--pdfs-text2);
+}
+.pdfs-kb-detail-no-pdf > svg { flex: none; margin-top: 2px; }
+.pdfs-kb-detail-no-pdf strong { display: block; margin-bottom: 3px; color: var(--pdfs-text); font-size: 11.5px; }
+.pdfs-kb-detail-no-pdf p { margin: 0; font-size: 10.5px; line-height: 1.7; }
+.pdfs-kb-detail-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 22px;
+}
+.pdfs-kb-detail-tags-label { color: var(--pdfs-text3); font-size: 10px; font-weight: 600; }
+.pdfs-kb-detail-tags-empty { color: var(--pdfs-text3); font-size: 10.5px; }
+.pdfs-kb-detail-toolbar { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 2px; }
+.pdfs-kb-lookup-message {
+  margin: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 8px;
+  background: var(--pdfs-bg);
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+.pdfs-kb-lookup-message.is-success { color: var(--pdfs-text); font-weight: 600; }
+.pdfs-kb-lookup-message.is-error { color: var(--pdfs-danger); }
+.pdfs-kb-detail-lookup-note {
+  margin: -2px 0 2px;
+  color: var(--pdfs-text3);
+  font-size: 10px;
+  line-height: 1.7;
+}
+.pdfs-kb-detail-abstract {
+  padding: 7px 9px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 8px;
+  background: var(--pdfs-bg);
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+}
+.pdfs-kb-detail-abstract summary { cursor: pointer; }
+.pdfs-kb-detail-abstract p { margin: 8px 0 1px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pdfs-kb-detail-summary {
+  margin-top: 3px;
+  padding-top: 13px;
+  border-top: 1px solid var(--pdfs-border);
+  --pdfs-summary-title: #1559b5;
+  --pdfs-summary-key: #c0262d;
+}
+.pdfs-kb-detail-summary h3 {
+  margin-bottom: 2px;
+  color: var(--pdfs-text);
+  font-family: var(--pdfs-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.pdfs-kb-detail-summary-muted,
+.pdfs-kb-detail-summary-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 0 0;
+  color: var(--pdfs-text3);
+  font-size: 10.5px;
+  line-height: 1.75;
+}
+.pdfs-kb-detail-summary-muted .pdfs-spinner { flex: none; width: 13px; height: 13px; margin-top: 2px; }
+.pdfs-kb-detail-summary-error { color: var(--pdfs-danger); }
+.pdfs-kb-detail-summary-error p { margin: 0; }
+.pdfs-kb-detail-summary-error .pdfs-btn { margin-top: 7px; }
+.pdfs-kb-detail-summary-text { margin-top: 8px; padding-top: 0; border-top: none; font-size: 12px; line-height: 1.85; }
+.pdfs-kb-detail-summary-text p { overflow-wrap: anywhere; }
+.pdfs-kb-detail-summary-foot { margin-top: 10px; color: var(--pdfs-text3); font-size: 9.5px; line-height: 1.6; }
+
+/* Same right-hand column as the document detail pane: without a selected
+   document it hosts a real DSH conversation about the current group. */
+.pdfs-kb-group-chat { overflow: hidden; }
+.pdfs-kb-group-chat .pdfs-agent-inline {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+.pdfs-kb-group-chat-warning {
+  flex: none;
+  padding: 7px 9px;
+  border: 1px solid var(--pdfs-warning);
+  border-radius: 8px;
+  color: var(--pdfs-text2);
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+.pdfs-kb-group-chat-state {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 220px;
+  padding: 24px 14px;
+  text-align: center;
+  color: var(--pdfs-text2);
+  font-size: 11px;
+  line-height: 1.7;
+}
+.pdfs-kb-group-chat-state strong { color: var(--pdfs-text); font-size: 12px; }
+.pdfs-kb-group-chat-state > span:last-of-type { color: var(--pdfs-text3); font-size: 10.5px; }
+.pdfs-kb-group-chat-state.is-error strong { color: var(--pdfs-danger); }
+
+/* Retrieval status for the group conversation. Kept compact so the
+   conversation remains the primary part of the pane. */
+.pdfs-kb-rag {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 10px;
+  background: var(--pdfs-bg);
+}
+.pdfs-kb-rag-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pdfs-kb-rag-label { flex: none; color: var(--pdfs-text); font-size: 11px; font-weight: 700; }
+.pdfs-kb-rag-copy { flex: 1; min-width: 0; color: var(--pdfs-text2); font-size: 10.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.pdfs-kb-rag .pdfs-btn-small { flex: none; }
+.pdfs-kb-rag-progress { height: 3px; overflow: hidden; border-radius: 999px; background: var(--pdfs-border); }
+.pdfs-kb-rag-progress span { display: block; height: 100%; border-radius: inherit; background: var(--pdfs-text); transition: width .25s ease; }
+.pdfs-kb-rag-note { color: var(--pdfs-text3); font-size: 10px; line-height: 1.6; overflow-wrap: anywhere; }
+.pdfs-kb-rag-note.is-warning { color: var(--pdfs-text2); }
+.pdfs-kb-rag-note.is-error { color: var(--pdfs-danger); }
+
+/* Clickable evidence for the latest retrieval round. Kept collapsed so it
+   never crowds the conversation; opening it lists the [S#] labels the answer
+   cites and lets the reader jump to the matching PDF page. */
+.pdfs-kb-rag-evidence {
+  flex: none;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 10px;
+  background: var(--pdfs-bg);
+  overflow: hidden;
+}
+.pdfs-kb-rag-evidence > summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  color: var(--pdfs-text2);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.pdfs-kb-rag-evidence > summary::-webkit-details-marker { display: none; }
+.pdfs-kb-rag-evidence > summary::before {
+  content: '▸';
+  flex: none;
+  color: var(--pdfs-text3);
+  font-size: 10px;
+}
+.pdfs-kb-rag-evidence[open] > summary::before { content: '▾'; }
+.pdfs-kb-rag-evidence > summary:hover { color: var(--pdfs-text); }
+.pdfs-kb-rag-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 0 7px 7px;
+}
+.pdfs-kb-rag-evidence-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 7px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.pdfs-kb-rag-evidence-item:hover:not(:disabled) {
+  border-color: var(--pdfs-border-strong);
+  background: var(--pdfs-surface-2);
+}
+.pdfs-kb-rag-evidence-item:disabled { cursor: default; opacity: .65; }
+.pdfs-kb-rag-evidence-item:focus-visible { outline: 2px solid var(--pdfs-accent); outline-offset: 1px; }
+.pdfs-kb-rag-evidence-badge { flex: none; color: var(--pdfs-accent-ink); font: 10.5px/1.65 var(--pdfs-mono); }
+.pdfs-kb-rag-evidence-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pdfs-kb-rag-evidence-title { color: var(--pdfs-text); font-size: 10.5px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.pdfs-kb-rag-evidence-location { color: var(--pdfs-text3); font-size: 9.5px; line-height: 1.55; overflow-wrap: anywhere; }
+
+@media (max-width: 1020px) {
+  .pdfs-kb-body.has-detail,
+  .pdfs-kb-body.has-group-chat { grid-template-columns: minmax(0, 1fr) minmax(300px, 350px); }
+  .pdfs-kb-detail { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 760px) {
+  .pdfs-kb-body.has-detail,
+  .pdfs-kb-body.has-group-chat { display: flex; flex-direction: column; overflow: auto; }
+  .pdfs-kb-body.has-detail .pdfs-kb-results,
+  .pdfs-kb-body.has-group-chat .pdfs-kb-results { flex: none; overflow: visible; padding-right: 28px; }
+  .pdfs-kb-detail { border-left: none; border-top: 1px solid var(--pdfs-border); overflow: visible; }
+  .pdfs-kb-group-chat { min-height: 420px; }
+  .pdfs-kb-group-chat .pdfs-agent-inline { min-height: 380px; }
+}
+
+/* ------------------------------------------------------ Markdown notes */
+.pdfs-md-editor {
+  --mdn-bg: var(--pdfs-bg);
+  --mdn-layer: var(--pdfs-surface);
+  --mdn-layer2: var(--pdfs-surface-2);
+  --mdn-overlay: var(--pdfs-overlay, var(--pdfs-surface));
+  --mdn-border: var(--pdfs-border);
+  --mdn-border-strong: var(--pdfs-border-strong);
+  --mdn-text: var(--pdfs-text);
+  --mdn-text2: var(--pdfs-text2);
+  --mdn-brand: var(--pdfs-accent-ink);
+  --mdn-brand-soft: var(--pdfs-accent-soft);
+  --mdn-error: var(--pdfs-danger);
+  --mdn-warn: var(--pdfs-warning);
+  --mdn-success: var(--pdfs-success);
+  --mdn-mono: var(--pdfs-mono);
+  --mdn-ui: var(--pdfs-ui);
+  --mdn-prose: var(--pdfs-display);
+}
+.pdfs-md-toolbar .pdfs-brand-mark { flex: none; }
+.pdfs-md-editor .pdfs-kb-library-identity { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pdfs-md-editor .pdfs-kb-library-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-md-save-state { flex: none; color: var(--pdfs-text3); font-size: 10.5px; white-space: nowrap; }
+.pdfs-md-modebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface);
+}
+.pdfs-md-modes { display: flex; gap: 4px; }
+.pdfs-md-hint { color: var(--pdfs-text3); font-size: 10.5px; }
+.pdfs-md-notice {
+  margin: 12px 24px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 9px;
+  background: var(--pdfs-accent-soft);
+  color: var(--pdfs-text2);
+  font-size: 11.5px;
+}
+.pdfs-md-workspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.pdfs-md-pane { min-width: 0; min-height: 0; }
+.pdfs-md-edit-pane { display: flex; flex: 1 1 50%; background: var(--pdfs-surface); }
+.pdfs-md-preview-pane {
+  flex: 1 1 50%;
+  overflow: auto;
+  background: color-mix(in srgb, var(--pdfs-surface-2) 50%, var(--pdfs-surface));
+}
+.pdfs-md-workspace.is-edit .pdfs-md-edit-pane,
+.pdfs-md-workspace.is-preview .pdfs-md-preview-pane { flex-basis: 100%; }
+.pdfs-md-textarea {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 24px 27px 48px;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--pdfs-text);
+  font-family: var(--pdfs-mono);
+  font-size: 13.5px;
+  line-height: 1.85;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pdfs-md-textarea::placeholder { color: var(--pdfs-text3); }
+.pdfs-md-workspace.is-split .pdfs-md-edit-pane { border-right: 1px solid var(--pdfs-border); }
+.pdfs-md-preview-pane .mdn-markdown {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 24px 28px 52px;
+}
+.pdfs-md-preview-empty { padding: 28px; color: var(--pdfs-text3); font-size: 12px; line-height: 1.8; }
+.pdfs-md-modebar .pdfs-btn { height: 28px; }
+@media (max-width: 760px) {
+  .pdfs-md-modebar { padding: 9px 14px; }
+  .pdfs-md-hint { display: none; }
+  .pdfs-md-workspace.is-split { flex-direction: column; overflow: auto; }
+  .pdfs-md-workspace.is-split .pdfs-md-edit-pane { border-right: 0; border-bottom: 1px solid var(--pdfs-border); }
+  .pdfs-md-workspace.is-split .pdfs-md-pane { flex: none; min-height: 45vh; }
+  .pdfs-md-textarea { padding: 18px 18px 40px; }
+  .pdfs-md-preview-pane .mdn-markdown { padding: 18px 20px 42px; }
+}
+
+/* The preview renderer below is the MIT-licensed Markdown preview core from
+   Markdown Notes, with its palette mapped onto this plugin's theme tokens. */
+.mdn-markdown {
+  max-width: 790px;
+  margin: 0 auto;
+  color: var(--mdn-text);
+  font-family: var(--mdn-prose);
+  font-size: 15.5px;
+  line-height: 1.86;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.mdn-markdown > .mdn-heading:first-child { margin-top: 0; }
+.mdn-heading {
+  margin: 1.65em 0 .62em;
+  color: var(--mdn-text);
+  font-family: var(--mdn-ui);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -.018em;
+}
+.mdn-h1 { padding-bottom: .3em; border-bottom: 1px solid var(--mdn-border); font-size: 2.05em; }
+.mdn-h2 { padding-bottom: .25em; border-bottom: 1px solid color-mix(in srgb, var(--mdn-border) 72%, transparent); font-size: 1.55em; }
+.mdn-h3 { font-size: 1.27em; }
+.mdn-h4 { font-size: 1.1em; }
+.mdn-h5 { font-size: 1em; }
+.mdn-h6 { color: var(--mdn-text2); font-size: .9em; letter-spacing: .02em; }
+.mdn-paragraph { margin: 0 0 1.02em; }
+.mdn-markdown strong { font-weight: 700; color: var(--mdn-text); }
+.mdn-markdown em { font-style: italic; }
+.mdn-markdown del { color: var(--mdn-text2); text-decoration-thickness: 1.5px; }
+.mdn-link {
+  color: var(--mdn-brand);
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.mdn-link:hover { text-decoration-style: solid; text-decoration-thickness: 1.5px; }
+.mdn-wikilink {
+  display: inline;
+  margin: 0;
+  padding: 0 .08em;
+  border: 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--mdn-brand) 55%, transparent);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--mdn-brand);
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .12s ease;
+}
+.mdn-wikilink:hover { background: var(--mdn-brand-soft); border-bottom-style: solid; }
+.mdn-link-muted { color: var(--mdn-text2); text-decoration: underline dotted; text-decoration-color: var(--mdn-border-strong); text-underline-offset: 3px; }
+.mdn-inline-code {
+  padding: .16em .38em;
+  border: 1px solid color-mix(in srgb, var(--mdn-border) 78%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--mdn-text) 6%, var(--mdn-layer2));
+  color: var(--mdn-text);
+  font-family: var(--mdn-mono);
+  font-size: .84em;
+  overflow-wrap: anywhere;
+}
+.mdn-code-block {
+  position: relative;
+  margin: 1.25em 0;
+  border: 1px solid var(--mdn-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mdn-layer2) 68%, var(--mdn-bg));
+  overflow: hidden;
+}
+.mdn-code-block pre {
+  margin: 0;
+  padding: 17px 18px 16px;
+  overflow: auto;
+  color: var(--mdn-text);
+  font-family: var(--mdn-mono);
+  font-size: 12.8px;
+  line-height: 1.68;
+  tab-size: 2;
+}
+.mdn-code-block code { padding: 0; border: 0; background: transparent; font-family: inherit; font-size: inherit; }
+.mdn-code-lang {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  color: var(--mdn-text2);
+  font-family: var(--mdn-ui);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  opacity: .7;
+  text-transform: uppercase;
+}
+.mdn-frontmatter {
+  margin: 0 0 1.4em;
+  padding: 12px 16px 13px;
+  border-left: 3px solid var(--mdn-brand);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--mdn-layer2) 72%, transparent);
+}
+.mdn-frontmatter-label { display: block; margin-bottom: 5px; color: var(--mdn-brand); font-family: var(--mdn-ui); font-size: 9.5px; font-weight: 700; letter-spacing: .12em; }
+.mdn-frontmatter pre { margin: 0; color: var(--mdn-text2); font-family: var(--mdn-mono); font-size: 12px; line-height: 1.65; white-space: pre-wrap; }
+.mdn-blockquote {
+  margin: 1.1em 0;
+  padding: .2em 0 .2em 1.12em;
+  border-left: 3px solid color-mix(in srgb, var(--mdn-brand) 50%, var(--mdn-border));
+  color: var(--mdn-text2);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mdn-brand) 5%, transparent), transparent 48%);
+}
+.mdn-blockquote > :last-child { margin-bottom: 0; }
+.mdn-hr { margin: 2em auto; border: none; border-top: 1px solid var(--mdn-border-strong); }
+.mdn-list-block { margin: .68em 0 1.05em; }
+.mdn-list-block > .mdn-list:first-child { margin-top: 0; }
+.mdn-list { margin: .38em 0; padding-left: 1.55em; }
+.mdn-list li { margin: .29em 0; padding-left: .22em; }
+.mdn-list li::marker { color: var(--mdn-brand); font-weight: 600; }
+.mdn-list-children { margin-top: .16em; }
+.mdn-list-extra { margin-top: .45em; }
+.mdn-list-extra .mdn-code-block { margin: .2em 0; }
+.mdn-list-extra .mdn-code-block pre { padding: 12px 14px 11px; }
+.mdn-task-item { list-style: none; }
+.mdn-task-box {
+  width: 15px;
+  height: 15px;
+  margin: 0 .48em 0 0;
+  accent-color: var(--mdn-brand);
+  vertical-align: -2px;
+  pointer-events: none;
+}
+.mdn-task-text { display: inline; }
+.mdn-table-wrap {
+  margin: 1.25em 0;
+  border: 1px solid var(--mdn-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mdn-layer) 64%, transparent);
+  overflow-x: auto;
+}
+.mdn-table { width: 100%; border-collapse: collapse; color: var(--mdn-text); font-family: var(--mdn-ui); font-size: 12.8px; line-height: 1.62; }
+.mdn-table th,
+.mdn-table td { padding: 9px 12px; text-align: left; vertical-align: top; }
+.mdn-table th { border-bottom: 1px solid var(--mdn-border-strong); background: color-mix(in srgb, var(--mdn-layer2) 72%, transparent); font-weight: 650; white-space: nowrap; }
+.mdn-table tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--mdn-border) 80%, transparent); }
+.mdn-table tbody tr:hover td { background: color-mix(in srgb, var(--mdn-brand) 4%, transparent); }
+`;
 
 // src/app.jsx
-var API_ROOT2 = "/api/pdf-studio";
+var API_ROOT4 = "/api/pdf-studio";
 var PDFJS_ASSET_VERSION = "6.5.438";
-var pdfjsAssetUrl = (name5) => `${API_ROOT2}/assets/pdfjs/${name5}?v=${PDFJS_ASSET_VERSION}`;
+var pdfjsAssetUrl = (name5) => `${API_ROOT4}/assets/pdfjs/${name5}?v=${PDFJS_ASSET_VERSION}`;
 var MAX_HISTORY = 60;
 var COALESCE_MS = 1100;
 var DEFAULT_STYLES = {
@@ -56901,11 +61538,11 @@ async function loadPdfjsDocument(bytes) {
   const task = pdfjs.getDocument({
     // getDocument transfers the buffer to its worker, so always pass a copy.
     data: data2.slice(0),
-    cMapUrl: API_ROOT2 + "/assets/pdfjs/cmaps/",
+    cMapUrl: API_ROOT4 + "/assets/pdfjs/cmaps/",
     cMapPacked: true,
-    standardFontDataUrl: API_ROOT2 + "/assets/pdfjs/standard_fonts/",
-    wasmUrl: API_ROOT2 + "/assets/pdfjs/wasm/",
-    iccUrl: API_ROOT2 + "/assets/pdfjs/iccs/",
+    standardFontDataUrl: API_ROOT4 + "/assets/pdfjs/standard_fonts/",
+    wasmUrl: API_ROOT4 + "/assets/pdfjs/wasm/",
+    iccUrl: API_ROOT4 + "/assets/pdfjs/iccs/",
     // Page pixels are produced by the PDFium worker (pdfium-renderer.js).
     // PDF.js remains the source of text geometry, annotations and links.
     enableHWA: false,
@@ -56923,6 +61560,26 @@ async function loadPdfjsDocument(bytes) {
     throw error2;
   }
 }
+async function destroyPdfjsDocument(pdf) {
+  if (!pdf) return;
+  try {
+    const loadingTask = pdf.loadingTask;
+    if (loadingTask && typeof loadingTask.destroy === "function") {
+      await loadingTask.destroy();
+      return;
+    }
+  } catch {
+  }
+  try {
+    if (typeof pdf.destroy === "function") await pdf.destroy();
+  } catch {
+  }
+}
+function destroyPdfjsWhenReady(pdfPromise) {
+  if (!pdfPromise) return;
+  void pdfPromise.then((pdf) => destroyPdfjsDocument(pdf)).catch(() => {
+  });
+}
 var fontCache2 = /* @__PURE__ */ new Map();
 var fontRequests = /* @__PURE__ */ new Map();
 async function loadFontBytes(kind) {
@@ -56930,7 +61587,7 @@ async function loadFontBytes(kind) {
   if (fontCache2.has(file)) return fontCache2.get(file);
   if (!fontRequests.has(file)) {
     const request = (async () => {
-      const response = await fetch(API_ROOT2 + "/assets/fonts/" + file, { cache: "force-cache" });
+      const response = await fetch(API_ROOT4 + "/assets/fonts/" + file, { cache: "force-cache" });
       if (!response.ok) throw new Error("字体资源加载失败，无法写入文本批注。");
       const bytes = new Uint8Array(await response.arrayBuffer());
       fontCache2.set(file, bytes);
@@ -56983,7 +61640,7 @@ function describeError(error2) {
     return "PDF 渲染引擎没有加载成功，请刷新页面后重试。";
   }
   if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) {
-    return "无法连接到 PDF 工作室的本地服务，请确认 DSH 正在运行。";
+    return "无法连接到 PDF 知识库的本地服务，请确认 DSH 正在运行。";
   }
   return raw || "发生未知错误。";
 }
@@ -56995,77 +61652,90 @@ function decodeHeader(value) {
     return value;
   }
 }
-function Welcome({ meta, onOpenPath, onPickLocal, error: error2, onDismissError }) {
-  const [dragOver, setDragOver] = (0, import_react6.useState)(false);
-  const limitMb = Math.round((meta?.limits?.maxFileBytes || 200 * 1024 * 1024) / 1024 / 1024);
-  return /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-glow pdfs-welcome-glow-a", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-glow pdfs-welcome-glow-b", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-inner" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-copy" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-eyebrow" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-eyebrow-dot" }), "PDF 工作室"), /* @__PURE__ */ import_react6.default.createElement("h1", null, "把 PDF 变成", /* @__PURE__ */ import_react6.default.createElement("br", null), /* @__PURE__ */ import_react6.default.createElement("em", null, "你的工作稿。")), /* @__PURE__ */ import_react6.default.createElement("p", { className: "pdfs-welcome-lede" }, "打开、批注、整理页面，再保存为一份真正可分享的 PDF。 排版、笔迹和文字都是真实写入文件的内容，不只是屏幕上的涂画。"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-actions" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary pdfs-btn-large", onClick: onOpenPath }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "folderOpen", size: 18 }), "打开 PDF…"), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost pdfs-btn-large", onClick: onPickLocal }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 17 }), "选择本地文件")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-drop-hint" }, "也可以把 PDF 拖到窗口中的任意位置"), error2 ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-error", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "alert", size: 17 }), /* @__PURE__ */ import_react6.default.createElement("span", null, error2), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn", onClick: onDismissError, "aria-label": "关闭提示" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "x", size: 15 }))) : null), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-art", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-paper pdfs-art-paper-back" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-60" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-80" })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-paper pdfs-art-paper-mid" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-70" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-50" })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-paper pdfs-art-paper-front" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-topline" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-tag" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-tag-dot" }), "批注"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-dots" }, "···")), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-heading" }, "项目说明"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-90" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-75" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-mark" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-mark-ink" }, "关键句被高亮了")), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-85" }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-line w-55" }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-ink" }, /* @__PURE__ */ import_react6.default.createElement("svg", { viewBox: "0 0 220 46", fill: "none" }, /* @__PURE__ */ import_react6.default.createElement("path", { d: "M5 34C35 2 55 45 82 23S125 6 149 26s38 15 62-12", stroke: "currentColor", strokeWidth: "3", strokeLinecap: "round" }), /* @__PURE__ */ import_react6.default.createElement("path", { d: "M174 16l9 5-8 5", stroke: "currentColor", strokeWidth: "3", strokeLinecap: "round", strokeLinejoin: "round" })), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-art-sig" }, "签名 / 手写")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-box" }, "矩形批注"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-page-no" }, "01")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-sticker pdfs-art-sticker-a" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "text", size: 15 }), " 文本框"), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-art-sticker pdfs-art-sticker-b" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "highlighter", size: 15 }), " 荧光笔"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-row" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-card" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-icon" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "text", size: 19 })), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "批注与标记"), /* @__PURE__ */ import_react6.default.createElement("span", null, "文本、手写、荧光笔、矩形与椭圆"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-card" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-icon" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "stack", size: 19 })), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "页面整理"), /* @__PURE__ */ import_react6.default.createElement("span", null, "旋转、重排、复制和删除页面"))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-card" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-feature-icon" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "shield", size: 19 })), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "本地保存"), /* @__PURE__ */ import_react6.default.createElement("span", null, "写回原文件或另存为新的 PDF")))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-welcome-foot" }, /* @__PURE__ */ import_react6.default.createElement("span", null, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "shield", size: 13 }), " 本地处理 · 不上传云端"), /* @__PURE__ */ import_react6.default.createElement("span", null, "支持 PDF · 单份不超过 ", limitMb, " MB")));
-}
 function App({ agentHost } = {}) {
-  const [meta, setMeta] = (0, import_react6.useState)(null);
-  const [bootState, setBootState] = (0, import_react6.useState)("loading");
-  const [bootError, setBootError] = (0, import_react6.useState)("");
-  const [tabs, setTabs] = (0, import_react6.useState)([]);
-  const tabsRef = (0, import_react6.useRef)([]);
-  const [activeTabId, setActiveTabId] = (0, import_react6.useState)(null);
-  const activeTabIdRef = (0, import_react6.useRef)(null);
-  const [doc, setDoc] = (0, import_react6.useState)(null);
-  const [pdfDoc, setPdfDoc] = (0, import_react6.useState)(null);
-  const docRef = (0, import_react6.useRef)(null);
-  const pdfDocRef = (0, import_react6.useRef)(null);
-  const [edit, setEdit] = (0, import_react6.useState)(null);
-  const editRef = (0, import_react6.useRef)(null);
-  const baselineRef = (0, import_react6.useRef)("");
-  const historyRef = (0, import_react6.useRef)({ past: [], future: [] });
-  const coalesceRef = (0, import_react6.useRef)({ key: null, time: 0 });
-  const dragBaseRef = (0, import_react6.useRef)(null);
-  const [historyVersion, setHistoryVersion] = (0, import_react6.useState)(0);
-  const [currentPageId, setCurrentPageId] = (0, import_react6.useState)(null);
-  const currentPageIdRef = (0, import_react6.useRef)(null);
-  const [pageJump, setPageJump] = (0, import_react6.useState)("1");
-  const [tool, setTool] = (0, import_react6.useState)("select");
-  const toolRef = (0, import_react6.useRef)("select");
-  const [selectedId, setSelectedId] = (0, import_react6.useState)(null);
-  const selectedIdRef = (0, import_react6.useRef)(null);
-  const [focusTextId, setFocusTextId] = (0, import_react6.useState)(null);
-  const [styles, setStyles] = (0, import_react6.useState)(DEFAULT_STYLES);
-  const [zoomMode, setZoomMode] = (0, import_react6.useState)("fit");
-  const [zoom, setZoom] = (0, import_react6.useState)(1);
-  const [scaleInfo, setScaleInfo] = (0, import_react6.useState)({ scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 });
-  const [showPages, setShowPages] = (0, import_react6.useState)(true);
-  const [showProps, setShowProps] = (0, import_react6.useState)(() => typeof window === "undefined" ? true : window.innerWidth > 640);
-  const [fileBrowser, setFileBrowser] = (0, import_react6.useState)(null);
-  const [confirmDialog, setConfirmDialog] = (0, import_react6.useState)(null);
-  const [closeDialog, setCloseDialog] = (0, import_react6.useState)(null);
-  const [conflict, setConflict] = (0, import_react6.useState)(null);
-  const [toast, setToast] = (0, import_react6.useState)(null);
-  const toastTimerRef = (0, import_react6.useRef)(null);
-  const [lastOpenError, setLastOpenError] = (0, import_react6.useState)("");
-  const [busy, setBusy] = (0, import_react6.useState)(null);
-  const busyRef = (0, import_react6.useRef)(null);
-  const [openingName, setOpeningName] = (0, import_react6.useState)("");
-  const [agentAsk, setAgentAsk] = (0, import_react6.useState)(null);
-  const agentHostRef = (0, import_react6.useRef)(agentHost);
-  const summaryRequestRef = (0, import_react6.useRef)({ seq: 0, controller: null });
-  const [summaryState, setSummaryState] = (0, import_react6.useState)({
+  const [meta, setMeta] = (0, import_react11.useState)(null);
+  const [bootState, setBootState] = (0, import_react11.useState)("loading");
+  const [bootError, setBootError] = (0, import_react11.useState)("");
+  const [tabs, setTabs] = (0, import_react11.useState)([]);
+  const tabsRef = (0, import_react11.useRef)([]);
+  const [activeTabId, setActiveTabId] = (0, import_react11.useState)(null);
+  const activeTabIdRef = (0, import_react11.useRef)(null);
+  const [doc, setDoc] = (0, import_react11.useState)(null);
+  const [pdfDoc, setPdfDoc] = (0, import_react11.useState)(null);
+  const docRef = (0, import_react11.useRef)(null);
+  const pdfDocRef = (0, import_react11.useRef)(null);
+  const [edit, setEdit] = (0, import_react11.useState)(null);
+  const editRef = (0, import_react11.useRef)(null);
+  const baselineRef = (0, import_react11.useRef)("");
+  const historyRef = (0, import_react11.useRef)({ past: [], future: [] });
+  const coalesceRef = (0, import_react11.useRef)({ key: null, time: 0 });
+  const dragBaseRef = (0, import_react11.useRef)(null);
+  const [historyVersion, setHistoryVersion] = (0, import_react11.useState)(0);
+  const [currentPageId, setCurrentPageId] = (0, import_react11.useState)(null);
+  const currentPageIdRef = (0, import_react11.useRef)(null);
+  const [pageJump, setPageJump] = (0, import_react11.useState)("1");
+  const [tool, setTool] = (0, import_react11.useState)("select");
+  const toolRef = (0, import_react11.useRef)("select");
+  const [selectedId, setSelectedId] = (0, import_react11.useState)(null);
+  const selectedIdRef = (0, import_react11.useRef)(null);
+  const [focusTextId, setFocusTextId] = (0, import_react11.useState)(null);
+  const [styles, setStyles] = (0, import_react11.useState)(DEFAULT_STYLES);
+  const [zoomMode, setZoomMode] = (0, import_react11.useState)("fit");
+  const [zoom, setZoom] = (0, import_react11.useState)(1);
+  const [scaleInfo, setScaleInfo] = (0, import_react11.useState)({ scale: 1, fitScale: 1, baseWidth: 595, baseHeight: 842 });
+  const [showPages, setShowPages] = (0, import_react11.useState)(true);
+  const [showProps, setShowProps] = (0, import_react11.useState)(() => typeof window === "undefined" ? true : window.innerWidth > 640);
+  const [fileBrowser, setFileBrowser] = (0, import_react11.useState)(null);
+  const [confirmDialog, setConfirmDialog] = (0, import_react11.useState)(null);
+  const [closeDialog, setCloseDialog] = (0, import_react11.useState)(null);
+  const [conflict, setConflict] = (0, import_react11.useState)(null);
+  const [toast, setToast] = (0, import_react11.useState)(null);
+  const toastTimerRef = (0, import_react11.useRef)(null);
+  const [lastOpenError, setLastOpenError] = (0, import_react11.useState)("");
+  const [library, setLibrary] = (0, import_react11.useState)(null);
+  const libraryRef = (0, import_react11.useRef)(null);
+  const [showLibrary, setShowLibrary] = (0, import_react11.useState)(false);
+  const [libraryMounted, setLibraryMounted] = (0, import_react11.useState)(false);
+  const showLibraryRef = (0, import_react11.useRef)(false);
+  const [libraryRevision, setLibraryRevision] = (0, import_react11.useState)(0);
+  const [summaryJobs, setSummaryJobs] = (0, import_react11.useState)({});
+  const summaryJobsRef = (0, import_react11.useRef)(/* @__PURE__ */ new Map());
+  const summaryQueueRef = (0, import_react11.useRef)(null);
+  const summaryQueueResetRef = (0, import_react11.useRef)(null);
+  const runLibrarySummaryTaskRef = (0, import_react11.useRef)(null);
+  const memorySampleRef = (0, import_react11.useRef)(null);
+  const memoryLimitRef = (0, import_react11.useRef)(STARTUP_AUTO_CONCURRENCY);
+  const memoryReservationsRef = (0, import_react11.useRef)(/* @__PURE__ */ new Map());
+  const libraryImportOnlyRef = (0, import_react11.useRef)(false);
+  const [busy, setBusy] = (0, import_react11.useState)(null);
+  const busyRef = (0, import_react11.useRef)(null);
+  const [openingName, setOpeningName] = (0, import_react11.useState)("");
+  const [agentAsk, setAgentAsk] = (0, import_react11.useState)(null);
+  const agentHostRef = (0, import_react11.useRef)(agentHost);
+  const summaryRequestRef = (0, import_react11.useRef)({ seq: 0, controller: null });
+  const [summaryState, setSummaryState] = (0, import_react11.useState)({
     status: "idle",
     text: "",
     model: "",
     provider: "",
     error: "",
-    cached: false
+    cached: false,
+    fixed: false
   });
-  const [dragActive, setDragActive] = (0, import_react6.useState)(false);
-  const dragDepthRef = (0, import_react6.useRef)(0);
-  const fileInputRef = (0, import_react6.useRef)(null);
-  const lastDirRef = (0, import_react6.useRef)("");
-  const lossAcknowledgedRef = (0, import_react6.useRef)(false);
+  const [dragActive, setDragActive] = (0, import_react11.useState)(false);
+  const dragDepthRef = (0, import_react11.useRef)(0);
+  const fileInputRef = (0, import_react11.useRef)(null);
+  const lastDirRef = (0, import_react11.useRef)("");
+  const lossAcknowledgedRef = (0, import_react11.useRef)(false);
   selectedIdRef.current = selectedId;
   currentPageIdRef.current = currentPageId;
   toolRef.current = tool;
   activeTabIdRef.current = activeTabId;
   agentHostRef.current = agentHost;
+  libraryRef.current = library;
+  showLibraryRef.current = showLibrary;
   const activeAgentSessionId = tabs.find((tab) => tab.id === activeTabId)?.agentSessionId || null;
-  const surviveRef = (0, import_react6.useRef)(null);
+  const surviveRef = (0, import_react11.useRef)(null);
   surviveRef.current = {
     doc: docRef.current,
     pdfDoc: pdfDocRef.current,
@@ -57083,7 +61753,7 @@ function App({ agentHost } = {}) {
     scaleInfo,
     lossAcknowledged: lossAcknowledgedRef.current
   };
-  const showToast = (0, import_react6.useCallback)((text, kind = "info", duration) => {
+  const showToast = (0, import_react11.useCallback)((text, kind = "info", duration) => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     setToast({ text, kind, id: Date.now() });
     toastTimerRef.current = window.setTimeout(
@@ -57091,7 +61761,55 @@ function App({ agentHost } = {}) {
       duration || (kind === "error" ? 6e3 : 3400)
     );
   }, []);
-  const readDocumentText = (0, import_react6.useCallback)((targetPdf) => {
+  const rememberLibrary = (0, import_react11.useCallback)((nextLibrary, visible = Boolean(nextLibrary)) => {
+    const previousId = libraryRef.current?.id || "";
+    const nextId = nextLibrary?.id || "";
+    if (previousId !== nextId) summaryQueueResetRef.current?.();
+    libraryRef.current = nextLibrary;
+    setLibrary(nextLibrary);
+    const nextVisible = Boolean(nextLibrary) && visible;
+    showLibraryRef.current = nextVisible;
+    setShowLibrary(nextVisible);
+  }, []);
+  (0, import_react11.useEffect)(() => {
+    if (!library) {
+      setLibraryMounted(false);
+    } else if (showLibrary) {
+      setLibraryMounted(true);
+    }
+  }, [library, showLibrary]);
+  const returnToLibrary = (0, import_react11.useCallback)(() => {
+    if (!libraryRef.current) return;
+    showLibraryRef.current = true;
+    setShowLibrary(true);
+  }, []);
+  const createLocalLibrary = (0, import_react11.useCallback)(async (selectedPath, name5) => {
+    const result = name5 ? await libraryFetch("/libraries/create", jsonOptions("POST", { parentPath: selectedPath, name: name5 })) : await libraryFetch("/libraries/create-here", jsonOptions("POST", { path: selectedPath }));
+    rememberLibrary(result.library, true);
+    setLastOpenError("");
+    showToast(`已创建知识库「${result.library.name}」`, "success");
+    return result.library;
+  }, [rememberLibrary, showToast]);
+  const openLocalLibrary = (0, import_react11.useCallback)(async (path) => {
+    const result = await libraryFetch("/libraries/open", jsonOptions("POST", { path }));
+    rememberLibrary(result.library, true);
+    setLastOpenError("");
+    showToast(`已打开知识库「${result.library.name}」`, "success");
+    return result.library;
+  }, [rememberLibrary, showToast]);
+  const closeLocalLibrary = (0, import_react11.useCallback)(async () => {
+    const current = libraryRef.current;
+    if (!current) {
+      rememberLibrary(null, false);
+      return;
+    }
+    try {
+      await libraryFetch("/libraries/close", jsonOptions("POST", { id: current.id }));
+    } finally {
+      rememberLibrary(null, false);
+    }
+  }, [rememberLibrary]);
+  const readDocumentText = (0, import_react11.useCallback)((targetPdf) => {
     let pending = documentTextCache.get(targetPdf);
     if (!pending) {
       pending = collectDocumentText(targetPdf).catch((error2) => {
@@ -57102,33 +61820,78 @@ function App({ agentHost } = {}) {
     }
     return pending;
   }, []);
-  const runDocumentSummary = (0, import_react6.useCallback)(async (targetPdf, force = false) => {
+  const runDocumentSummary = (0, import_react11.useCallback)(async (targetPdf, force = false) => {
     if (!targetPdf) return;
     const request = summaryRequestRef.current;
     request.controller?.abort();
     const controller = new AbortController();
     const seq = request.seq + 1;
     summaryRequestRef.current = { seq, controller };
+    const owner = docRef.current;
+    const libraryId = owner?.libraryId || "";
+    const libraryDocumentId = owner?.libraryDocumentId || "";
+    const isLibraryDocument = Boolean(libraryId && libraryDocumentId);
     const cached = !force ? summaryCache.get(targetPdf) : null;
     if (cached) {
       setSummaryState({ status: "success", ...cached, error: "" });
       return;
     }
-    setSummaryState({ status: "loading", text: "", model: "", provider: "", error: "" });
+    setSummaryState({ status: "loading", text: "", model: "", provider: "", error: "", fixed: isLibraryDocument });
     try {
+      if (libraryId && libraryDocumentId && !force) {
+        const background = summaryJobsRef.current.get(`${libraryId}:${libraryDocumentId}`);
+        if (background) await background;
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        const saved = await libraryFetch(
+          `/libraries/summary?id=${encodeURIComponent(libraryId)}&documentId=${encodeURIComponent(libraryDocumentId)}`,
+          { cache: "no-store", signal: controller.signal }
+        );
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        if (saved.summary?.text) {
+          const next2 = {
+            text: saved.summary.text,
+            model: saved.summary.model || "",
+            provider: saved.summary.provider || "",
+            fixed: true
+          };
+          summaryCache.set(targetPdf, next2);
+          setSummaryState({ status: "success", ...next2, error: "" });
+          return;
+        }
+      }
       const collected = await readDocumentText(targetPdf);
       if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
       if (!collected.text) {
         throw new Error("这份 PDF 没有可提取的文字，可能是扫描件。当前版本不做 OCR，无法生成摘要。");
       }
-      const result = await requestDocumentSummary({
-        text: collected.text,
-        title: docRef.current?.name || "PDF 文档",
-        pageCount: collected.pageCount,
-        signal: controller.signal
-      });
-      if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
-      const next = { text: result.summary, model: result.model || "", provider: result.provider || "" };
+      let next;
+      if (libraryId && libraryDocumentId) {
+        const saved = await libraryFetch("/libraries/summary", jsonOptions("POST", {
+          id: libraryId,
+          documentId: libraryDocumentId,
+          text: collected.text,
+          title: owner.libraryTitle || owner.name || "PDF 文档",
+          pageCount: collected.pageCount,
+          force: Boolean(force)
+        }, { signal: controller.signal }));
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        if (!saved.summary?.text) throw new Error("知识库没有保存这次生成的摘要，请重试。");
+        next = {
+          text: saved.summary.text,
+          model: saved.summary.model || "",
+          provider: saved.summary.provider || "",
+          fixed: true
+        };
+      } else {
+        const result = await requestDocumentSummary({
+          text: collected.text,
+          title: owner?.name || "PDF 文档",
+          pageCount: collected.pageCount,
+          signal: controller.signal
+        });
+        if (controller.signal.aborted || summaryRequestRef.current.seq !== seq) return;
+        next = { text: result.summary, model: result.model || "", provider: result.provider || "" };
+      }
       summaryCache.set(targetPdf, next);
       setSummaryState({ status: "success", ...next, error: "" });
     } catch (error2) {
@@ -57138,18 +61901,165 @@ function App({ agentHost } = {}) {
         text: "",
         model: "",
         provider: "",
+        fixed: isLibraryDocument,
         error: error2?.message || "无法生成摘要，请稍后重试。"
       });
     }
   }, [readDocumentText]);
-  const refreshSummary = (0, import_react6.useCallback)(() => {
+  const refreshSummary = (0, import_react11.useCallback)(() => {
     if (pdfDocRef.current) runDocumentSummary(pdfDocRef.current, true);
   }, [runDocumentSummary]);
-  (0, import_react6.useEffect)(() => {
+  const generateLibrarySummary = (0, import_react11.useCallback)(async (libraryId, document2) => {
+    if (!libraryId || !document2?.id) return null;
+    const key2 = `${libraryId}:${document2.id}`;
+    let loadedPdf = null;
+    let workingDocument = document2;
+    try {
+      const isBibliographic = document2.source === "pdf" || document2.source === "citation";
+      const isIdentifiedFile = (document2.source === "markdown" || document2.source === "file") && Boolean(document2.doi || document2.pmid);
+      const hasAbstract = document2.hasAbstract ?? Boolean(document2.abstract);
+      const needsLookup = Boolean(!document2.metadataCheckedAt && (isBibliographic || isIdentifiedFile) && (!document2.pmid || !document2.authors || !document2.journal || !document2.publicationDate || !document2.doi || !hasAbstract));
+      if (needsLookup) {
+        try {
+          const enriched = await libraryFetch("/libraries/enrich", jsonOptions("POST", {
+            id: libraryId,
+            documentId: document2.id
+          }));
+          if (enriched.document) {
+            workingDocument = {
+              ...document2,
+              ...enriched.document,
+              groups: document2.groups || enriched.document.groups || [],
+              hasSummary: Boolean(document2.hasSummary)
+            };
+            if (libraryRef.current?.id === libraryId) {
+              setLibraryRevision((value) => value + 1);
+            }
+          }
+        } catch (error2) {
+          console.warn("[PDF Studio] 自动补全文献信息失败，继续生成文章总结：", error2);
+        }
+        if (libraryRef.current?.id !== libraryId) return null;
+      }
+      if (workingDocument.hasPdf === false || workingDocument.hasSummary) {
+        if (libraryRef.current?.id === libraryId) {
+          setSummaryJobs((prev) => ({ ...prev, [key2]: { status: "success", message: "" } }));
+        }
+        return workingDocument;
+      }
+      const query = new URLSearchParams({ id: libraryId, documentId: document2.id });
+      const fileResponse = await fetch(`${API_ROOT4}/libraries/file?${query.toString()}`, { cache: "no-store" });
+      if (!fileResponse.ok) {
+        const body = await fileResponse.json().catch(() => ({}));
+        throw new Error(body.error || `无法读取 PDF（HTTP ${fileResponse.status}）。`);
+      }
+      const bytes = new Uint8Array(await fileResponse.arrayBuffer());
+      loadedPdf = await loadPdfjsDocument(bytes);
+      const collected = await collectDocumentText(loadedPdf);
+      if (!collected.text) throw new Error("这份 PDF 没有可提取的文字，可能是扫描件，无法自动生成文章总结。");
+      const saved = await libraryFetch("/libraries/summary", jsonOptions("POST", {
+        id: libraryId,
+        documentId: document2.id,
+        text: collected.text,
+        title: workingDocument.title || workingDocument.originalName || "PDF 文档",
+        pageCount: collected.pageCount || workingDocument.pageCount || 0,
+        force: false
+      }));
+      if (!saved.summary?.text) throw new Error("知识库没有保存这次生成的文章总结。");
+      if (libraryRef.current?.id !== libraryId) return null;
+      setSummaryJobs((prev) => ({ ...prev, [key2]: { status: "success", message: "" } }));
+      setLibraryRevision((value) => value + 1);
+      return saved.summary;
+    } catch (error2) {
+      if (libraryRef.current?.id === libraryId) {
+        setSummaryJobs((prev) => ({ ...prev, [key2]: { status: "error", message: describeError(error2) } }));
+        console.warn("[PDF Studio] 自动生成文章总结失败：", error2);
+      }
+      return null;
+    } finally {
+      try {
+        await destroyPdfjsDocument(loadedPdf);
+      } catch {
+      }
+    }
+  }, []);
+  runLibrarySummaryTaskRef.current = generateLibrarySummary;
+  if (!summaryQueueRef.current) {
+    summaryQueueRef.current = createSummaryQueue({
+      limit: STARTUP_AUTO_CONCURRENCY,
+      getLimit: () => memoryLimitRef.current,
+      canStart: (entry) => {
+        const reserved = [...memoryReservationsRef.current.values()].reduce((sum2, value) => sum2 + value, 0);
+        return hasMemoryForTask(
+          memorySampleRef.current,
+          reserved,
+          estimateTaskMemoryBytes(entry.payload.document)
+        );
+      },
+      runner: (entry) => {
+        const reservedBytes = estimateTaskMemoryBytes(entry.payload.document);
+        memoryReservationsRef.current.set(entry.key, reservedBytes);
+        return Promise.resolve(runLibrarySummaryTaskRef.current(entry.payload.libraryId, entry.payload.document)).finally(() => {
+          memoryReservationsRef.current.delete(entry.key);
+          summaryQueueRef.current?.poke();
+        });
+      },
+      onStart: (entry) => setSummaryJobs((prev) => ({
+        ...prev,
+        [entry.key]: { status: "loading", message: "" }
+      })),
+      onFinish: (entry) => {
+        summaryJobsRef.current.delete(entry.key);
+      }
+    });
+  }
+  summaryQueueResetRef.current = () => {
+    summaryQueueRef.current?.clearWaiting();
+    summaryJobsRef.current.clear();
+    setSummaryJobs({});
+  };
+  const ensureLibrarySummary = (0, import_react11.useCallback)((libraryId, document2) => {
+    if (!libraryId || !document2?.id) return null;
+    const key2 = `${libraryId}:${document2.id}`;
+    const pending = summaryJobsRef.current.get(key2);
+    if (pending) return pending;
+    setSummaryJobs((prev) => ({ ...prev, [key2]: { status: "queued", message: "" } }));
+    const promise = summaryQueueRef.current.enqueue(key2, { libraryId, document: document2 });
+    summaryJobsRef.current.set(key2, promise);
+    return promise;
+  }, []);
+  (0, import_react11.useEffect)(() => {
+    let active = true;
+    const readMemory = async () => {
+      try {
+        const response = await fetch(`${API_ROOT4}/libraries/memory`, { cache: "no-store" });
+        if (!response.ok) return;
+        const host = await response.json();
+        if (!active || !host?.ok) return;
+        const heap = window.performance?.memory;
+        const sample = {
+          ...host,
+          jsHeapUsed: Number(heap?.usedJSHeapSize) || 0,
+          jsHeapLimit: Number(heap?.jsHeapSizeLimit) || 0
+        };
+        memorySampleRef.current = sample;
+        memoryLimitRef.current = computeMemoryConcurrency(sample);
+        summaryQueueRef.current?.poke();
+      } catch {
+      }
+    };
+    void readMemory();
+    const timer = window.setInterval(readMemory, 2e3);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+  (0, import_react11.useEffect)(() => {
     if (!pdfDoc) {
       summaryRequestRef.current.controller?.abort();
       summaryRequestRef.current.seq += 1;
-      setSummaryState({ status: "idle", text: "", model: "", provider: "", error: "" });
+      setSummaryState({ status: "idle", text: "", model: "", provider: "", error: "", fixed: false });
       return void 0;
     }
     runDocumentSummary(pdfDoc, false);
@@ -57158,7 +62068,7 @@ function App({ agentHost } = {}) {
       summaryRequestRef.current.seq += 1;
     };
   }, [pdfDoc, runDocumentSummary]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (!activeAgentSessionId || !pdfDoc) return void 0;
     const controller = new AbortController();
     const targetTitle = doc?.name || "PDF 文档";
@@ -57182,37 +62092,60 @@ function App({ agentHost } = {}) {
     })();
     return () => controller.abort();
   }, [activeAgentSessionId, pdfDoc, doc?.name, readDocumentText]);
-  const askAgent = (0, import_react6.useCallback)((text) => {
+  const askAgent = (0, import_react11.useCallback)((text) => {
     const value = String(text || "").trim().slice(0, 12e3);
     if (!value) return;
     setAgentAsk({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, text: value });
     setShowProps(true);
   }, []);
-  (0, import_react6.useEffect)(() => () => {
+  (0, import_react11.useEffect)(() => () => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     const current = captureActiveTab();
+    const activeLibrary = libraryRef.current;
     if (current) {
       const snapshotTabs = tabsRef.current.map((tab) => tab.id === current.id ? current : tab);
-      panelDraft = { tabs: snapshotTabs, activeTabId: current.id };
+      panelDraft = {
+        tabs: snapshotTabs,
+        activeTabId: current.id,
+        library: activeLibrary,
+        showLibrary: Boolean(activeLibrary && showLibraryRef.current)
+      };
+    } else if (activeLibrary && showLibraryRef.current) {
+      panelDraft = { tabs: [], activeTabId: null, library: activeLibrary, showLibrary: true };
     } else {
       panelDraft = null;
     }
   }, []);
-  const applyEdit = (0, import_react6.useCallback)((next) => {
+  (0, import_react11.useEffect)(() => {
+    const onPageHide = () => {
+      const current = libraryRef.current;
+      if (current?.kind !== "temporary") return;
+      fetch(API_ROOT4 + "/libraries/close", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: current.id }),
+        keepalive: true
+      }).catch(() => {
+      });
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, []);
+  const applyEdit = (0, import_react11.useCallback)((next) => {
     editRef.current = next;
     setEdit(next);
   }, []);
-  const isDirty = (0, import_react6.useCallback)(() => {
+  const isDirty = (0, import_react11.useCallback)(() => {
     if (!editRef.current) return false;
     return JSON.stringify(editRef.current) !== baselineRef.current;
   }, []);
-  const loadMeta = (0, import_react6.useCallback)(async () => {
+  const loadMeta = (0, import_react11.useCallback)(async () => {
     setBootState("loading");
     setBootError("");
     try {
-      const response = await fetch(API_ROOT2 + "/meta", { cache: "no-store" });
+      const response = await fetch(API_ROOT4 + "/meta", { cache: "no-store" });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.ok) throw new Error(body.error || "PDF 工作室的本地服务没有响应。");
+      if (!response.ok || !body.ok) throw new Error(body.error || "PDF 知识库的本地服务没有响应。");
       setMeta(body);
       setBootState("ready");
     } catch (error2) {
@@ -57220,17 +62153,17 @@ function App({ agentHost } = {}) {
       setBootState("error");
     }
   }, []);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     void loadMeta();
   }, [loadMeta]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (bootState !== "ready" || typeof document === "undefined" || !document.fonts?.load) return;
     document.fonts.load('400 16px "PDF Studio Noto"').catch(() => {
     });
     document.fonts.load('700 16px "PDF Studio Noto"').catch(() => {
     });
   }, [bootState]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (bootState !== "ready") return void 0;
     let idleId = null;
     let timer = null;
@@ -57248,15 +62181,15 @@ function App({ agentHost } = {}) {
       if (timer !== null) window.clearTimeout(timer);
     };
   }, [bootState]);
-  const beginBusy = (0, import_react6.useCallback)((kind) => {
+  const beginBusy = (0, import_react11.useCallback)((kind) => {
     busyRef.current = kind;
     setBusy(kind);
   }, []);
-  const endBusy = (0, import_react6.useCallback)(() => {
+  const endBusy = (0, import_react11.useCallback)(() => {
     busyRef.current = null;
     setBusy(null);
   }, []);
-  const bumpHistory = (0, import_react6.useCallback)(() => setHistoryVersion((v2) => v2 + 1), []);
+  const bumpHistory = (0, import_react11.useCallback)(() => setHistoryVersion((v2) => v2 + 1), []);
   const captureActiveTab = () => {
     const id = activeTabIdRef.current;
     if (!id || !docRef.current || !editRef.current || !pdfDocRef.current) return null;
@@ -57292,7 +62225,7 @@ function App({ agentHost } = {}) {
     setTabs(next);
     return next;
   };
-  const commit = (0, import_react6.useCallback)((updater, options = {}) => {
+  const commit = (0, import_react11.useCallback)((updater, options = {}) => {
     const previous = editRef.current;
     if (!previous) return false;
     const next = typeof updater === "function" ? updater(previous) : updater;
@@ -57317,13 +62250,13 @@ function App({ agentHost } = {}) {
     bumpHistory();
     return true;
   }, [applyEdit, bumpHistory]);
-  const resetHistory = (0, import_react6.useCallback)(() => {
+  const resetHistory = (0, import_react11.useCallback)(() => {
     historyRef.current = { past: [], future: [] };
     coalesceRef.current = { key: null, time: 0 };
     dragBaseRef.current = null;
     bumpHistory();
   }, [bumpHistory]);
-  const clearEditorState = (0, import_react6.useCallback)(() => {
+  const clearEditorState = (0, import_react11.useCallback)(() => {
     panelDraft = null;
     surviveRef.current = null;
     docRef.current = null;
@@ -57361,14 +62294,12 @@ function App({ agentHost } = {}) {
       try {
         clearPageBitmapCache(pdf);
         destroyPdfiumDocument(pdf);
-        const result = pdf.destroy?.();
-        if (result?.catch) result.catch(() => {
-        });
+        void destroyPdfjsDocument(pdf);
       } catch {
       }
     }, 0);
   };
-  const activateTab = (0, import_react6.useCallback)((tab) => {
+  const activateTab = (0, import_react11.useCallback)((tab) => {
     if (!tab?.doc || !tab.edit || !tab.pdfDoc) return;
     activeTabIdRef.current = tab.id;
     setActiveTabId(tab.id);
@@ -57407,7 +62338,7 @@ function App({ agentHost } = {}) {
     setLastOpenError("");
     bumpHistory();
   }, [bumpHistory]);
-  const switchTab = (0, import_react6.useCallback)((tabId) => {
+  const switchTab = (0, import_react11.useCallback)((tabId) => {
     if (busyRef.current) return false;
     if (tabId === activeTabIdRef.current) return true;
     const records = flushActiveTab();
@@ -57417,7 +62348,7 @@ function App({ agentHost } = {}) {
     activateTab(target);
     return true;
   }, [activateTab]);
-  const closeTabNow = (0, import_react6.useCallback)((tabId, message = "已关闭 PDF 标签。") => {
+  const closeTabNow = (0, import_react11.useCallback)((tabId, message = "已关闭 PDF 标签。") => {
     const records = tabsRef.current;
     const index = records.findIndex((tab) => tab.id === tabId);
     if (index < 0) return;
@@ -57439,6 +62370,15 @@ function App({ agentHost } = {}) {
         activeTabIdRef.current = null;
         setActiveTabId(null);
         clearEditorState();
+        const closingLibrary = libraryRef.current;
+        if (closingLibrary?.kind === "temporary") {
+          rememberLibrary(null, false);
+          void libraryFetch("/libraries/close", jsonOptions("POST", { id: closingLibrary.id })).catch(() => {
+          });
+        } else if (closingLibrary) {
+          showLibraryRef.current = true;
+          setShowLibrary(true);
+        }
       }
     }
     if (closingAgentSessionId) {
@@ -57451,8 +62391,8 @@ function App({ agentHost } = {}) {
     }
     destroyPdfLater(target.pdfDoc);
     showToast(message, "info");
-  }, [activateTab, clearEditorState, showToast]);
-  const requestCloseTab = (0, import_react6.useCallback)((tabId) => {
+  }, [activateTab, clearEditorState, rememberLibrary, showToast]);
+  const requestCloseTab = (0, import_react11.useCallback)((tabId) => {
     if (busyRef.current) return;
     const records = tabsRef.current;
     const tab = records.find((item) => item.id === tabId);
@@ -57471,9 +62411,23 @@ function App({ agentHost } = {}) {
     }
     setCloseDialog(tabId);
   }, [closeTabNow, isDirty, switchTab]);
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     const draft = panelDraft;
-    if (!draft || !Array.isArray(draft.tabs) || !draft.tabs.length) return;
+    if (!draft) return;
+    if (draft.library) {
+      libraryRef.current = draft.library;
+      setLibrary(draft.library);
+      const restoreLibraryView = Boolean(draft.showLibrary);
+      showLibraryRef.current = restoreLibraryView;
+      setShowLibrary(restoreLibraryView);
+    }
+    if (!Array.isArray(draft.tabs) || !draft.tabs.length) {
+      if (draft.library) {
+        showLibraryRef.current = true;
+        setShowLibrary(true);
+      }
+      return;
+    }
     const records = draft.tabs.filter((tab) => tab?.doc && tab?.edit && tab?.pdfDoc).map((tab) => tab.agentSessionId ? tab : { ...tab, agentSessionId: makeId("agent") });
     if (!records.length) return;
     tabsRef.current = records;
@@ -57484,21 +62438,21 @@ function App({ agentHost } = {}) {
       showToast(`已恢复 ${records.length} 个标签页，并保留了未保存的修改。`, "info", 4600);
     }
   }, [activateTab, showToast]);
-  const ensureCurrentPage = (0, import_react6.useCallback)((target) => {
+  const ensureCurrentPage = (0, import_react11.useCallback)((target) => {
     const currentId = currentPageIdRef.current;
     if (target.pages.some((page) => page.id === currentId)) return;
     const fallback = target.pages[0]?.id || null;
     currentPageIdRef.current = fallback;
     setCurrentPageId(fallback);
   }, []);
-  const restoreHistory = (0, import_react6.useCallback)((target, id) => {
+  const restoreHistory = (0, import_react11.useCallback)((target, id) => {
     applyEdit(target);
     ensureCurrentPage(target);
     setSelectedId((current) => current && target.annotations.some((ann) => ann.id === id) ? current : null);
     coalesceRef.current = { key: null, time: 0 };
     bumpHistory();
   }, [applyEdit, ensureCurrentPage, bumpHistory]);
-  const undo = (0, import_react6.useCallback)(() => {
+  const undo = (0, import_react11.useCallback)(() => {
     if (busyRef.current || !editRef.current) return;
     const history = historyRef.current;
     if (!history.past.length) return;
@@ -57507,7 +62461,7 @@ function App({ agentHost } = {}) {
     history.future = [editRef.current, ...history.future].slice(0, MAX_HISTORY);
     restoreHistory(previous, selectedIdRef.current);
   }, [restoreHistory]);
-  const redo = (0, import_react6.useCallback)(() => {
+  const redo = (0, import_react11.useCallback)(() => {
     if (busyRef.current || !editRef.current) return;
     const history = historyRef.current;
     if (!history.future.length) return;
@@ -57516,7 +62470,7 @@ function App({ agentHost } = {}) {
     history.past = [...history.past.slice(-(MAX_HISTORY - 1)), editRef.current];
     restoreHistory(next, selectedIdRef.current);
   }, [restoreHistory]);
-  const addDocumentTab = (0, import_react6.useCallback)(async (payload, info, nextPdf) => {
+  const addDocumentTab = (0, import_react11.useCallback)(async (payload, info, nextPdf) => {
     primeDocumentText(nextPdf);
     const pages2 = Array.from({ length: info.pageCount }, (_2, index) => ({
       id: makeId("page"),
@@ -57528,10 +62482,28 @@ function App({ agentHost } = {}) {
       importedAnnotations = await readPdfMarkupAnnotations(nextPdf, pages2);
     } catch {
     }
+    const meta2 = { ...info.meta };
+    if (info.encrypted) {
+      try {
+        const { info: pdfInfo } = await nextPdf.getMetadata();
+        const fields = {
+          title: "Title",
+          author: "Author",
+          subject: "Subject",
+          keywords: "Keywords",
+          creator: "Creator",
+          producer: "Producer"
+        };
+        for (const [field, pdfField] of Object.entries(fields)) {
+          if (!meta2[field] && typeof pdfInfo?.[pdfField] === "string") meta2[field] = pdfInfo[pdfField];
+        }
+      } catch {
+      }
+    }
     const nextEdit = {
       pages: pages2,
       annotations: importedAnnotations,
-      meta: { ...info.meta }
+      meta: meta2
     };
     const nextDoc = {
       bytes: payload.bytes,
@@ -57541,9 +62513,16 @@ function App({ agentHost } = {}) {
       size: payload.size ?? payload.bytes.byteLength,
       modifiedAt: payload.modifiedAt || null,
       pageCount: info.pageCount,
-      features: info.features || { outlines: false, forms: false }
+      features: info.features || { outlines: false, forms: false },
+      libraryId: payload.libraryId || null,
+      libraryDocumentId: payload.libraryDocumentId || null,
+      libraryPath: payload.libraryPath || null,
+      libraryTitle: payload.libraryTitle || "",
+      libraryAuthors: payload.libraryAuthors || ""
     };
     const live = surviveRef.current || {};
+    const requestedPage = Math.trunc(Number(payload.initialPage));
+    const initialPageIndex = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.min(pages2.length - 1, requestedPage - 1) : 0;
     const initialTab = {
       id: makeId("tab"),
       agentSessionId: makeId("agent"),
@@ -57552,7 +62531,7 @@ function App({ agentHost } = {}) {
       edit: nextEdit,
       baseline: JSON.stringify(nextEdit),
       history: { past: [], future: [] },
-      currentPageId: pages2[0]?.id || null,
+      currentPageId: pages2[initialPageIndex]?.id || null,
       tool: "select",
       selectedId: null,
       styles: live.styles || DEFAULT_STYLES,
@@ -57571,17 +62550,97 @@ function App({ agentHost } = {}) {
     activateTab(initialTab);
     if (payload.path) lastDirRef.current = parentDir(payload.path);
   }, [activateTab]);
-  const openFileObject = (0, import_react6.useCallback)(async (file) => {
-    if (!file || busyRef.current) return;
-    const maxBytes2 = meta?.limits?.maxFileBytes || 200 * 1024 * 1024;
-    if (file.size > maxBytes2) {
-      const message = `这个文件超过 ${Math.round(maxBytes2 / 1024 / 1024)} MB 上限，无法打开。`;
-      setLastOpenError(message);
-      showToast(message, "error");
+  const openLibraryDocument = (0, import_react11.useCallback)(async (libraryDocument, options = {}) => {
+    const owner = libraryRef.current;
+    if (!owner) throw new Error("请先打开一个知识库。");
+    if (!libraryDocument || busyRef.current) throw new Error("正在处理另一个操作，请稍候。");
+    const alreadyOpen = flushActiveTab().find((tab) => tab.doc?.libraryId === owner.id && tab.doc?.libraryDocumentId === libraryDocument.id);
+    if (alreadyOpen) {
+      let jumpedPageId = null;
+      const requestedPage = Math.trunc(Number(options.initialPage));
+      if (Number.isFinite(requestedPage) && requestedPage > 0) {
+        const index = Math.min(alreadyOpen.edit.pages.length - 1, requestedPage - 1);
+        const pageId = alreadyOpen.edit.pages[index]?.id;
+        if (pageId) {
+          jumpedPageId = pageId;
+          const updatedTabs = tabsRef.current.map((tab) => tab.id === alreadyOpen.id ? { ...tab, currentPageId: pageId, selectedId: null } : tab);
+          tabsRef.current = updatedTabs;
+          setTabs(updatedTabs);
+        }
+      }
+      const switched = switchTab(alreadyOpen.id);
+      if (switched && jumpedPageId) {
+        currentPageIdRef.current = jumpedPageId;
+        setCurrentPageId(jumpedPageId);
+        selectedIdRef.current = null;
+        setSelectedId(null);
+      }
+      showLibraryRef.current = false;
+      setShowLibrary(false);
       return;
     }
-    if (!/\.pdf$/i.test(file.name || "") && file.type !== "application/pdf") {
-      showToast("请选择 PDF 文件（.pdf）。", "error");
+    beginBusy("opening");
+    setOpeningName(libraryDocument.title || libraryDocument.originalName || "PDF");
+    setLastOpenError("");
+    let nextPdf = null;
+    let loadingPdf = null;
+    try {
+      const query = new URLSearchParams({ id: owner.id, documentId: libraryDocument.id });
+      const response = await fetch(`${API_ROOT4}/libraries/file?${query.toString()}`, { cache: "no-store" });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || `无法打开这篇文献（HTTP ${response.status}）。`);
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      loadingPdf = loadPdfjsDocument(bytes);
+      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(bytes), loadingPdf]);
+      nextPdf = loadedPdf;
+      loadingPdf = null;
+      if (!info.pageCount) throw new Error("这个 PDF 没有可显示的页面。");
+      const name5 = decodeHeader(response.headers.get("x-pdf-name")) || libraryDocument.originalName || `${libraryDocument.title || "未命名"}.pdf`;
+      const revision = response.headers.get("x-pdf-revision") || null;
+      const modifiedAt = decodeHeader(response.headers.get("x-pdf-modified")) || null;
+      const sizeHeader = Number(response.headers.get("x-pdf-size"));
+      const managedPath = libraryPdfPath(owner, libraryDocument);
+      await addDocumentTab({
+        bytes,
+        name: name5,
+        path: managedPath,
+        revision,
+        size: Number.isFinite(sizeHeader) ? sizeHeader : bytes.byteLength,
+        modifiedAt,
+        libraryId: owner.id,
+        libraryDocumentId: libraryDocument.id,
+        libraryPath: managedPath,
+        libraryTitle: libraryDocument.title || "",
+        libraryAuthors: libraryDocument.authors || "",
+        initialPage: options.initialPage
+      }, info, nextPdf);
+      nextPdf = null;
+      showLibraryRef.current = false;
+      setShowLibrary(false);
+      showToast(`已打开 ${libraryDocument.title || name5}`, "success");
+    } catch (error2) {
+      if (loadingPdf) destroyPdfjsWhenReady(loadingPdf);
+      if (nextPdf) {
+        try {
+          await destroyPdfjsDocument(nextPdf);
+        } catch {
+        }
+      }
+      const message = describeError(error2);
+      setLastOpenError(message);
+      throw new Error(message);
+    } finally {
+      endBusy();
+    }
+  }, [addDocumentTab, beginBusy, endBusy, showToast, switchTab]);
+  const openFileObject = (0, import_react11.useCallback)(async (file, options = {}) => {
+    if (!file || busyRef.current) return;
+    const lowerName = String(file.name || "").toLowerCase();
+    const isCitationFile = /\.(ris|nbib|bib|enw|citation|json|txt)$/i.test(lowerName);
+    if (isCitationFile && !libraryRef.current) {
+      showToast("请先新建或打开知识库，再导入引用文件。", "info");
       return;
     }
     beginBusy("opening");
@@ -57589,31 +62648,119 @@ function App({ agentHost } = {}) {
     setLastOpenError("");
     let nextPdf = null;
     let loadingPdf = null;
+    let temporaryLibrary = null;
     try {
+      let targetLibrary = libraryRef.current;
+      if (!targetLibrary) {
+        const created = await libraryFetch("/libraries/temporary", { method: "POST" });
+        targetLibrary = created.library;
+        temporaryLibrary = targetLibrary;
+        rememberLibrary(targetLibrary, false);
+      }
+      if (isCitationFile) {
+        const saved = await libraryFetch(
+          `/libraries/import-citations?id=${encodeURIComponent(targetLibrary.id)}`,
+          jsonOptions("POST", {
+            text: await file.text(),
+            fileName: file.name || "citations.ris"
+          })
+        );
+        const total = Array.isArray(saved.documents) ? saved.documents.length : 0;
+        setLibraryRevision((value) => value + 1);
+        showToast(
+          saved.duplicates ? `已加入 ${total} 条引用记录；${saved.duplicates} 条已经存在。` : `已加入 ${total} 条引用记录（仅题录，暂无 PDF）。`,
+          "success"
+        );
+        return;
+      }
       const bytes = new Uint8Array(await file.arrayBuffer());
-      loadingPdf = loadPdfjsDocument(bytes);
-      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(bytes), loadingPdf]);
+      const uploadQuery = new URLSearchParams({
+        id: targetLibrary.id,
+        filename: file.name || "未命名.pdf"
+      });
+      const uploadResponse = await fetch(`${API_ROOT4}/libraries/import-upload?${uploadQuery.toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: bytes
+      });
+      const uploadBody = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || !uploadBody.ok) {
+        throw new Error(uploadBody.error || `导入知识库失败（HTTP ${uploadResponse.status}）。`);
+      }
+      const libraryDocument = uploadBody.document;
+      const importKind = uploadBody.kind || libraryDocument.source || "file";
+      const isPdfImport = importKind === "pdf" && libraryDocument.hasPdf !== false;
+      if (options.importOnly || !isPdfImport) {
+        setLibraryRevision((value) => value + 1);
+        if (isPdfImport && !libraryDocument.hasSummary) {
+          void ensureLibrarySummary(targetLibrary.id, libraryDocument);
+        }
+        const label = libraryDocument.title || libraryDocument.originalName || file.name || "文件";
+        if (isPdfImport && libraryDocument.hasSummary) {
+          showToast(`已加入知识库：${label}`, "success");
+        } else if (isPdfImport) {
+          showToast(`已导入知识库：${label}；文章总结正在后台生成。`, "success");
+        } else {
+          showToast(libraryDocument.duplicate ? `知识库中已有：${label}` : `已导入知识库：${label}`, "success");
+        }
+        if (!options.importOnly) {
+          showLibraryRef.current = true;
+          setShowLibrary(true);
+        }
+        return;
+      }
+      const storedQuery = new URLSearchParams({ id: targetLibrary.id, documentId: libraryDocument.id });
+      const storedResponse = await fetch(`${API_ROOT4}/libraries/file?${storedQuery.toString()}`, { cache: "no-store" });
+      if (!storedResponse.ok) {
+        const body = await storedResponse.json().catch(() => ({}));
+        throw new Error(body.error || `无法打开导入后的文献（HTTP ${storedResponse.status}）。`);
+      }
+      const storedBytes = new Uint8Array(await storedResponse.arrayBuffer());
+      loadingPdf = loadPdfjsDocument(storedBytes);
+      const [info, loadedPdf] = await Promise.all([inspectSourcePdf(storedBytes), loadingPdf]);
       nextPdf = loadedPdf;
       loadingPdf = null;
       if (!info.pageCount) throw new Error("这个 PDF 没有可显示的页面。");
+      const name5 = decodeHeader(storedResponse.headers.get("x-pdf-name")) || file.name || "未命名.pdf";
+      const revision = storedResponse.headers.get("x-pdf-revision") || null;
+      const modifiedAt = decodeHeader(storedResponse.headers.get("x-pdf-modified")) || null;
+      const sizeHeader = Number(storedResponse.headers.get("x-pdf-size"));
+      const managedPath = libraryPdfPath(targetLibrary, libraryDocument);
       await addDocumentTab({
-        bytes,
-        name: file.name || "未命名.pdf",
-        path: null,
-        revision: null,
-        size: file.size,
-        modifiedAt: file.lastModified ? new Date(file.lastModified).toISOString() : null
+        bytes: storedBytes,
+        name: name5,
+        // A temporary library is an internal reading session, not a save
+        // destination. Keep its managed path for loading and summary storage,
+        // but leave doc.path empty so Save / Save-and-close keep the original
+        // untitled-PDF behaviour: choose an external file before closing.
+        path: targetLibrary.kind === "temporary" ? null : managedPath,
+        revision,
+        size: Number.isFinite(sizeHeader) ? sizeHeader : storedBytes.byteLength,
+        modifiedAt,
+        libraryId: targetLibrary.id,
+        libraryDocumentId: libraryDocument.id,
+        libraryPath: managedPath,
+        libraryTitle: libraryDocument.title || "",
+        libraryAuthors: libraryDocument.authors || ""
       }, info, nextPdf);
       nextPdf = null;
-      showToast(`已打开 ${file.name || "PDF"}`, "success");
+      showToast(libraryDocument.duplicate ? `已打开 ${name5}` : `已打开并加入知识库：${name5}`, "success");
     } catch (error2) {
-      if (loadingPdf) loadingPdf.then((pdf) => pdf.destroy()).catch(() => {
-      });
+      if (loadingPdf) destroyPdfjsWhenReady(loadingPdf);
       if (nextPdf) {
         try {
-          await nextPdf.destroy();
+          await destroyPdfjsDocument(nextPdf);
         } catch {
         }
+      }
+      if (temporaryLibrary && libraryRef.current?.id === temporaryLibrary.id) {
+        rememberLibrary(null, false);
+        await fetch(API_ROOT4 + "/libraries/close", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: temporaryLibrary.id })
+        }).catch(() => {
+        });
       }
       const message = describeError(error2);
       setLastOpenError(message);
@@ -57621,8 +62768,8 @@ function App({ agentHost } = {}) {
     } finally {
       endBusy();
     }
-  }, [addDocumentTab, beginBusy, endBusy, meta, showToast]);
-  const openPath = (0, import_react6.useCallback)(async (path) => {
+  }, [addDocumentTab, beginBusy, endBusy, ensureLibrarySummary, rememberLibrary, showToast]);
+  const openPath = (0, import_react11.useCallback)(async (path) => {
     if (!path || busyRef.current) return;
     const existing = flushActiveTab().find((tab) => tab.doc?.path && normalizeFileKey(tab.doc.path) === normalizeFileKey(path));
     if (existing) {
@@ -57636,7 +62783,7 @@ function App({ agentHost } = {}) {
     let nextPdf = null;
     let loadingPdf = null;
     try {
-      const response = await fetch(API_ROOT2 + "/file?path=" + encodeURIComponent(path), { cache: "no-store" });
+      const response = await fetch(API_ROOT4 + "/file?path=" + encodeURIComponent(path), { cache: "no-store" });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.error || `无法打开这个文件（HTTP ${response.status}）。`);
@@ -57664,11 +62811,10 @@ function App({ agentHost } = {}) {
       lastDirRef.current = parentDir(openedPath);
       showToast(`已打开 ${name5}`, "success");
     } catch (error2) {
-      if (loadingPdf) loadingPdf.then((pdf) => pdf.destroy()).catch(() => {
-      });
+      if (loadingPdf) destroyPdfjsWhenReady(loadingPdf);
       if (nextPdf) {
         try {
-          await nextPdf.destroy();
+          await destroyPdfjsDocument(nextPdf);
         } catch {
         }
       }
@@ -57679,12 +62825,12 @@ function App({ agentHost } = {}) {
       endBusy();
     }
   }, [addDocumentTab, beginBusy, endBusy, showToast, switchTab]);
-  const defaultOpenDir = (0, import_react6.useCallback)(() => {
+  const defaultOpenDir = (0, import_react11.useCallback)(() => {
     if (docRef.current?.path) return parentDir(docRef.current.path);
     if (lastDirRef.current) return lastDirRef.current;
     return meta?.homedir || meta?.cwd || "";
   }, [meta]);
-  const openBrowser = (0, import_react6.useCallback)((mode, options = {}) => {
+  const openBrowser = (0, import_react11.useCallback)((mode, options = {}) => {
     setFileBrowser({
       mode,
       initialPath: options.initialPath ?? defaultOpenDir(),
@@ -57692,15 +62838,53 @@ function App({ agentHost } = {}) {
       closeOnSuccess: Boolean(options.closeOnSuccess)
     });
   }, [defaultOpenDir]);
-  const requestOpen = (0, import_react6.useCallback)(() => {
+  const requestOpen = (0, import_react11.useCallback)(() => {
     if (busyRef.current || !meta) return;
     openBrowser("open");
   }, [meta, openBrowser]);
-  const onPickOpen = (0, import_react6.useCallback)((path) => {
+  const onPickOpen = (0, import_react11.useCallback)(async (path) => {
     setFileBrowser(null);
-    void openPath(path);
-  }, [openPath]);
-  const buildOutputFor = (0, import_react6.useCallback)(async (editSnapshot, docSnapshot) => {
+    const owner = libraryRef.current;
+    if (!owner) {
+      void openPath(path);
+      return;
+    }
+    if (/\.(ris|nbib|bib|enw|citation|json|txt)$/i.test(path || "")) {
+      beginBusy("opening");
+      try {
+        const saved = await libraryFetch(
+          "/libraries/import-citations",
+          jsonOptions("POST", { id: owner.id, path })
+        );
+        setLibraryRevision((value) => value + 1);
+        showToast(`已加入 ${saved.documents?.length || 0} 条引用记录（仅题录，暂无 PDF）。`, "success");
+      } catch (error2) {
+        const message = describeError(error2);
+        setLastOpenError(message);
+        showToast(message, "error");
+      } finally {
+        endBusy();
+      }
+      return;
+    }
+    try {
+      const imported = await libraryFetch("/libraries/import", jsonOptions("POST", { id: owner.id, path }));
+      const importedDocument = imported.document;
+      if (imported.kind === "pdf" || importedDocument?.source === "pdf") {
+        await openLibraryDocument(importedDocument);
+        return;
+      }
+      setLibraryRevision((value) => value + 1);
+      const label = importedDocument?.title || importedDocument?.originalName || baseName(path);
+      const prefix2 = imported.kind === "markdown" ? "已导入 Markdown：" : "已导入知识库：";
+      showToast(importedDocument?.duplicate ? `知识库中已有：${label}` : `${prefix2}${label}`, "success");
+    } catch (error2) {
+      const message = describeError(error2);
+      setLastOpenError(message);
+      showToast(message, "error");
+    }
+  }, [beginBusy, endBusy, openLibraryDocument, openPath, showToast]);
+  const buildOutputFor = (0, import_react11.useCallback)(async (editSnapshot, docSnapshot) => {
     return buildEditedPdf({
       sourceBytes: docSnapshot.bytes,
       present: editSnapshot,
@@ -57709,7 +62893,7 @@ function App({ agentHost } = {}) {
       fontSubset: false
     });
   }, []);
-  const guardStructureLoss = (0, import_react6.useCallback)((action) => {
+  const guardStructureLoss = (0, import_react11.useCallback)((action) => {
     const kinds = lossyStructureKinds(docRef.current, editRef.current);
     if (!kinds) {
       lossAcknowledgedRef.current = false;
@@ -57733,7 +62917,7 @@ function App({ agentHost } = {}) {
       }
     });
   }, []);
-  const saveToPath = (0, import_react6.useCallback)(async (targetPath, options = {}) => {
+  const saveToPath = (0, import_react11.useCallback)(async (targetPath, options = {}) => {
     const currentDoc = docRef.current;
     const editAtStart = editRef.current;
     if (!currentDoc || !editAtStart || busyRef.current) return;
@@ -57749,25 +62933,54 @@ function App({ agentHost } = {}) {
       const params = new URLSearchParams({ path: targetPath });
       if (options.baseRevision) params.set("baseRevision", options.baseRevision);
       if (options.overwrite) params.set("overwrite", "1");
-      const response = await fetch(API_ROOT2 + "/file?" + params.toString(), {
+      const response = await fetch(API_ROOT4 + "/file?" + params.toString(), {
         method: "PUT",
         headers: { "Content-Type": "application/pdf" },
         body: output
       });
       const body = await response.json().catch(() => ({}));
       if (response.ok && body.ok) {
+        const staysInLibrary = Boolean(
+          currentDoc.libraryId && currentDoc.libraryDocumentId && currentDoc.libraryPath && normalizeFileKey(targetPath) === normalizeFileKey(currentDoc.libraryPath)
+        );
         const nextDoc = {
           ...currentDoc,
           path: body.path || targetPath,
-          name: body.name || baseName(targetPath),
+          name: staysInLibrary ? currentDoc.name : body.name || baseName(targetPath),
           revision: body.revision || null,
           size: body.size ?? output.byteLength,
-          modifiedAt: body.modifiedAt || (/* @__PURE__ */ new Date()).toISOString()
+          modifiedAt: body.modifiedAt || (/* @__PURE__ */ new Date()).toISOString(),
+          libraryId: staysInLibrary ? currentDoc.libraryId : null,
+          libraryDocumentId: staysInLibrary ? currentDoc.libraryDocumentId : null,
+          libraryPath: staysInLibrary ? currentDoc.libraryPath : null,
+          libraryTitle: staysInLibrary ? currentDoc.libraryTitle : "",
+          libraryAuthors: staysInLibrary ? currentDoc.libraryAuthors : ""
         };
         docRef.current = nextDoc;
         setDoc(nextDoc);
         baselineRef.current = JSON.stringify(editAtStart);
         lastDirRef.current = parentDir(nextDoc.path || targetPath);
+        if (staysInLibrary) {
+          try {
+            const syncResponse = await fetch(API_ROOT4 + "/libraries/document-sync", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                id: currentDoc.libraryId,
+                documentId: currentDoc.libraryDocumentId,
+                revision: nextDoc.revision,
+                sizeBytes: nextDoc.size,
+                pageCount: currentDoc.pageCount
+              })
+            });
+            if (!syncResponse.ok) {
+              const syncBody = await syncResponse.json().catch(() => ({}));
+              showToast(syncBody.error || "PDF 已保存，但知识库索引没有同步成功。", "error");
+            }
+          } catch {
+            showToast("PDF 已保存，但知识库索引没有同步成功。", "error");
+          }
+        }
         if (options.closeOnSuccess) {
           closeTabNow(activeTabIdRef.current, "已保存并关闭当前 PDF。");
           return;
@@ -57794,7 +63007,7 @@ function App({ agentHost } = {}) {
       endBusy();
     }
   }, [beginBusy, buildOutputFor, closeTabNow, endBusy, guardStructureLoss, showToast]);
-  const downloadCurrent = (0, import_react6.useCallback)(async (options = {}) => {
+  const downloadCurrent = (0, import_react11.useCallback)(async (options = {}) => {
     const currentDoc = docRef.current;
     const editAtStart = editRef.current;
     if (!currentDoc || !editAtStart || busyRef.current) return;
@@ -57825,7 +63038,7 @@ function App({ agentHost } = {}) {
       endBusy();
     }
   }, [beginBusy, buildOutputFor, endBusy, guardStructureLoss, showToast]);
-  const requestSaveAs = (0, import_react6.useCallback)(() => {
+  const requestSaveAs = (0, import_react11.useCallback)(() => {
     const currentDoc = docRef.current;
     if (!currentDoc || busyRef.current) return;
     const currentPath = currentDoc.path;
@@ -57833,12 +63046,12 @@ function App({ agentHost } = {}) {
     const initialFileName = currentPath ? currentDoc.name : suggestEditedName(currentDoc.name);
     openBrowser("saveAs", { initialPath, initialFileName });
   }, [meta, openBrowser]);
-  const onPickSave = (0, import_react6.useCallback)((path) => {
+  const onPickSave = (0, import_react11.useCallback)((path) => {
     const closeOnSuccess = Boolean(fileBrowser?.closeOnSuccess);
     setFileBrowser(null);
     void saveToPath(path, { overwrite: false, closeOnSuccess });
   }, [fileBrowser?.closeOnSuccess, saveToPath]);
-  const saveCurrent = (0, import_react6.useCallback)(() => {
+  const saveCurrent = (0, import_react11.useCallback)(() => {
     const currentDoc = docRef.current;
     if (!currentDoc || busyRef.current) return;
     if (!isDirty()) {
@@ -57851,7 +63064,7 @@ function App({ agentHost } = {}) {
       void downloadCurrent();
     }
   }, [downloadCurrent, isDirty, saveToPath, showToast]);
-  const saveAndClose = (0, import_react6.useCallback)(() => {
+  const saveAndClose = (0, import_react11.useCallback)(() => {
     const currentDoc = docRef.current;
     if (!currentDoc || busyRef.current) return;
     if (!isDirty()) {
@@ -57872,13 +63085,13 @@ function App({ agentHost } = {}) {
       closeOnSuccess: true
     });
   }, [closeTabNow, isDirty, meta, openBrowser, saveToPath]);
-  const overwriteConflict = (0, import_react6.useCallback)(() => {
+  const overwriteConflict = (0, import_react11.useCallback)(() => {
     const current = conflict;
     if (!current) return;
     setConflict(null);
     void saveToPath(current.path, { overwrite: true, closeOnSuccess: Boolean(current.closeOnSuccess) });
   }, [conflict, saveToPath]);
-  const saveConflictAs = (0, import_react6.useCallback)(() => {
+  const saveConflictAs = (0, import_react11.useCallback)(() => {
     const current = conflict;
     if (!current) return;
     setConflict(null);
@@ -57888,7 +63101,7 @@ function App({ agentHost } = {}) {
       closeOnSuccess: Boolean(current.closeOnSuccess)
     });
   }, [conflict, meta, openBrowser]);
-  const updateAnnotation = (0, import_react6.useCallback)((annotation, options = {}) => {
+  const updateAnnotation = (0, import_react11.useCallback)((annotation, options = {}) => {
     if (!annotation) return;
     if (options.transient) {
       const previous = editRef.current;
@@ -57904,7 +63117,7 @@ function App({ agentHost } = {}) {
       annotations: previous.annotations.map((ann) => ann.id === annotation.id ? annotation : ann)
     }), { coalesceKey: options.coalesceKey });
   }, [applyEdit, commit]);
-  const addAnnotation = (0, import_react6.useCallback)((annotationOrList, options = {}) => {
+  const addAnnotation = (0, import_react11.useCallback)((annotationOrList, options = {}) => {
     const list = (Array.isArray(annotationOrList) ? annotationOrList : [annotationOrList]).filter(Boolean);
     if (!list.length) return;
     commit((previous) => ({
@@ -57915,19 +63128,19 @@ function App({ agentHost } = {}) {
     setShowProps(true);
     if (options.focusText) setFocusTextId(list[0].id);
   }, [commit]);
-  const selectAnnotation = (0, import_react6.useCallback)((id) => {
+  const selectAnnotation = (0, import_react11.useCallback)((id) => {
     setSelectedId(id);
     if (id) setShowProps(true);
   }, []);
-  const focusMarkupComment = (0, import_react6.useCallback)((id) => {
+  const focusMarkupComment = (0, import_react11.useCallback)((id) => {
     setSelectedId(id);
     setShowProps(true);
     setFocusTextId(id);
   }, []);
-  const beginDrag = (0, import_react6.useCallback)(() => {
+  const beginDrag = (0, import_react11.useCallback)(() => {
     dragBaseRef.current = editRef.current;
   }, []);
-  const endDrag = (0, import_react6.useCallback)(() => {
+  const endDrag = (0, import_react11.useCallback)(() => {
     const base = dragBaseRef.current;
     dragBaseRef.current = null;
     const current = editRef.current;
@@ -57938,7 +63151,7 @@ function App({ agentHost } = {}) {
     coalesceRef.current = { key: null, time: 0 };
     bumpHistory();
   }, [bumpHistory]);
-  const patchSelected = (0, import_react6.useCallback)((patch, coalesceKey) => {
+  const patchSelected = (0, import_react11.useCallback)((patch, coalesceKey) => {
     const id = selectedIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -57950,7 +63163,7 @@ function App({ agentHost } = {}) {
     }
     updateAnnotation(merged, { coalesceKey });
   }, [updateAnnotation]);
-  const deleteSelected = (0, import_react6.useCallback)(() => {
+  const deleteSelected = (0, import_react11.useCallback)(() => {
     const id = selectedIdRef.current;
     if (!id || busyRef.current) return;
     commit((previous) => ({
@@ -57960,7 +63173,7 @@ function App({ agentHost } = {}) {
     setSelectedId(null);
     setFocusTextId(null);
   }, [commit]);
-  const duplicateSelected = (0, import_react6.useCallback)(() => {
+  const duplicateSelected = (0, import_react11.useCallback)(() => {
     const id = selectedIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -57987,7 +63200,7 @@ function App({ agentHost } = {}) {
     setSelectedId(copy.id);
     showToast("已复制选中的批注。", "success");
   }, [commit, showToast]);
-  const nudgeSelected = (0, import_react6.useCallback)((dx, dy) => {
+  const nudgeSelected = (0, import_react11.useCallback)((dx, dy) => {
     const id = selectedIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -57995,13 +63208,13 @@ function App({ agentHost } = {}) {
     if (!current) return;
     updateAnnotation(translateAnnotation(current, dx, dy), { coalesceKey: "nudge:" + id });
   }, [updateAnnotation]);
-  const changeMeta = (0, import_react6.useCallback)((field, value) => {
+  const changeMeta = (0, import_react11.useCallback)((field, value) => {
     const previous = editRef.current;
     if (!previous) return;
     if ((previous.meta?.[field] || "") === value) return;
     commit((state) => ({ ...state, meta: { ...state.meta, [field]: value } }), { coalesceKey: "meta:" + field });
   }, [commit]);
-  const changeStyle = (0, import_react6.useCallback)((kind, patch) => {
+  const changeStyle = (0, import_react11.useCallback)((kind, patch) => {
     setStyles((previous) => {
       const key2 = kind === "rect" || kind === "ellipse" ? "shape" : kind;
       if (!Object.prototype.hasOwnProperty.call(previous, key2)) return previous;
@@ -58011,7 +63224,7 @@ function App({ agentHost } = {}) {
       };
     });
   }, []);
-  const chooseTool = (0, import_react6.useCallback)((nextTool) => {
+  const chooseTool = (0, import_react11.useCallback)((nextTool) => {
     if (!editRef.current) return;
     if (nextTool !== "select" && !TOOL_DEFS.some((item) => item.id === nextTool)) return;
     if (nextTool === toolRef.current) return;
@@ -58020,14 +63233,14 @@ function App({ agentHost } = {}) {
     setFocusTextId(null);
     if (nextTool !== "select") setSelectedId(null);
   }, []);
-  const selectPage = (0, import_react6.useCallback)((pageId) => {
+  const selectPage = (0, import_react11.useCallback)((pageId) => {
     if (!pageId || pageId === currentPageIdRef.current) return;
     currentPageIdRef.current = pageId;
     setCurrentPageId(pageId);
     setSelectedId(null);
     setFocusTextId(null);
   }, []);
-  const rotateCurrent = (0, import_react6.useCallback)((delta) => {
+  const rotateCurrent = (0, import_react11.useCallback)((delta) => {
     const id = currentPageIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -58036,7 +63249,7 @@ function App({ agentHost } = {}) {
       pages: state.pages.map((page) => page.id === id ? { ...page, extraRotation: rotatePageStep(page.extraRotation, delta) } : page)
     }));
   }, [commit]);
-  const moveCurrentPage = (0, import_react6.useCallback)((direction2) => {
+  const moveCurrentPage = (0, import_react11.useCallback)((direction2) => {
     const id = currentPageIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -58049,7 +63262,7 @@ function App({ agentHost } = {}) {
       return { ...state, pages: pages2 };
     });
   }, [commit]);
-  const duplicateCurrentPage = (0, import_react6.useCallback)(() => {
+  const duplicateCurrentPage = (0, import_react11.useCallback)(() => {
     const id = currentPageIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -58074,7 +63287,7 @@ function App({ agentHost } = {}) {
     setFocusTextId(null);
     showToast("已复制当前页。", "success");
   }, [commit, showToast]);
-  const deleteCurrentPage = (0, import_react6.useCallback)(() => {
+  const deleteCurrentPage = (0, import_react11.useCallback)(() => {
     const id = currentPageIdRef.current;
     const previous = editRef.current;
     if (!id || !previous) return;
@@ -58097,7 +63310,7 @@ function App({ agentHost } = {}) {
     setFocusTextId(null);
     showToast(`已删除第 ${index + 1} 页，可按 Ctrl+Z 撤销。`, "info");
   }, [commit, showToast]);
-  const jumpToPage = (0, import_react6.useCallback)((number) => {
+  const jumpToPage = (0, import_react11.useCallback)((number) => {
     const previous = editRef.current;
     if (!previous) return;
     const index = previous.pages.findIndex((page) => page.id === currentPageIdRef.current);
@@ -58113,7 +63326,7 @@ function App({ agentHost } = {}) {
     setSelectedId(null);
     setFocusTextId(null);
   }, []);
-  const stepPage = (0, import_react6.useCallback)((delta) => {
+  const stepPage = (0, import_react11.useCallback)((delta) => {
     const previous = editRef.current;
     if (!previous) return;
     const index = previous.pages.findIndex((page) => page.id === currentPageIdRef.current);
@@ -58125,7 +63338,7 @@ function App({ agentHost } = {}) {
     setSelectedId(null);
     setFocusTextId(null);
   }, []);
-  const navigateToLinkedPage = (0, import_react6.useCallback)((sourcePageIndex) => {
+  const navigateToLinkedPage = (0, import_react11.useCallback)((sourcePageIndex) => {
     const previous = editRef.current;
     if (!previous) return;
     const target = previous.pages.find((page) => page.srcIndex === sourcePageIndex);
@@ -58138,10 +63351,10 @@ function App({ agentHost } = {}) {
     setSelectedId(null);
     setFocusTextId(null);
   }, [showToast]);
-  const onViewInfo = (0, import_react6.useCallback)((info) => {
+  const onViewInfo = (0, import_react11.useCallback)((info) => {
     setScaleInfo((previous) => previous.scale === info.scale && previous.fitScale === info.fitScale && previous.baseWidth === info.baseWidth && previous.baseHeight === info.baseHeight ? previous : info);
   }, []);
-  const zoomBy = (0, import_react6.useCallback)((factor) => {
+  const zoomBy = (0, import_react11.useCallback)((factor) => {
     setZoomMode("custom");
     setZoom((current) => {
       const currentDisplay = zoomModeRef.current === "fit" ? scaleInfoRef.current.fitScale : scaleInfoRef.current.scale;
@@ -58149,18 +63362,18 @@ function App({ agentHost } = {}) {
       return Math.round(next * 1e3) / 1e3;
     });
   }, []);
-  const setActualSize = (0, import_react6.useCallback)(() => {
+  const setActualSize = (0, import_react11.useCallback)(() => {
     setZoomMode("custom");
     setZoom(1);
   }, []);
-  const fitPage = (0, import_react6.useCallback)(() => {
+  const fitPage = (0, import_react11.useCallback)(() => {
     setZoomMode("fit");
   }, []);
-  const zoomModeRef = (0, import_react6.useRef)(zoomMode);
-  const scaleInfoRef = (0, import_react6.useRef)(scaleInfo);
+  const zoomModeRef = (0, import_react11.useRef)(zoomMode);
+  const scaleInfoRef = (0, import_react11.useRef)(scaleInfo);
   zoomModeRef.current = zoomMode;
   scaleInfoRef.current = scaleInfo;
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (!edit) {
       setPageJump("1");
       return;
@@ -58171,16 +63384,15 @@ function App({ agentHost } = {}) {
   const pages = edit?.pages || [];
   const currentIndex = pages.findIndex((page) => page.id === currentPageId);
   const currentPage = currentIndex >= 0 ? pages[currentIndex] : null;
-  const pageAnnotations = (0, import_react6.useMemo)(
+  const pageAnnotations = (0, import_react11.useMemo)(
     () => (edit?.annotations || []).filter((ann) => ann.page === currentPage?.id),
     [edit, currentPage?.id]
   );
-  const selected = (0, import_react6.useMemo)(
+  const selected = (0, import_react11.useMemo)(
     () => (edit?.annotations || []).find((ann) => ann.id === selectedId) || null,
     [edit, selectedId]
   );
   const dirty = Boolean(doc && edit) && JSON.stringify(edit) !== baselineRef.current;
-  const maxBytes = meta?.limits?.maxFileBytes || 200 * 1024 * 1024;
   const displayTabs = tabs.map((tab) => {
     const active = tab.id === activeTabId;
     return {
@@ -58190,14 +63402,22 @@ function App({ agentHost } = {}) {
     };
   });
   const hasUnsavedTabs = displayTabs.some((tab) => tab.unsaved);
-  const handleFileInput = (0, import_react6.useCallback)((event) => {
+  const handleFileInput = (0, import_react11.useCallback)((event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    void openFileObject(file);
+    const importOnly = libraryImportOnlyRef.current;
+    libraryImportOnlyRef.current = false;
+    void openFileObject(file, { importOnly: importOnly && Boolean(libraryRef.current) });
   }, [openFileObject]);
-  const pickLocalFile = (0, import_react6.useCallback)(() => {
+  const pickLocalFile = (0, import_react11.useCallback)(() => {
     if (busyRef.current) return;
+    libraryImportOnlyRef.current = false;
+    fileInputRef.current?.click();
+  }, []);
+  const pickLibraryImportFile = (0, import_react11.useCallback)(() => {
+    if (busyRef.current) return;
+    libraryImportOnlyRef.current = true;
     fileInputRef.current?.click();
   }, []);
   const onWindowDragEnter = (event) => {
@@ -58223,17 +63443,9 @@ function App({ agentHost } = {}) {
     setDragActive(false);
     const file = event.dataTransfer.files[0];
     if (busyRef.current) return;
-    if (!/\.pdf$/i.test(file.name || "") && file.type !== "application/pdf") {
-      showToast("请拖入一个 PDF 文件（.pdf）。", "error");
-      return;
-    }
-    if (file.size > maxBytes) {
-      showToast(`这个文件超过 ${Math.round(maxBytes / 1024 / 1024)} MB 上限，无法打开。`, "error");
-      return;
-    }
     void openFileObject(file);
   };
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (!hasUnsavedTabs) return void 0;
     const handleBeforeUnload = (event) => {
       event.preventDefault();
@@ -58243,7 +63455,7 @@ function App({ agentHost } = {}) {
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [hasUnsavedTabs]);
-  const actionsRef = (0, import_react6.useRef)({});
+  const actionsRef = (0, import_react11.useRef)({});
   actionsRef.current = {
     isBlocked: () => Boolean(fileBrowser || confirmDialog || closeDialog || conflict || bootState !== "ready"),
     hasSelection: () => Boolean(selectedIdRef.current),
@@ -58268,7 +63480,7 @@ function App({ agentHost } = {}) {
       }
     }
   };
-  (0, import_react6.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     const handleKeyDown = (event) => {
       const actions = actionsRef.current;
       if (actions.isBlocked()) return;
@@ -58337,13 +63549,13 @@ function App({ agentHost } = {}) {
     onDragLeave: onWindowDragLeave,
     onDrop: onWindowDrop
   };
-  const styleTag = /* @__PURE__ */ import_react6.default.createElement("style", { dangerouslySetInnerHTML: { __html: styles_default } });
-  const hiddenFileInput = /* @__PURE__ */ import_react6.default.createElement(
+  const styleTag = /* @__PURE__ */ import_react11.default.createElement("style", { dangerouslySetInnerHTML: { __html: styles_default } });
+  const hiddenFileInput = /* @__PURE__ */ import_react11.default.createElement(
     "input",
     {
       ref: fileInputRef,
       type: "file",
-      accept: "application/pdf,.pdf",
+      accept: library ? void 0 : "application/pdf,.pdf",
       className: "pdfs-visually-hidden",
       onChange: handleFileInput,
       "aria-hidden": "true",
@@ -58351,21 +63563,38 @@ function App({ agentHost } = {}) {
     }
   );
   if (bootState === "loading") {
-    return /* @__PURE__ */ import_react6.default.createElement("div", { ...rootProps }, styleTag, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-boot", role: "status" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-boot-mark" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 26 })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-boot-title" }, "PDF 工作室"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("p", null, "正在准备编辑器…")));
+    return /* @__PURE__ */ import_react11.default.createElement("div", { ...rootProps }, styleTag, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-boot", role: "status" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-boot-mark" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "file", size: 26 })), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-boot-title" }, "PDF 知识库"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react11.default.createElement("p", null, "正在准备知识库与编辑器…")));
   }
   if (bootState === "error") {
-    return /* @__PURE__ */ import_react6.default.createElement("div", { ...rootProps }, styleTag, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-boot", role: "alert" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-boot-mark pdfs-boot-mark-error" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "alert", size: 26 })), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-boot-title" }, "没能连接到 PDF 工作室"), /* @__PURE__ */ import_react6.default.createElement("p", null, bootError), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: () => void loadMeta() }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "refresh", size: 16 }), "重试")));
+    return /* @__PURE__ */ import_react11.default.createElement("div", { ...rootProps }, styleTag, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-boot", role: "alert" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-boot-mark pdfs-boot-mark-error" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "alert", size: 26 })), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-boot-title" }, "没能连接到 PDF 知识库"), /* @__PURE__ */ import_react11.default.createElement("p", null, bootError), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: () => void loadMeta() }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "refresh", size: 16 }), "重试")));
   }
-  return /* @__PURE__ */ import_react6.default.createElement("div", { ...rootProps }, styleTag, hiddenFileInput, !doc || !edit || !pdfDoc ? /* @__PURE__ */ import_react6.default.createElement(
-    Welcome,
+  const hasDocument = Boolean(doc && edit && pdfDoc);
+  const libraryVisible = Boolean(library && showLibrary);
+  return /* @__PURE__ */ import_react11.default.createElement("div", { ...rootProps }, styleTag, hiddenFileInput, library && (showLibrary || libraryMounted) ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-view-slot", hidden: !showLibrary }, /* @__PURE__ */ import_react11.default.createElement(
+    LibraryWorkspace,
+    {
+      key: library.id,
+      library,
+      revision: libraryRevision,
+      summaryJobs,
+      agentHost,
+      onEnsureSummary: ensureLibrarySummary,
+      onCloseLibrary: closeLocalLibrary,
+      onOpenDocument: openLibraryDocument,
+      onImportLocal: pickLibraryImportFile,
+      onChanged: () => setLastOpenError("")
+    }
+  )) : null, !hasDocument && !libraryVisible ? /* @__PURE__ */ import_react11.default.createElement(
+    LibraryLauncher,
     {
       meta,
       error: lastOpenError,
-      onOpenPath: requestOpen,
-      onPickLocal: pickLocalFile,
-      onDismissError: () => setLastOpenError("")
+      onDismissError: () => setLastOpenError(""),
+      onOpenLibrary: openLocalLibrary,
+      onCreateLibrary: createLocalLibrary,
+      onPickLocal: pickLocalFile
     }
-  ) : /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-app" }, /* @__PURE__ */ import_react6.default.createElement("header", { className: "pdfs-topbar" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-brand" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-brand-mark" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 18 })), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-brand-name" }, "PDF 工作室")), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-topbar-sep", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-workspace-summary", title: doc.path || doc.name }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-workspace-title" }, tabs.length, " 个标签"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-doc-status" }, busy === "saving" ? "正在保存…" : dirty ? "有未保存的修改" : doc.path ? "本地文件 · 已保存" : "浏览器本地副本")), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-topbar-spacer" }), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-topbar-actions" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: requestOpen, disabled: Boolean(busy), title: "打开另一个 PDF (Ctrl+O)" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "folderOpen", size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-btn-label" }, "打开")), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: requestSaveAs, disabled: Boolean(busy), title: "另存为新的文件" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "save", size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-btn-label" }, "另存为")), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: () => void downloadCurrent(), disabled: Boolean(busy), title: "下载编辑后的 PDF 副本" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "download", size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-btn-label" }, "下载")), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-topbar-action-sep", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: saveCurrent, disabled: Boolean(busy) || !dirty, title: "保存到原文件 (Ctrl+S)" }, busy === "saving" ? /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-spinner pdfs-spinner-small", "aria-hidden": "true" }) : /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "save", size: 16 }), /* @__PURE__ */ import_react6.default.createElement("span", null, busy === "saving" ? "保存中…" : "保存")))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-tabbar" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-tabs", role: "tablist", "aria-label": "已打开的 PDF 标签页" }, displayTabs.map((tab) => /* @__PURE__ */ import_react6.default.createElement(
+  ) : null, hasDocument ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-view-slot", hidden: libraryVisible }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-app" }, /* @__PURE__ */ import_react11.default.createElement("header", { className: "pdfs-topbar" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-brand" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-brand-mark" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "file", size: 18 })), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-brand-name" }, "PDF 知识库")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-topbar-sep", "aria-hidden": "true" }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-workspace-summary", title: doc.path || doc.name }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-workspace-title" }, tabs.length, " 个标签"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-doc-status" }, busy === "saving" ? "正在保存…" : dirty ? "有未保存的修改" : doc.path ? "本地文件 · 已保存" : "浏览器本地副本")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-topbar-spacer" }), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-topbar-actions" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: requestOpen, disabled: Boolean(busy), title: "打开另一个 PDF (Ctrl+O)" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "folderOpen", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-btn-label" }, "打开")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: requestSaveAs, disabled: Boolean(busy), title: "另存为新的文件" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "save", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-btn-label" }, "另存为")), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: () => void downloadCurrent(), disabled: Boolean(busy), title: "下载编辑后的 PDF 副本" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "download", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-btn-label" }, "下载")), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-topbar-action-sep", "aria-hidden": "true" }), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: saveCurrent, disabled: Boolean(busy) || !dirty, title: "保存到原文件 (Ctrl+S)" }, busy === "saving" ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-spinner pdfs-spinner-small", "aria-hidden": "true" }) : /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "save", size: 16 }), /* @__PURE__ */ import_react11.default.createElement("span", null, busy === "saving" ? "保存中…" : "保存")))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-tabbar" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-tabs", role: "tablist", "aria-label": "已打开的 PDF 标签页" }, displayTabs.map((tab) => /* @__PURE__ */ import_react11.default.createElement(
     "div",
     {
       key: tab.id,
@@ -58374,7 +63603,7 @@ function App({ agentHost } = {}) {
       "data-dirty": tab.unsaved ? "true" : "false",
       title: tab.doc?.path || tab.displayName
     },
-    /* @__PURE__ */ import_react6.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement(
       "button",
       {
         type: "button",
@@ -58387,11 +63616,11 @@ function App({ agentHost } = {}) {
         onClick: () => switchTab(tab.id),
         disabled: Boolean(busy)
       },
-      /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 14 }),
-      /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-tab-name" }, tab.displayName),
-      tab.unsaved ? /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-tab-unsaved", "aria-hidden": "true" }) : null
+      /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "file", size: 14 }),
+      /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-tab-name" }, tab.displayName),
+      tab.unsaved ? /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-tab-unsaved", "aria-hidden": "true" }) : null
     ),
-    /* @__PURE__ */ import_react6.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement(
       "button",
       {
         type: "button",
@@ -58401,9 +63630,9 @@ function App({ agentHost } = {}) {
         onClick: () => requestCloseTab(tab.id),
         disabled: Boolean(busy)
       },
-      /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "x", size: 13 })
+      /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "x", size: 13 })
     )
-  ))), /* @__PURE__ */ import_react6.default.createElement(
+  ))), /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       type: "button",
@@ -58413,8 +63642,8 @@ function App({ agentHost } = {}) {
       "aria-label": "打开新 PDF 标签",
       title: "打开新 PDF 标签 (Ctrl+O)"
     },
-    /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "plus", size: 16 })
-  ), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-tabbar-hint" }, "打开多个 PDF，分别保留各自的修改与撤销记录")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-body" }, /* @__PURE__ */ import_react6.default.createElement("nav", { className: "pdfs-rail", "aria-label": "编辑工具" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-rail-tools" }, TOOL_DEFS.map((item) => /* @__PURE__ */ import_react6.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "plus", size: 16 })
+  ), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-tabbar-hint" }, "打开多个 PDF，分别保留各自的修改与撤销记录")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-body" }, /* @__PURE__ */ import_react11.default.createElement("nav", { className: "pdfs-rail", "aria-label": "编辑工具" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-rail-tools" }, TOOL_DEFS.map((item) => /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       key: item.id,
@@ -58424,9 +63653,9 @@ function App({ agentHost } = {}) {
       title: `${item.id === "highlight" ? "荧光笔" : item.label} (${item.key})`,
       onClick: () => chooseTool(item.id)
     },
-    /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: item.icon, size: 19 }),
-    /* @__PURE__ */ import_react6.default.createElement("span", null, item.label)
-  ))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-rail-bottom" }, /* @__PURE__ */ import_react6.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: item.icon, size: 19 }),
+    /* @__PURE__ */ import_react11.default.createElement("span", null, item.label)
+  ))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-rail-bottom" }, /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       type: "button",
@@ -58436,9 +63665,9 @@ function App({ agentHost } = {}) {
       title: "撤销 (Ctrl+Z)",
       "aria-label": "撤销"
     },
-    /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "undo", size: 18 }),
-    /* @__PURE__ */ import_react6.default.createElement("span", null, "撤销")
-  ), /* @__PURE__ */ import_react6.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "undo", size: 18 }),
+    /* @__PURE__ */ import_react11.default.createElement("span", null, "撤销")
+  ), /* @__PURE__ */ import_react11.default.createElement(
     "button",
     {
       type: "button",
@@ -58448,9 +63677,9 @@ function App({ agentHost } = {}) {
       title: "重做 (Ctrl+Y)",
       "aria-label": "重做"
     },
-    /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "redo", size: 18 }),
-    /* @__PURE__ */ import_react6.default.createElement("span", null, "重做")
-  ))), showPages ? /* @__PURE__ */ import_react6.default.createElement("aside", { className: "pdfs-pages", "aria-label": "页面列表" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-pages-head" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-pages-title" }, /* @__PURE__ */ import_react6.default.createElement("span", null, "页面"), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-pages-count" }, pages.length)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => setShowPages(false), title: "收起页面栏", "aria-label": "收起页面栏" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "panelLeft", size: 16 }))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-page-ops", role: "toolbar", "aria-label": "当前页操作" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => rotateCurrent(-90), title: "向左旋转 90°", "aria-label": "向左旋转当前页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "rotateCcw", size: 15 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => rotateCurrent(90), title: "向右旋转 90°", "aria-label": "向右旋转当前页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "rotateCw", size: 15 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => moveCurrentPage(-1), disabled: currentIndex <= 0, title: "上移一页", "aria-label": "当前页上移一页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "arrowUp", size: 15 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => moveCurrentPage(1), disabled: currentIndex < 0 || currentIndex >= pages.length - 1, title: "下移一页", "aria-label": "当前页下移一页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "arrowDown", size: 15 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: duplicateCurrentPage, title: "复制这一页", "aria-label": "复制当前页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "copy", size: 15 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: deleteCurrentPage, disabled: pages.length <= 1, title: "删除这一页", "aria-label": "删除当前页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "trash", size: 15 }))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-thumb-list" }, pages.map((page, index) => /* @__PURE__ */ import_react6.default.createElement(
+    /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "redo", size: 18 }),
+    /* @__PURE__ */ import_react11.default.createElement("span", null, "重做")
+  ))), showPages ? /* @__PURE__ */ import_react11.default.createElement("aside", { className: "pdfs-pages", "aria-label": "页面列表" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-pages-head" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-pages-title" }, /* @__PURE__ */ import_react11.default.createElement("span", null, "页面"), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-pages-count" }, pages.length)), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => setShowPages(false), title: "收起页面栏", "aria-label": "收起页面栏" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "panelLeft", size: 16 }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-page-ops", role: "toolbar", "aria-label": "当前页操作" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => rotateCurrent(-90), title: "向左旋转 90°", "aria-label": "向左旋转当前页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "rotateCcw", size: 15 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => rotateCurrent(90), title: "向右旋转 90°", "aria-label": "向右旋转当前页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "rotateCw", size: 15 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => moveCurrentPage(-1), disabled: currentIndex <= 0, title: "上移一页", "aria-label": "当前页上移一页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "arrowUp", size: 15 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: () => moveCurrentPage(1), disabled: currentIndex < 0 || currentIndex >= pages.length - 1, title: "下移一页", "aria-label": "当前页下移一页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "arrowDown", size: 15 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: duplicateCurrentPage, title: "复制这一页", "aria-label": "复制当前页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "copy", size: 15 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-page-op", onClick: deleteCurrentPage, disabled: pages.length <= 1, title: "删除这一页", "aria-label": "删除当前页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "trash", size: 15 }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-thumb-list" }, pages.map((page, index) => /* @__PURE__ */ import_react11.default.createElement(
     PageThumb,
     {
       key: page.id,
@@ -58460,7 +63689,7 @@ function App({ agentHost } = {}) {
       active: page.id === currentPageId,
       onSelect: selectPage
     }
-  ))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-pages-foot" }, "Ctrl+Z 可撤销页面修改")) : null, /* @__PURE__ */ import_react6.default.createElement(
+  ))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-pages-foot" }, "Ctrl+Z 可撤销页面修改")) : null, /* @__PURE__ */ import_react11.default.createElement(
     "main",
     {
       className: "pdfs-center",
@@ -58468,7 +63697,7 @@ function App({ agentHost } = {}) {
       role: "tabpanel",
       "aria-labelledby": activeTabId ? `pdfs-tab-${activeTabId}` : void 0
     },
-    currentPage ? /* @__PURE__ */ import_react6.default.createElement(
+    currentPage ? /* @__PURE__ */ import_react11.default.createElement(
       PageStage,
       {
         pdfDoc,
@@ -58495,8 +63724,8 @@ function App({ agentHost } = {}) {
         onZoomBy: zoomBy,
         onCommentRequest: focusMarkupComment
       }
-    ) : /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-stage-empty" }, "没有可显示的页面"),
-    /* @__PURE__ */ import_react6.default.createElement("footer", { className: "pdfs-statusbar", "aria-label": "页面与缩放" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-status-left" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => setShowPages((value) => !value), title: showPages ? "隐藏页面栏" : "显示页面栏", "aria-label": showPages ? "隐藏页面栏" : "显示页面栏" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "panelLeft", size: 16 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => setShowProps((value) => !value), title: showProps ? "隐藏属性面板" : "显示属性面板", "aria-label": showProps ? "隐藏属性面板" : "显示属性面板" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "panelRight", size: 16 })), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-status-sep", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => stepPage(-1), disabled: currentIndex <= 0, title: "上一页", "aria-label": "上一页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "chevronLeft", size: 17 })), /* @__PURE__ */ import_react6.default.createElement("label", { className: "pdfs-page-jump" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-visually-hidden" }, "跳到页码"), /* @__PURE__ */ import_react6.default.createElement(
+    ) : /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-stage-empty" }, "没有可显示的页面"),
+    /* @__PURE__ */ import_react11.default.createElement("footer", { className: "pdfs-statusbar", "aria-label": "页面与缩放" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-status-left" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => setShowPages((value) => !value), title: showPages ? "隐藏页面栏" : "显示页面栏", "aria-label": showPages ? "隐藏页面栏" : "显示页面栏" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "panelLeft", size: 16 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => setShowProps((value) => !value), title: showProps ? "隐藏属性面板" : "显示属性面板", "aria-label": showProps ? "隐藏属性面板" : "显示属性面板" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "panelRight", size: 16 })), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-status-sep", "aria-hidden": "true" }), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => stepPage(-1), disabled: currentIndex <= 0, title: "上一页", "aria-label": "上一页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "chevronLeft", size: 17 })), /* @__PURE__ */ import_react11.default.createElement("label", { className: "pdfs-page-jump" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-visually-hidden" }, "跳到页码"), /* @__PURE__ */ import_react11.default.createElement(
       "input",
       {
         value: pageJump,
@@ -58512,8 +63741,8 @@ function App({ agentHost } = {}) {
           }
         }
       }
-    ), /* @__PURE__ */ import_react6.default.createElement("span", null, "/ ", pages.length)), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => stepPage(1), disabled: currentIndex < 0 || currentIndex >= pages.length - 1, title: "下一页", "aria-label": "下一页" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "chevronRight", size: 17 }))), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-status-center" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "shield", size: 13 }), /* @__PURE__ */ import_react6.default.createElement("span", null, "PDFium · 本地处理 · 不上传云端")), /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-status-right" }, /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => zoomBy(1 / 1.15), disabled: scaleInfo.scale <= 0.2501, title: "缩小", "aria-label": "缩小" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "zoomOut", size: 17 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-zoom-percent", onClick: setActualSize, title: "点击切换到实际大小（100%）" }, Math.round((scaleInfo.scale || 1) * 100), "%"), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => zoomBy(1.15), disabled: scaleInfo.scale >= 3.999, title: "放大", "aria-label": "放大" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "zoomIn", size: 17 })), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: `pdfs-fit-btn${zoomMode === "fit" ? " is-active" : ""}`, onClick: fitPage, title: "适合页面" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "fit", size: 15 }), /* @__PURE__ */ import_react6.default.createElement("span", null, "适合页面"))))
-  ), showProps ? /* @__PURE__ */ import_react6.default.createElement(
+    ), /* @__PURE__ */ import_react11.default.createElement("span", null, "/ ", pages.length)), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => stepPage(1), disabled: currentIndex < 0 || currentIndex >= pages.length - 1, title: "下一页", "aria-label": "下一页" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "chevronRight", size: 17 }))), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-status-center" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "shield", size: 13 }), /* @__PURE__ */ import_react11.default.createElement("span", null, "PDFium · 本地处理 · 不上传云端")), /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-status-right" }, /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => zoomBy(1 / 1.15), disabled: scaleInfo.scale <= 0.2501, title: "缩小", "aria-label": "缩小" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "zoomOut", size: 17 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-zoom-percent", onClick: setActualSize, title: "点击切换到实际大小（100%）" }, Math.round((scaleInfo.scale || 1) * 100), "%"), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-icon-btn pdfs-icon-btn-small", onClick: () => zoomBy(1.15), disabled: scaleInfo.scale >= 3.999, title: "放大", "aria-label": "放大" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "zoomIn", size: 17 })), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: `pdfs-fit-btn${zoomMode === "fit" ? " is-active" : ""}`, onClick: fitPage, title: "适合页面" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "fit", size: 15 }), /* @__PURE__ */ import_react11.default.createElement("span", null, "适合页面"))))
+  ), showProps ? /* @__PURE__ */ import_react11.default.createElement(
     PropertyPanel,
     {
       edit,
@@ -58534,9 +63763,10 @@ function App({ agentHost } = {}) {
       agentSessionId: activeAgentSessionId,
       agentTitle: doc.name,
       agentAsk,
-      onAgentAskHandled: () => setAgentAsk(null)
+      onAgentAskHandled: () => setAgentAsk(null),
+      onReturnToLibrary: library ? returnToLibrary : null
     }
-  ) : null), dragActive ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-drop-overlay", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-drop-overlay-card" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 30 }), /* @__PURE__ */ import_react6.default.createElement("strong", null, "松开以打开 PDF"), /* @__PURE__ */ import_react6.default.createElement("span", null, "文件会作为新标签打开，当前标签保持不变"))) : null), dragActive && (!doc || !edit || !pdfDoc) ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-drop-overlay", "aria-hidden": "true" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-drop-overlay-card" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "file", size: 30 }), /* @__PURE__ */ import_react6.default.createElement("strong", null, "松开以打开 PDF"), /* @__PURE__ */ import_react6.default.createElement("span", null, "也可以在稍后把文件拖进来"))) : null, busy === "opening" ? /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-opening-mask", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react6.default.createElement("div", { className: "pdfs-opening-card" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react6.default.createElement("div", null, /* @__PURE__ */ import_react6.default.createElement("strong", null, "正在打开 PDF"), /* @__PURE__ */ import_react6.default.createElement("span", null, openingName || "请稍候…")))) : null, fileBrowser ? /* @__PURE__ */ import_react6.default.createElement(
+  ) : null), dragActive ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-drop-overlay", "aria-hidden": "true" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-drop-overlay-card" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "file", size: 30 }), /* @__PURE__ */ import_react11.default.createElement("strong", null, "松开以打开 PDF"), /* @__PURE__ */ import_react11.default.createElement("span", null, "文件会作为新标签打开，当前标签保持不变"))) : null)) : null, dragActive && (!doc || !edit || !pdfDoc) ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-drop-overlay", "aria-hidden": "true" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-drop-overlay-card" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "file", size: 30 }), /* @__PURE__ */ import_react11.default.createElement("strong", null, "松开以打开 PDF"), /* @__PURE__ */ import_react11.default.createElement("span", null, "也可以在稍后把文件拖进来"))) : null, busy === "opening" ? /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-opening-mask", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react11.default.createElement("div", { className: "pdfs-opening-card" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react11.default.createElement("div", null, /* @__PURE__ */ import_react11.default.createElement("strong", null, "正在打开 PDF"), /* @__PURE__ */ import_react11.default.createElement("span", null, openingName || "请稍候…")))) : null, fileBrowser ? /* @__PURE__ */ import_react11.default.createElement(
     FileBrowser,
     {
       mode: fileBrowser.mode,
@@ -58551,7 +63781,7 @@ function App({ agentHost } = {}) {
         window.setTimeout(() => fileInputRef.current?.click(), 0);
       }
     }
-  ) : null, confirmDialog ? /* @__PURE__ */ import_react6.default.createElement(
+  ) : null, confirmDialog ? /* @__PURE__ */ import_react11.default.createElement(
     ConfirmDialog,
     {
       title: confirmDialog.title,
@@ -58567,7 +63797,7 @@ function App({ agentHost } = {}) {
         window.setTimeout(() => action?.(), 0);
       }
     }
-  ) : null, closeDialog ? /* @__PURE__ */ import_react6.default.createElement(
+  ) : null, closeDialog ? /* @__PURE__ */ import_react11.default.createElement(
     CloseUnsavedDialog,
     {
       fileName: doc?.name,
@@ -58582,7 +63812,7 @@ function App({ agentHost } = {}) {
         saveAndClose();
       }
     }
-  ) : null, conflict ? /* @__PURE__ */ import_react6.default.createElement(
+  ) : null, conflict ? /* @__PURE__ */ import_react11.default.createElement(
     ConflictDialog,
     {
       title: conflict.title,
@@ -58592,7 +63822,7 @@ function App({ agentHost } = {}) {
       onOverwrite: overwriteConflict,
       onSaveAs: saveConflictAs
     }
-  ) : null, toast ? /* @__PURE__ */ import_react6.default.createElement("div", { className: `pdfs-toast pdfs-toast-${toast.kind || "info"}`, role: toast.kind === "error" ? "alert" : "status" }, /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-toast-icon" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: toast.kind === "error" ? "alert" : toast.kind === "success" ? "check" : "info", size: 16 })), /* @__PURE__ */ import_react6.default.createElement("span", { className: "pdfs-toast-text" }, toast.text), /* @__PURE__ */ import_react6.default.createElement("button", { type: "button", className: "pdfs-toast-close", onClick: () => setToast(null), "aria-label": "关闭通知" }, /* @__PURE__ */ import_react6.default.createElement(icons_default, { name: "x", size: 14 }))) : null);
+  ) : null, toast ? /* @__PURE__ */ import_react11.default.createElement("div", { className: `pdfs-toast pdfs-toast-${toast.kind || "info"}`, role: toast.kind === "error" ? "alert" : "status" }, /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-toast-icon" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: toast.kind === "error" ? "alert" : toast.kind === "success" ? "check" : "info", size: 16 })), /* @__PURE__ */ import_react11.default.createElement("span", { className: "pdfs-toast-text" }, toast.text), /* @__PURE__ */ import_react11.default.createElement("button", { type: "button", className: "pdfs-toast-close", onClick: () => setToast(null), "aria-label": "关闭通知" }, /* @__PURE__ */ import_react11.default.createElement(icons_default, { name: "x", size: 14 }))) : null);
 }
 
 // src/main.jsx
@@ -58609,7 +63839,7 @@ if (typeof document !== "undefined") {
 }
 function SidebarIcon({ size = 18 } = {}) {
   const px2 = Number(size) || 18;
-  return /* @__PURE__ */ import_react7.default.createElement(
+  return /* @__PURE__ */ import_react12.default.createElement(
     "svg",
     {
       xmlns: "http://www.w3.org/2000/svg",
@@ -58624,13 +63854,13 @@ function SidebarIcon({ size = 18 } = {}) {
       "aria-hidden": "true",
       focusable: "false"
     },
-    /* @__PURE__ */ import_react7.default.createElement("path", { d: "M6.5 3.25h6.9l4.6 4.6v12.4a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1V4.25a1 1 0 0 1 1-1Z" }),
-    /* @__PURE__ */ import_react7.default.createElement("path", { d: "M13.4 3.5v4.35h4.35" }),
-    /* @__PURE__ */ import_react7.default.createElement("path", { d: "M8.4 12.15h5.6M8.4 15.05h4.5M8.4 17.9h2.45" }),
-    /* @__PURE__ */ import_react7.default.createElement("path", { d: "m15.4 14.1 2.3-2.3 1.1 1.1-2.3 2.3-1.45.35Z" })
+    /* @__PURE__ */ import_react12.default.createElement("path", { d: "M6.5 3.25h6.9l4.6 4.6v12.4a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1V4.25a1 1 0 0 1 1-1Z" }),
+    /* @__PURE__ */ import_react12.default.createElement("path", { d: "M13.4 3.5v4.35h4.35" }),
+    /* @__PURE__ */ import_react12.default.createElement("path", { d: "M8.4 12.15h5.6M8.4 15.05h4.5M8.4 17.9h2.45" }),
+    /* @__PURE__ */ import_react12.default.createElement("path", { d: "m15.4 14.1 2.3-2.3 1.1 1.1-2.3 2.3-1.45.35Z" })
   );
 }
-var PdfStudioBoundary = class extends import_react7.default.Component {
+var PdfStudioBoundary = class extends import_react12.default.Component {
   constructor(props) {
     super(props);
     this.state = { error: null };
@@ -58640,7 +63870,7 @@ var PdfStudioBoundary = class extends import_react7.default.Component {
   }
   render() {
     if (this.state.error) {
-      return /* @__PURE__ */ import_react7.default.createElement("div", { className: "pdfs-root" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "pdfs-boot", role: "alert" }, /* @__PURE__ */ import_react7.default.createElement("div", { className: "pdfs-boot-mark pdfs-boot-mark-error" }, "!"), /* @__PURE__ */ import_react7.default.createElement("strong", { className: "pdfs-boot-title" }, "PDF 工作室遇到了一点问题"), /* @__PURE__ */ import_react7.default.createElement("p", null, this.state.error?.message || "界面渲染失败。"), /* @__PURE__ */ import_react7.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: () => this.setState({ error: null }) }, "重新载入界面")));
+      return /* @__PURE__ */ import_react12.default.createElement("div", { className: "pdfs-root" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "pdfs-boot", role: "alert" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "pdfs-boot-mark pdfs-boot-mark-error" }, "!"), /* @__PURE__ */ import_react12.default.createElement("strong", { className: "pdfs-boot-title" }, "PDF 知识库遇到了一点问题"), /* @__PURE__ */ import_react12.default.createElement("p", null, this.state.error?.message || "界面渲染失败。"), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-primary", onClick: () => this.setState({ error: null }) }, "重新载入界面")));
     }
     return this.props.children;
   }
@@ -58660,12 +63890,13 @@ function PdfStudioMain(owner) {
     SessionProvider: owner.SessionProvider,
     renderSlot: owner.renderSlot,
     connectAgentSession: owner.connectAgentSession,
-    archiveAgentSession: owner.archiveAgentSession
+    archiveAgentSession: owner.archiveAgentSession,
+    unarchiveAgentSession: owner.unarchiveAgentSession
   } : null;
-  return import_react7.default.createElement(
+  return import_react12.default.createElement(
     PdfStudioBoundary,
     null,
-    import_react7.default.createElement(App, { agentHost })
+    import_react12.default.createElement(App, { agentHost })
   );
 }
 function apply3(ctx) {
@@ -58726,7 +63957,7 @@ function apply3(ctx) {
     const uiWorkspace = ctx.get?.("uiWorkspace") || ctx.uiWorkspace;
     const sessions = ctx.get?.("sessions") || ctx.sessions;
     if (!sessions?.create || !sessions?.retain) throw new Error("DSH 会话服务不可用");
-    let { workspaceId, sessionId, title: title2 } = options || {};
+    let { workspaceId, sessionId, title: title2, titlePrefix = "PDF" } = options || {};
     if (!sessionId) {
       sessionId = makeId("agent");
     }
@@ -58764,7 +63995,8 @@ function apply3(ctx) {
     }
     if (title2) {
       try {
-        const result = await reference.binding.session.rename(`PDF · ${title2}`);
+        const prefix2 = String(titlePrefix || "").trim();
+        const result = await reference.binding.session.rename(prefix2 ? `${prefix2} · ${title2}` : title2);
         if (result && result.ok === false) console.warn("[PDF Studio] 会话改名失败：", result.error);
       } catch (error2) {
         console.warn("[PDF Studio] 会话改名失败：", error2);
@@ -58774,12 +64006,25 @@ function apply3(ctx) {
   };
   const archiveAgentSession = async (sessionId) => {
     const uiWorkspace = ctx.get?.("uiWorkspace") || ctx.uiWorkspace;
+    const sessions = ctx.get?.("sessions") || ctx.sessions;
+    const wasBlank = sessions?.list?.getSnapshot?.()?.byId?.[sessionId]?.blank === true;
     stopWatchingProvisionalSession(sessionId);
+    if (typeof uiWorkspace?.archiveSession !== "function") return { ok: false, wasBlank };
     try {
-      await uiWorkspace?.archiveSession?.(sessionId, { stopActivity: true });
+      await uiWorkspace.archiveSession(sessionId, { stopActivity: true });
+      return { ok: true, wasBlank };
     } catch (error2) {
       console.warn("[PDF Studio] 关闭 PDF 会话失败：", error2);
+      return { ok: false, wasBlank };
     }
+  };
+  const unarchiveAgentSession = async (sessionId) => {
+    const activeUiWorkspace = ctx.get?.("uiWorkspace") || ctx.uiWorkspace;
+    if (!sessionId || !provisionalSessions.has(sessionId)) return;
+    const uiWorkspace = activeUiWorkspace;
+    if (typeof uiWorkspace?.unarchiveSession !== "function") return;
+    await uiWorkspace.unarchiveSession(sessionId);
+    stopWatchingProvisionalSession(sessionId);
   };
   ctx.inject(["slots"], (scope) => {
     const slots = scope.slots;
@@ -58789,10 +64034,10 @@ function apply3(ctx) {
           name: "sidebar.panellist",
           id: PANEL_ID,
           order: 5,
-          label: () => "PDF 工作室",
+          label: () => "PDF 知识库",
           locale: ""
         },
-        (owner) => import_react7.default.createElement(SidebarIcon, owner || {})
+        (owner) => import_react12.default.createElement(SidebarIcon, owner || {})
       );
       yield slots.register(
         {
@@ -58806,15 +64051,16 @@ function apply3(ctx) {
             "pdfStudio.agentSession": { kind: "single", scope: "session" }
           }
         },
-        (owner) => import_react7.default.createElement(PdfStudioMain, {
+        (owner) => import_react12.default.createElement(PdfStudioMain, {
           ...owner || {},
           connectAgentSession,
-          archiveAgentSession
+          archiveAgentSession,
+          unarchiveAgentSession
         })
       );
       yield slots.register(
         { name: "pdfStudio.agentSession" },
-        (owner) => import_react7.default.createElement(AgentSessionPanel, owner || {})
+        (owner) => import_react12.default.createElement(AgentSessionPanel, owner || {})
       );
     });
   });

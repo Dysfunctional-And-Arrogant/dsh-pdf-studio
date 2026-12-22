@@ -104,14 +104,31 @@ function splitKeywords(value) {
 
 /** Read non-sensitive metadata and a page count without rendering anything. */
 export async function inspectSourcePdf(bytes) {
-  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  let doc;
+  let encrypted = false;
+  try {
+    doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error || '');
+    if (!/is encrypted/i.test(message)) throw error;
+    // Publisher PDFs often use standard encryption with an empty user
+    // password. PDF.js and PDFium read them normally, but pdf-lib's strict
+    // loader rejects them. Only read page count/features here: pdf-lib does
+    // not decrypt literal strings, so its metadata getters would return
+    // garbled text for these files. The UI fills metadata from PDF.js in
+    // addDocumentTab when this flag is set.
+    doc = await PDFDocument.load(bytes, { updateMetadata: false, ignoreEncryption: true });
+    encrypted = true;
+  }
   const meta = {};
-  meta.title = normalizeMeta(doc.getTitle());
-  meta.author = normalizeMeta(doc.getAuthor());
-  meta.subject = normalizeMeta(doc.getSubject());
-  meta.keywords = normalizeMeta(doc.getKeywords());
-  meta.creator = normalizeMeta(doc.getCreator());
-  meta.producer = normalizeMeta(doc.getProducer());
+  if (!encrypted) {
+    meta.title = normalizeMeta(doc.getTitle());
+    meta.author = normalizeMeta(doc.getAuthor());
+    meta.subject = normalizeMeta(doc.getSubject());
+    meta.keywords = normalizeMeta(doc.getKeywords());
+    meta.creator = normalizeMeta(doc.getCreator());
+    meta.producer = normalizeMeta(doc.getProducer());
+  }
   let outlines = false;
   let forms = false;
   try {
@@ -124,6 +141,7 @@ export async function inspectSourcePdf(bytes) {
     pageCount: doc.getPageCount(),
     meta,
     features: { outlines, forms },
+    encrypted,
   };
 }
 
@@ -328,7 +346,20 @@ export async function buildEditedPdf({
   // embedding keeps exports portable and visually correct (at a larger size).
   fontSubset = false,
 }) {
-  const sourceDoc = await PDFDocument.load(sourceBytes, { updateMetadata: false });
+  let sourceDoc;
+  try {
+    sourceDoc = await PDFDocument.load(sourceBytes, { updateMetadata: false });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error || '');
+    if (/is encrypted/i.test(message)) {
+      // pdf-lib can inspect an encrypted PDF when asked to ignore the
+      // encryption, but it cannot decrypt the content streams and saving
+      // that parsed document produces a broken file. Keep normal reading
+      // available, but fail clearly instead of writing corrupt output.
+      throw new Error('这份 PDF 采用加密存储；当前可以正常阅读，但暂不支持编辑后保存。');
+    }
+    throw error;
+  }
   const sourcePages = sourceDoc.getPages();
   const sourcePageCount = sourcePages.length;
   const originalRotations = sourcePages.map((page) => {
