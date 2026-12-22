@@ -1,7 +1,12 @@
 // Host entry for PDF Studio. It serves the plugin's local web assets and
 // contributes the active PDF's text to the matching embedded Agent session.
 import crypto from 'node:crypto';
-import { registerApiRoutes, readAgentDocumentContext, buildAgentGroupRagMessage } from './host.js';
+import {
+  registerApiRoutes,
+  readAgentDocumentContext,
+  hasAgentConversationContext,
+  buildAgentGroupRagMessage,
+} from './host.js';
 
 export const name = 'dsh-pdf-studio';
 
@@ -45,7 +50,34 @@ export function apply(ctx) {
   try {
     ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
       const sessionId = agent?.session?.id;
-      const decision = await next();
+      let releasedProvisional = false;
+      let archivedRegistry = null;
+      if (sessionId && !signal?.aborted && hasAgentConversationContext(sessionId)) {
+        archivedRegistry = ctx.get('workspaceRegistry');
+        try {
+          if (archivedRegistry?.archivedSessionIds?.includes(sessionId)
+            && typeof archivedRegistry.unarchiveSession === 'function') {
+            await archivedRegistry.unarchiveSession(sessionId);
+            releasedProvisional = true;
+          }
+        } catch (error) {
+          console.warn('[dsh-pdf-studio] provisional session unarchive failed:', error?.message || error);
+        }
+      }
+      let decision;
+      try {
+        decision = await next();
+      } catch (error) {
+        if (releasedProvisional) {
+          try { await archivedRegistry.archiveSession(sessionId, { stopActivity: true }); } catch { /* best effort */ }
+        }
+        throw error;
+      }
+      if (decision.kind !== 'enter' && releasedProvisional) {
+        // A prompt rejected after the gate (for example by another pre-step)
+        // must not leave an empty provisional session available to New Chat.
+        try { await archivedRegistry.archiveSession(sessionId, { stopActivity: true }); } catch { /* best effort */ }
+      }
       if (decision.kind !== 'enter' || signal?.aborted) return decision;
       try {
         if (!sessionId) return decision;
@@ -67,7 +99,7 @@ export function apply(ctx) {
         console.warn('[dsh-pdf-studio] group RAG pre-step failed:', error?.message || error);
         return decision;
       }
-    });
+    }, { prepend: true });
   } catch (error) {
     console.error('[dsh-pdf-studio] pre-step injection failed:', error);
   }

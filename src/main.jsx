@@ -104,7 +104,6 @@ function PdfStudioMain(owner) {
         renderSlot: owner.renderSlot,
         connectAgentSession: owner.connectAgentSession,
         archiveAgentSession: owner.archiveAgentSession,
-        unarchiveAgentSession: owner.unarchiveAgentSession,
       }
     : null;
   return React.createElement(
@@ -258,20 +257,6 @@ export function apply(ctx) {
     }
   };
 
-  // DSH's archived-session gate runs before the first prompt reaches the agent
-  // loop. A provisional PDF/group session is deliberately archived while it is
-  // blank, so unarchive it from the composer's pre-submit hook before the host
-  // sees that first prompt. The sessions-list watcher still handles prompts
-  // submitted without going through our composer wrapper.
-  const unarchiveAgentSession = async (sessionId) => {
-    const activeUiWorkspace = ctx.get?.('uiWorkspace') || ctx.uiWorkspace;
-    if (!sessionId || !provisionalSessions.has(sessionId)) return;
-    const uiWorkspace = activeUiWorkspace;
-    if (typeof uiWorkspace?.unarchiveSession !== 'function') return;
-    await uiWorkspace.unarchiveSession(sessionId);
-    stopWatchingProvisionalSession(sessionId);
-  };
-
   // Register both endpoints in the same injection scope. Releasing the scope
   // (disable, uninstall, hot reload) automatically removes the left-rail entry
   // and the main workspace together.
@@ -304,7 +289,6 @@ export function apply(ctx) {
           ...(owner || {}),
           connectAgentSession,
           archiveAgentSession,
-          unarchiveAgentSession,
         }),
       );
       yield slots.register(

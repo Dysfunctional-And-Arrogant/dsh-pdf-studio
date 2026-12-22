@@ -9,7 +9,7 @@
 在一个本地 SQLite 知识库里导入、收藏 PDF 文献、Markdown 笔记和其他文件，按分组和标签整理，保存符合科研进展简报风格的文章总结并检索；Markdown 可直接在知识库里编辑、分栏和预览。知识库列表每页 25 条、滚动加载并只渲染可见行。分组 AI 对话会在每轮提问时从当前分组的 PDF 原文切片中检索证据，给出篇名、页码与短引用，而不是把整组文献或整篇全文塞给模型。也可以直接打开 PDF，用临时知识库完成批注、页面整理与保存，关闭页面后临时库自动删除。支持原文选字、高亮与评论、手写、文本框、形状、页面整理、多标签，以及内嵌对话。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22a06b.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.2-4f7cff.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-0.9.3-4f7cff.svg)](package.json)
 [![DSH plugin](https://img.shields.io/badge/DSH-local%20plugin-4b5563.svg)](cordis.patch.yml)
 
 [功能特性](#功能特性) · [本地知识库](#本地知识库) · [界面预览](#界面预览) · [隐私与数据边界](#隐私与数据边界) · [安装](#安装) · [开发与测试](#开发与测试)

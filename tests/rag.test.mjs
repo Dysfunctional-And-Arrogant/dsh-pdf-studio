@@ -18,7 +18,7 @@ import {
 } from '../rag-embedding.js';
 import {
   buildAgentGroupRagMessage, deleteAgentDocumentContext, getAgentGroupRagEvidence,
-  handleApi, putAgentGroupContext, readAgentDocumentContext,
+  handleApi, putAgentDocumentContext, putAgentGroupContext, readAgentDocumentContext,
 } from '../host.js';
 import { apply as applyPdfStudioPlugin } from '../index.js';
 
@@ -494,6 +494,90 @@ test('the DSH pre-step hook appends retrieved evidence only for the current grou
     deleteAgentDocumentContext(sessionId);
     if (oldKey !== undefined) process.env.MINIMAX_CN_API_KEY = oldKey;
     await closeLibrary(library.id);
+    await fsp.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('the pre-step hook releases a provisional session only when a real prompt reaches the host', async () => {
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-pdf-prestep-archive-test-'));
+  setTempRoot(root);
+  const sessionId = 'pdf-prestep-archive-session';
+  const otherSessionId = 'ordinary-archived-session';
+  const archived = new Set([sessionId, otherSessionId]);
+  const calls = [];
+  const handlers = new Map();
+  let hookOptions;
+  const registry = {
+    get archivedSessionIds() { return [...archived]; },
+    async unarchiveSession(id) { calls.push(['unarchive', id]); archived.delete(id); },
+    async archiveSession(id, options) { calls.push(['archive', id, options]); archived.add(id); },
+  };
+  const pluginCtx = {
+    inject(names, callback) {
+      if (names.includes('systemPrompt')) {
+        callback({
+          systemPrompt: {
+            getContextOrder: () => 0,
+            context: () => {},
+          },
+        });
+      }
+    },
+    on(name, handler, options) {
+      handlers.set(name, handler);
+      hookOptions = options;
+      return () => {};
+    },
+    get(name) {
+      if (name === 'workspaceRegistry') return registry;
+      if (name === 'credentials') return { resolve: async () => null };
+      return undefined;
+    },
+  };
+  putAgentDocumentContext(sessionId, { title: 'A provisional PDF', text: 'PDF body text.' });
+  try {
+    applyPdfStudioPlugin(pluginCtx);
+    const preStep = handlers.get('agent/pre-step');
+    assert.equal(typeof preStep, 'function');
+    assert.deepEqual(hookOptions, { prepend: true },
+      'the release hook must run before the archived-session gate');
+
+    let sawReleasedAtGate = false;
+    const entered = await preStep({
+      agent: { session: { id: sessionId } }, messages: [], turn: 1, step: 1,
+      signal: new AbortController().signal,
+    }, async () => {
+      sawReleasedAtGate = !archived.has(sessionId);
+      return { kind: 'enter', messages: [] };
+    });
+    assert.equal(entered.kind, 'enter');
+    assert.equal(sawReleasedAtGate, true, 'the registry must be unarchived before next() reaches the gate');
+    assert.equal(archived.has(sessionId), false);
+    assert.deepEqual(calls[0], ['unarchive', sessionId]);
+
+    // If another pre-step rejects the first prompt, do not leave a blank
+    // provisional session unarchived for DSH's New Chat to reuse.
+    archived.add(sessionId);
+    const rejection = { kind: 'reject', reason: 'test rejection' };
+    const rejected = await preStep({
+      agent: { session: { id: sessionId } }, messages: [], turn: 1, step: 1,
+      signal: new AbortController().signal,
+    }, async () => rejection);
+    assert.equal(rejected, rejection);
+    assert.equal(archived.has(sessionId), true, 'a rejected first prompt must leave the session archived');
+    assert.deepEqual(calls.at(-1), ['archive', sessionId, { stopActivity: true }]);
+
+    // A different archived session is never released merely because it shares
+    // the same harness: only sessions with a PDF Studio context qualify.
+    const before = calls.length;
+    await preStep({
+      agent: { session: { id: otherSessionId } }, messages: [], turn: 1, step: 1,
+      signal: new AbortController().signal,
+    }, async () => ({ kind: 'enter', messages: [] }));
+    assert.equal(calls.length, before, 'an unrelated archived session must not be unarchived');
+    assert.equal(archived.has(otherSessionId), true);
+  } finally {
+    deleteAgentDocumentContext(sessionId);
     await fsp.rm(root, { recursive: true, force: true });
   }
 });

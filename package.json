@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pdf-studio",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "type": "module",
   "description": "PDF 知识库 — 在 DeepSeek Harness 中管理本地文献、Markdown 笔记与文章总结，并阅读、批注和保存 PDF。",
   "license": "MIT",

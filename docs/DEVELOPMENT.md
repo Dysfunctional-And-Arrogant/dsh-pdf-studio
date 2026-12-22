@@ -142,7 +142,7 @@ npm run check      # build + test，提交前的最小检查
 
 ### 单元测试
 
-`npm test` 使用 Node 内置 `node --test tests/*.test.mjs`，覆盖几何、文字索引/布局/选区、PDF 标记与导出、引用解析/PubMed 匹配、知识库、Markdown/通用文件导入、分组/分页与内存预算/动态队列、分组 Agent 上下文、RAG 切块/FTS5/融合检索、稀有英文术语候选锚定与 `agent/pre-step` 证据注入等纯逻辑。它不会打开浏览器，也不需要 DSH 实例，适合作为日常提交门槛。当前共 64 项。
+`npm test` 使用 Node 内置 `node --test tests/*.test.mjs`，覆盖几何、文字索引/布局/选区、PDF 标记与导出、引用解析/PubMed 匹配、知识库、Markdown/通用文件导入、分组/分页与内存预算/动态队列、分组 Agent 上下文、RAG 切块/FTS5/融合检索、稀有英文术语候选锚定与 `agent/pre-step` 证据注入，以及暂存会话仅在真实 prompt 到达时解除归档（被拒时恢复归档）等纯逻辑。它不会打开浏览器，也不需要 DSH 实例，适合作为日常提交门槛。当前共 65 项。
 
 ### UI 回归测试
 

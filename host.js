@@ -364,6 +364,15 @@ export function readAgentDocumentContext(sessionId) {
   ].filter(Boolean).join('\n');
 }
 
+/**
+ * Whether a DSH session belongs to an active PDF/document or library-group
+ * conversation owned by this plugin. Only these provisional sessions may be
+ * released from the archive at the agent pre-step that handles a real prompt.
+ */
+export function hasAgentConversationContext(sessionId) {
+  return agentDocumentContexts.has(String(sessionId || ''));
+}
+
 function agentMessageText(message) {
   if (!message || message.role !== 'user' || message.source?.kind !== 'user') return '';
   const content = Array.isArray(message.content) ? message.content : [];

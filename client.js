@@ -7418,11 +7418,6 @@ function AgentDock({
   }, [sessionId, attempt, host?.workspaceId]);
   const retry = () => setAttempt((value) => value + 1);
   const readyToRender = Boolean(connection && host?.SessionProvider && host?.renderSlot);
-  const beforeSubmit = () => {
-    const activeHost = hostRef.current;
-    if (typeof activeHost?.unarchiveAgentSession !== "function") return void 0;
-    return activeHost.unarchiveAgentSession(sessionId);
-  };
   return /* @__PURE__ */ import_react3.default.createElement(
     "section",
     {
@@ -7432,7 +7427,7 @@ function AgentDock({
       "data-agent-session": sessionId || ""
     },
     /* @__PURE__ */ import_react3.default.createElement("header", { className: "pdfs-agent-inline-head" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-agent-mark" }, /* @__PURE__ */ import_react3.default.createElement(icons_default, { name: "message", size: 14 })), /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-heading" }, /* @__PURE__ */ import_react3.default.createElement("strong", null, "AI 对话"), /* @__PURE__ */ import_react3.default.createElement("span", { title: title2 || "" }, subtitle)), headerAction),
-    /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-body" }, status === "loading" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder", role: "status" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react3.default.createElement("span", null, loadingText)) : null, status === "error" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder is-error", role: "alert" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: retry }, "重试")) : null, status === "unavailable" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2)) : null, readyToRender ? /* @__PURE__ */ import_react3.default.createElement(host.SessionProvider, { session: connection.reference }, host.renderSlot("pdfStudio.agentSession", { ask, onAskHandled, onBeforeSubmit: beforeSubmit })) : null)
+    /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-inline-body" }, status === "loading" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder", role: "status" }, /* @__PURE__ */ import_react3.default.createElement("span", { className: "pdfs-spinner", "aria-hidden": "true" }), /* @__PURE__ */ import_react3.default.createElement("span", null, loadingText)) : null, status === "error" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder is-error", role: "alert" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2), /* @__PURE__ */ import_react3.default.createElement("button", { type: "button", className: "pdfs-btn pdfs-btn-ghost", onClick: retry }, "重试")) : null, status === "unavailable" ? /* @__PURE__ */ import_react3.default.createElement("div", { className: "pdfs-agent-placeholder" }, /* @__PURE__ */ import_react3.default.createElement("span", null, error2)) : null, readyToRender ? /* @__PURE__ */ import_react3.default.createElement(host.SessionProvider, { session: connection.reference }, host.renderSlot("pdfStudio.agentSession", { ask, onAskHandled })) : null)
   );
 }
 function AgentSessionPanel({
@@ -7443,14 +7438,11 @@ function AgentSessionPanel({
   inputActions,
   renderFactorySlot,
   ask,
-  onAskHandled,
-  onBeforeSubmit
+  onAskHandled
 }) {
   const [askError, setAskError] = (0, import_react3.useState)("");
   const rootRef = (0, import_react3.useRef)(null);
   const handledAskRef = (0, import_react3.useRef)(null);
-  const beforeSubmitRef = (0, import_react3.useRef)(onBeforeSubmit);
-  beforeSubmitRef.current = onBeforeSubmit;
   const session = useSession((value) => value);
   const conversation = useConversation((value) => value);
   const active = conversation?.activeTargets?.size > 0 || session && !session.blank && !session.awaitingFirstTurn || Boolean(session?.running);
@@ -7459,30 +7451,6 @@ function AgentSessionPanel({
   const settling = shellPhase === "blank" && session?.openState === "loading" && summaryBlank !== true;
   const hero = shellPhase === "blank" && (session?.openState === "open" || summaryBlank === true);
   const phase = settling ? "settling" : hero ? "hero" : "active";
-  (0, import_react3.useEffect)(() => {
-    const root = rootRef.current;
-    if (!root) return void 0;
-    let started = false;
-    const begin = () => {
-      if (started) return;
-      started = true;
-      Promise.resolve().then(() => beforeSubmitRef.current?.()).catch((reason) => {
-        started = false;
-        console.warn("[PDF Studio] 发送前取消暂存失败：", reason);
-      });
-    };
-    const options = { capture: true };
-    root.addEventListener("keydown", begin, options);
-    root.addEventListener("beforeinput", begin, options);
-    root.addEventListener("input", begin, options);
-    root.addEventListener("paste", begin, options);
-    return () => {
-      root.removeEventListener("keydown", begin, options);
-      root.removeEventListener("beforeinput", begin, options);
-      root.removeEventListener("input", begin, options);
-      root.removeEventListener("paste", begin, options);
-    };
-  }, [sessionId]);
   (0, import_react3.useEffect)(() => {
     if (!ask?.text || handledAskRef.current === ask.id) return;
     handledAskRef.current = ask.id;
@@ -63890,8 +63858,7 @@ function PdfStudioMain(owner) {
     SessionProvider: owner.SessionProvider,
     renderSlot: owner.renderSlot,
     connectAgentSession: owner.connectAgentSession,
-    archiveAgentSession: owner.archiveAgentSession,
-    unarchiveAgentSession: owner.unarchiveAgentSession
+    archiveAgentSession: owner.archiveAgentSession
   } : null;
   return import_react12.default.createElement(
     PdfStudioBoundary,
@@ -64018,14 +63985,6 @@ function apply3(ctx) {
       return { ok: false, wasBlank };
     }
   };
-  const unarchiveAgentSession = async (sessionId) => {
-    const activeUiWorkspace = ctx.get?.("uiWorkspace") || ctx.uiWorkspace;
-    if (!sessionId || !provisionalSessions.has(sessionId)) return;
-    const uiWorkspace = activeUiWorkspace;
-    if (typeof uiWorkspace?.unarchiveSession !== "function") return;
-    await uiWorkspace.unarchiveSession(sessionId);
-    stopWatchingProvisionalSession(sessionId);
-  };
   ctx.inject(["slots"], (scope) => {
     const slots = scope.slots;
     slots.inject("sidebar.panellist", function* registerPdfStudio() {
@@ -64054,8 +64013,7 @@ function apply3(ctx) {
         (owner) => import_react12.default.createElement(PdfStudioMain, {
           ...owner || {},
           connectAgentSession,
-          archiveAgentSession,
-          unarchiveAgentSession
+          archiveAgentSession
         })
       );
       yield slots.register(

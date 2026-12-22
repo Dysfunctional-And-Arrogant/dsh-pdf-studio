@@ -83,11 +83,6 @@ export function AgentDock({
 
   const retry = () => setAttempt((value) => value + 1);
   const readyToRender = Boolean(connection && host?.SessionProvider && host?.renderSlot);
-  const beforeSubmit = () => {
-    const activeHost = hostRef.current;
-    if (typeof activeHost?.unarchiveAgentSession !== 'function') return undefined;
-    return activeHost.unarchiveAgentSession(sessionId);
-  };
 
   return (
     <section
@@ -122,7 +117,7 @@ export function AgentDock({
         ) : null}
         {readyToRender ? (
           <host.SessionProvider session={connection.reference}>
-            {host.renderSlot('pdfStudio.agentSession', { ask, onAskHandled, onBeforeSubmit: beforeSubmit })}
+            {host.renderSlot('pdfStudio.agentSession', { ask, onAskHandled })}
           </host.SessionProvider>
         ) : null}
       </div>
@@ -144,13 +139,10 @@ export function AgentSessionPanel({
   renderFactorySlot,
   ask,
   onAskHandled,
-  onBeforeSubmit,
 }) {
   const [askError, setAskError] = useState('');
   const rootRef = useRef(null);
   const handledAskRef = useRef(null);
-  const beforeSubmitRef = useRef(onBeforeSubmit);
-  beforeSubmitRef.current = onBeforeSubmit;
   const session = useSession((value) => value);
   const conversation = useConversation((value) => value);
   const active = conversation?.activeTargets?.size > 0
@@ -161,39 +153,6 @@ export function AgentSessionPanel({
   const settling = shellPhase === 'blank' && session?.openState === 'loading' && summaryBlank !== true;
   const hero = shellPhase === 'blank' && (session?.openState === 'open' || summaryBlank === true);
   const phase = settling ? 'settling' : hero ? 'hero' : 'active';
-
-  // The normal DSH composer does not call `inputActions.submit`: the send
-  // button and Enter go through the runtime's scoped `keyboard.submit`.  Start
-  // lifting the provisional archive as soon as the user begins editing, so the
-  // unarchive request has already completed before that submit reaches the
-  // host's archived-session gate.  (The sessions-list watcher still covers a
-  // prompt sent through a path that bypasses this DOM subtree.)
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return undefined;
-    let started = false;
-    const begin = () => {
-      if (started) return;
-      started = true;
-      Promise.resolve()
-        .then(() => beforeSubmitRef.current?.())
-        .catch((reason) => {
-          started = false;
-          console.warn('[PDF Studio] 发送前取消暂存失败：', reason);
-        });
-    };
-    const options = { capture: true };
-    root.addEventListener('keydown', begin, options);
-    root.addEventListener('beforeinput', begin, options);
-    root.addEventListener('input', begin, options);
-    root.addEventListener('paste', begin, options);
-    return () => {
-      root.removeEventListener('keydown', begin, options);
-      root.removeEventListener('beforeinput', begin, options);
-      root.removeEventListener('input', begin, options);
-      root.removeEventListener('paste', begin, options);
-    };
-  }, [sessionId]);
 
   useEffect(() => {
     if (!ask?.text || handledAskRef.current === ask.id) return;
