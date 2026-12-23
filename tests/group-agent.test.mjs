@@ -64,7 +64,7 @@ test('group agent context covers every document in the chosen group, not only a 
     assert.equal(context.title, 'NK细胞');
     assert.equal(context.total, 2);
     assert.equal(context.summarized, 1);
-    assert.match(context.text, /PDF 知识库的当前分组：NK细胞/);
+    assert.match(context.text, /文献知识库的当前分组：NK细胞/);
     assert.match(context.text, /共有 2 篇文献/);
     assert.match(context.text, /1 篇已有本地保存的文章总结/);
     assert.match(context.text, /安全边界/);

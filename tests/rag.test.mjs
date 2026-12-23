@@ -346,7 +346,7 @@ test('the group Agent message retrieves only original-paper evidence for the use
     const evidence = await buildAgentGroupRagMessage(sessionId, [userMessage], {
       getCredentials: () => ({ resolve: async () => null }),
     });
-    assert.match(evidence, /\[PDF 知识库检索证据\]/);
+    assert.match(evidence, /\[文献知识库检索证据\]/);
     assert.match(evidence, /\[S1\]/);
     assert.match(evidence, /第 2 页/);
     assert.match(evidence, /Mitochondrial calcium controls perforin granule trafficking/);
@@ -478,7 +478,7 @@ test('the DSH pre-step hook appends retrieved evidence only for the current grou
     assert.equal(decision.messages.length, 2, 'the hook should append one synthetic evidence message');
     assert.equal(decision.messages[0], question, 'the user question must be preserved unchanged');
     assert.equal(decision.messages[1].source.kind, 'pdf-studio-rag');
-    assert.match(decision.messages[1].content[0].text, /\[PDF 知识库检索证据\]/);
+    assert.match(decision.messages[1].content[0].text, /\[文献知识库检索证据\]/);
     assert.match(decision.messages[1].content[0].text, /\[S1\]/);
     assert.match(decision.messages[1].content[0].text, /第 2 页/);
     assert.match(decision.messages[1].content[0].text, /mitochondrial calcium/i);

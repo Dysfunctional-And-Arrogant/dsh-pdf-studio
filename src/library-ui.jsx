@@ -342,7 +342,7 @@ export function LibraryLauncher({
     <section className="pdfs-welcome pdfs-kb-home">
       <div className="pdfs-kb-home-inner">
         <div className="pdfs-kb-home-copy">
-          <span className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />PDF 知识库</span>
+          <span className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />文献知识库</span>
           <h1>把文献收进<br /><em>你的知识库。</em></h1>
           <p className="pdfs-welcome-lede">
             固定每次阅读的概述，按标题、作者、摘要与标签检索。
@@ -962,11 +962,11 @@ export function LibraryWorkspace({
   return (
     <>
     <div className="pdfs-view-slot" hidden={Boolean(editingMarkdown) && showMarkdownView}>
-    <main className="pdfs-kb" aria-label="PDF 知识库">
+    <main className="pdfs-kb" aria-label="文献知识库">
       <header className="pdfs-kb-toolbar">
         <div className="pdfs-brand">
           <span className="pdfs-brand-mark"><Icon name="file" size={18} /></span>
-          <span className="pdfs-brand-name">PDF 知识库</span>
+          <span className="pdfs-brand-name">文献知识库</span>
         </div>
         <div className="pdfs-kb-library-identity">
           <span className={`pdfs-kb-kind${library.kind === 'temporary' ? ' is-temp' : ''}`}>

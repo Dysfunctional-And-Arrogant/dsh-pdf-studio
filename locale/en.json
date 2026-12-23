@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "PDF Knowledge Base",
-    "description": "Build a local SQLite PDF library from the DSH sidebar: import papers, keep fixed research summaries, maintain titles, authors and tags, and search them. Direct PDF annotation, page organisation and saving stay available."
+    "title": "Literature Knowledge Base",
+    "description": "Build a local SQLite literature library from the DSH sidebar: import papers and notes, keep fixed research summaries, maintain titles, authors and tags, search your collection, and ask questions grounded in the original PDF text. Direct PDF annotation, page organisation and saving stay available."
   }
 }

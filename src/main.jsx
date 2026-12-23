@@ -63,7 +63,7 @@ class PdfStudioBoundary extends React.Component {
         <div className="pdfs-root">
           <div className="pdfs-boot" role="alert">
             <div className="pdfs-boot-mark pdfs-boot-mark-error">!</div>
-            <strong className="pdfs-boot-title">PDF 知识库遇到了一点问题</strong>
+            <strong className="pdfs-boot-title">文献知识库遇到了一点问题</strong>
             <p>{this.state.error?.message || '界面渲染失败。'}</p>
             <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={() => this.setState({ error: null })}>
               重新载入界面
@@ -268,7 +268,7 @@ export function apply(ctx) {
           name: 'sidebar.panellist',
           id: PANEL_ID,
           order: 5,
-          label: () => 'PDF 知识库',
+          label: () => '文献知识库',
           locale: '',
         },
         (owner) => React.createElement(SidebarIcon, owner || {}),

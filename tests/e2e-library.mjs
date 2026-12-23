@@ -384,7 +384,7 @@ try {
     'the Markdown editor should also offer a return-to-library control');
   await markdownEditor.locator('.pdfs-md-return').click();
   await page.waitForFunction(() => document.querySelector('.pdfs-md-editor')?.closest('.pdfs-view-slot')?.hidden === true);
-  assert(await page.locator('.pdfs-kb[aria-label="PDF 知识库"]').isVisible(),
+  assert(await page.locator('.pdfs-kb[aria-label="文献知识库"]').isVisible(),
     'returning from a note should reveal the library');
   assert(!(await page.locator('.pdfs-md-editor').isVisible()), 'returning from a note should hide the editor without closing it');
   assert(await markdownEditor.locator('.mdn-markdown h1').count() === 1,

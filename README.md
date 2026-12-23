@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="icon.svg" alt="PDF 知识库图标" width="72" height="72" />
+<img src="icon.svg" alt="文献知识库图标" width="72" height="72" />
 
-# PDF 知识库
+# 文献知识库
 
 **在 DeepSeek Harness 里，把读过的文献收进本地知识库，也让每一页 PDF 都能批注、整理和带走。**
 
 在一个本地 SQLite 知识库里导入、收藏 PDF 文献、Markdown 笔记和其他文件，按分组和标签整理，保存符合科研进展简报风格的文章总结并检索；Markdown 可直接在知识库里编辑、分栏和预览。知识库列表每页 25 条、滚动加载并只渲染可见行。分组 AI 对话会在每轮提问时从当前分组的 PDF 原文切片中检索证据，给出篇名、页码与短引用，而不是把整组文献或整篇全文塞给模型。也可以直接打开 PDF，用临时知识库完成批注、页面整理与保存，关闭页面后临时库自动删除。支持原文选字、高亮与评论、手写、文本框、形状、页面整理、多标签，以及内嵌对话。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22a06b.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.3-4f7cff.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-0.9.4-4f7cff.svg)](package.json)
 [![DSH plugin](https://img.shields.io/badge/DSH-local%20plugin-4b5563.svg)](cordis.patch.yml)
 
 [功能特性](#功能特性) · [本地知识库](#本地知识库) · [界面预览](#界面预览) · [隐私与数据边界](#隐私与数据边界) · [安装](#安装) · [开发与测试](#开发与测试)
 
-<img src="docs/screenshots/tabs.png" alt="PDF 知识库：多标签、连续页面视图、左侧工具和右侧属性面板" width="960" />
+<img src="docs/screenshots/tabs.png" alt="文献知识库：多标签、连续页面视图、左侧工具和右侧属性面板" width="960" />
 
 </div>
 
@@ -42,7 +42,7 @@
 - `library.sqlite`：保存文件标题、作者、标签和文章总结的 SQLite 数据库。
 - `pdfs/`、`notes/`、`files/`：分别保存导入的 PDF、Markdown 和其他文件的库内副本。原文件不会被知识库修改。
 
-进入侧栏的 **PDF 知识库** 后，首页提供三种入口：
+进入侧栏的 **文献知识库** 后，首页提供三种入口：
 
 1. **新建知识库**：打开 Windows 的文件夹选择窗口。请先在窗口里新建并命名一个空文件夹，再选中它；该文件夹本身会成为知识库根目录（无需在插件内另选父目录）。
 2. **打开知识库**：同样使用 Windows 文件夹选择窗口，选中一个包含 `library.sqlite` 的已有目录，继续使用其中文献与摘要。
@@ -105,7 +105,7 @@
 dsh plugin --profile <配置名> add github:Dysfunctional-And-Arrogant/dsh-pdf-studio
 ```
 
-也可以在插件管理中安装 GitHub 源。安装完成后，在插件列表中确认并启用 **PDF 知识库**。已用 DSH Desktop `0.3.0-rc.4` 的隔离配置验证。
+也可以在插件管理中安装 GitHub 源。安装完成后，在插件列表中确认并启用 **文献知识库**。已用 DSH Desktop `0.3.0-rc.4` 的隔离配置验证。
 
 需要克隆仓库或排查源码时：
 
@@ -123,13 +123,13 @@ npm run build
 - 打开 DSH 的插件/扩展管理入口，选择安装本地 bundle（local bundle / link install），目标指向刚克隆的目录；或
 - 通过 DSH 的 `plugin_manager` 工具执行 `install_bundle`，参数 `target` 设为 `link:<克隆目录的绝对路径>`。
 
-确认 `@local/dsh-pdf-studio` 已启用。侧栏出现 **PDF 知识库** 即安装成功；若没有出现，先刷新 DSH 页面，必要时再重启 DSH。
+确认 `@local/dsh-pdf-studio` 已启用。侧栏出现 **文献知识库** 即安装成功；若没有出现，先刷新 DSH 页面，必要时再重启 DSH。
 
 > 本项目的首个公开版本在 **Windows + DSH Desktop + Microsoft Edge** 上开发与验证；其他平台尚未做过同等程度的回归测试。
 
 ### 第一次使用
 
-1. 打开侧栏的 **PDF 知识库**。想长期整理，先“新建知识库”或“打开知识库”，再在工作区点“导入文件”；只想临时阅读，直接点“直接打开 PDF”或把 PDF 拖到窗口。想先试功能，可打开仓库中的 [tests/demo.pdf](tests/demo.pdf)。
+1. 打开侧栏的 **文献知识库**。想长期整理，先“新建知识库”或“打开知识库”，再在工作区点“导入文件”；只想临时阅读，直接点“直接打开 PDF”或把 PDF 拖到窗口。想先试功能，可打开仓库中的 [tests/demo.pdf](tests/demo.pdf)。
 2. 在工作区用搜索框、标签或左侧分组筛选，先点列表行或题名查看右侧详情和文章总结；PDF 点“打开 PDF”阅读，Markdown 点“打开笔记”编辑。点击“编辑信息”可修改标题、作者，增删标签。右侧详情会显示 PubMed 匹配到的期刊、年份、DOI、PMID 等书目字段。阅读或编辑时点属性面板右上角的 `<<<` 可返回知识库列表，文档保持打开；可以接着打开下一篇，或从原详情切回已经加载的文档。
 3. 在编辑器里默认工具是“选择”。在正文上拖选一段文字，使用浮出的工具条添加高亮、下划线、波浪线、删除线，或点击“询问”。需要自由批注时，按 `T` 输入文字，按 `P` 画笔，按 `H` 高亮笔，按 `R`/`E` 画矩形/椭圆。使用左侧缩略图整理页面，右侧面板可编辑批注、摘要和评论。
 4. 知识库导入含 PDF 的文献后会在后台自动生成并保存文章总结，无需先打开文档；需要更新时再点摘要面板的刷新按钮。知识库副本可直接“保存”；直接打开的临时文档在首次保存时会走“另存为”，请不要把需要保留的修改只留在临时库里。
@@ -201,4 +201,4 @@ UI 回归测试通过 `tests/ui-harness.mjs` 启动本地夹具，再由各 `tes
 - **pdf-lib**：MIT，见 [docs/licenses/pdf-lib-LICENSE.md](docs/licenses/pdf-lib-LICENSE.md)；**@pdf-lib/fontkit**：MIT。
 - **PDF.js（pdfjs-dist）**：Apache-2.0，见 [assets/pdfjs/LICENSE](assets/pdfjs/LICENSE)。
 
-PDF 知识库（PDF Studio）是独立的社区项目，不隶属于 DeepSeek。DeepSeek Harness 及相关名称为其权利人所有。
+文献知识库（原显示名 PDF Studio）是独立的社区项目，不隶属于 DeepSeek。DeepSeek Harness 及相关名称为其权利人所有。

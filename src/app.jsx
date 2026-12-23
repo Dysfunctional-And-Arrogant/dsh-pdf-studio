@@ -223,7 +223,7 @@ function describeError(error) {
     return 'PDF 渲染引擎没有加载成功，请刷新页面后重试。';
   }
   if (/Failed to fetch|NetworkError|Load failed/i.test(raw)) {
-    return '无法连接到 PDF 知识库的本地服务，请确认 DSH 正在运行。';
+    return '无法连接到 文献知识库的本地服务，请确认 DSH 正在运行。';
   }
   return raw || '发生未知错误。';
 }
@@ -242,7 +242,7 @@ function Welcome({ meta, onOpenPath, onPickLocal, error, onDismissError }) {
       <div className="pdfs-welcome-glow pdfs-welcome-glow-b" aria-hidden="true" />
       <div className="pdfs-welcome-inner">
         <div className="pdfs-welcome-copy">
-          <div className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />PDF 知识库</div>
+          <div className="pdfs-eyebrow"><span className="pdfs-eyebrow-dot" />文献知识库</div>
           <h1>把 PDF 变成<br /><em>你的工作稿。</em></h1>
           <p className="pdfs-welcome-lede">
             打开、批注、整理页面，再保存为一份真正可分享的 PDF。
@@ -874,7 +874,7 @@ export default function App({ agentHost } = {}) {
     try {
       const response = await fetch(API_ROOT + '/meta', { cache: 'no-store' });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.ok) throw new Error(body.error || 'PDF 知识库的本地服务没有响应。');
+      if (!response.ok || !body.ok) throw new Error(body.error || '文献知识库的本地服务没有响应。');
       setMeta(body);
       setBootState('ready');
     } catch (error) {
@@ -2424,7 +2424,7 @@ export default function App({ agentHost } = {}) {
         {styleTag}
         <div className="pdfs-boot" role="status">
           <div className="pdfs-boot-mark"><Icon name="file" size={26} /></div>
-          <div className="pdfs-boot-title">PDF 知识库</div>
+          <div className="pdfs-boot-title">文献知识库</div>
           <span className="pdfs-spinner" aria-hidden="true" />
           <p>正在准备知识库与编辑器…</p>
         </div>
@@ -2438,7 +2438,7 @@ export default function App({ agentHost } = {}) {
         {styleTag}
         <div className="pdfs-boot" role="alert">
           <div className="pdfs-boot-mark pdfs-boot-mark-error"><Icon name="alert" size={26} /></div>
-          <div className="pdfs-boot-title">没能连接到 PDF 知识库</div>
+          <div className="pdfs-boot-title">没能连接到 文献知识库</div>
           <p>{bootError}</p>
           <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={() => void loadMeta()}>
             <Icon name="refresh" size={16} />重试
@@ -2491,7 +2491,7 @@ export default function App({ agentHost } = {}) {
           <header className="pdfs-topbar">
             <div className="pdfs-brand">
               <span className="pdfs-brand-mark"><Icon name="file" size={18} /></span>
-              <span className="pdfs-brand-name">PDF 知识库</span>
+              <span className="pdfs-brand-name">文献知识库</span>
             </div>
             <span className="pdfs-topbar-sep" aria-hidden="true" />
             <div className="pdfs-workspace-summary" title={doc.path || doc.name}>

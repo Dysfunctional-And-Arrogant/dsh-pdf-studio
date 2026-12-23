@@ -1,6 +1,6 @@
 # 界面截图
 
-以下截图记录 PDF Studio 的界面；除特别说明外，示例文档为仓库自带的合成文档 [tests/demo.pdf](../tests/demo.pdf)。
+以下截图记录 文献知识库 的界面；除特别说明外，示例文档为仓库自带的合成文档 [tests/demo.pdf](../tests/demo.pdf)。
 
 公开前已检查并裁剪了包含完整 DSH 窗口的截图：`summary.png`、`agent-inline.png`、`agent-tabs.png` 和 `underline-baseline.png` 只保留插件视图，左侧会话栏、账号名、系统任务栏与通知区域不随仓库公开。原始未裁剪文件不在公开仓库内。截图中的时间、系统语言、模型名称与示例数据只代表截图当时的状态。
 
