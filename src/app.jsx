@@ -12,10 +12,13 @@ import {
   hasMemoryForTask,
 } from './memory-budget.js';
 import { buildEditedPdf, inspectSourcePdf, precompressFont } from './pdf-export.js';
+import { PDFDocument, PDFName } from 'pdf-lib';
+import { PDFDocument as ProtectedPDFDocument } from '@cantoo/pdf-lib';
 import {
   clamp,
   cloneAnnotation,
   makeId,
+  normalizeRotation,
   rotatePageStep,
   translateAnnotation,
 } from './geometry.js';
@@ -26,9 +29,13 @@ import {
   detachAgentDocumentContext,
   requestDocumentSummary,
 } from './document-summary.js';
-import { destroyPdfiumDocument, loadPdfiumDocument } from './pdfium-renderer.js';
+import { destroyPdfiumDocument, loadPdfiumDocument, renderPdfiumPage } from './pdfium-renderer.js';
 import { primeDocumentText } from './document-text.js';
 import { readPdfMarkupAnnotations } from './pdf-markup.js';
+import DocumentTools from './document-tools.jsx';
+import { mergePdfBytes, splitPdfBytes } from './page-organize.js';
+import { createImportPdf } from './pdf-create.js';
+import { redactPdfPagesInPlace } from './pdf-structure.js';
 import editorCss from './styles.css';
 
 const API_ROOT = '/api/pdf-studio';
@@ -69,15 +76,64 @@ let panelDraft = null;
 const documentTextCache = new WeakMap();
 const summaryCache = new WeakMap();
 
-function lossyStructureKinds(doc, edit) {
-  if (!doc || !edit) return null;
-  const kinds = [];
-  if (doc.features?.outlines) kinds.push('书签');
-  if (doc.features?.forms) kinds.push('表单域');
-  if (!kinds.length) return null;
-  const samePages = edit.pages.length === doc.pageCount
-    && edit.pages.every((page, index) => page.srcIndex === index);
-  return samePages ? null : kinds;
+// Page reordering keeps the original page objects.  Rebuilding a page subset
+// copies outlines, form fields and attached files together with the pages, so
+// page organisation no longer needs a "these structures will be lost" warning.
+function lossyStructureKinds() {
+  return null;
+}
+
+async function importPdfBookmarks(pdf, pages) {
+  let outline = null;
+  try { outline = await pdf.getOutline(); } catch { return null; }
+  if (!Array.isArray(outline)) return [];
+  const imported = [];
+  const visit = async (items) => {
+    for (const item of items || []) {
+      let pageIndex = -1;
+      try {
+        let destination = item.dest;
+        if (typeof destination === 'string') destination = await pdf.getDestination(destination);
+        if (Array.isArray(destination) && destination.length) {
+          const ref = destination[0];
+          if (typeof ref === 'number') pageIndex = ref;
+          else if (ref) pageIndex = await pdf.getPageIndex(ref);
+        }
+      } catch { pageIndex = -1; }
+      const title = String(item.title || '').replace(/\s+/g, ' ').trim();
+      if (pageIndex >= 0 && pageIndex < pages.length) {
+        imported.push({
+          id: makeId('bookmark'),
+          title: title || `第 ${pageIndex + 1} 页`,
+          pageId: pages[pageIndex].id,
+        });
+      }
+      if (Array.isArray(item.items) && item.items.length) await visit(item.items);
+    }
+  };
+  await visit(outline);
+  return imported;
+}
+
+function splitNames(fileName, count) {
+  const base = String(fileName || '文档').replace(/\.pdf$/i, '');
+  return Array.from({ length: count }, (_, index) => `${base}-第${index + 1}部分.pdf`);
+}
+
+function safePdfStem(value) {
+  return String(value || '文献知识库').replace(/[\\/:*?"<>|]+/g, '_').replace(/\.pdf$/i, '').trim().slice(0, 80) || '文献知识库';
+}
+
+function downloadPdfBytes(bytes, fileName) {
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 function loadPdfjs() {
@@ -363,6 +419,7 @@ export default function App({ agentHost } = {}) {
   const [showProps, setShowProps] = useState(() => (
     typeof window === 'undefined' ? true : window.innerWidth > 640
   ));
+  const [documentToolsOpen, setDocumentToolsOpen] = useState(false);
 
   const [fileBrowser, setFileBrowser] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null);
@@ -1252,6 +1309,12 @@ export default function App({ agentHost } = {}) {
     } catch {
       // An exotic annotation must never prevent a readable PDF from opening.
     }
+    let importedBookmarks = null;
+    try {
+      importedBookmarks = await importPdfBookmarks(nextPdf, pages);
+    } catch {
+      // A malformed outline should not leave an otherwise valid document unreadable.
+    }
     const meta = { ...info.meta };
     if (info.encrypted) {
       // pdf-lib cannot decode metadata strings in an encrypted PDF. Use PDF.js
@@ -1270,6 +1333,7 @@ export default function App({ agentHost } = {}) {
     const nextEdit = {
       pages,
       annotations: importedAnnotations,
+      ...(importedBookmarks === null ? {} : { bookmarks: importedBookmarks }),
       meta,
     };
     const nextDoc = {
@@ -1676,9 +1740,8 @@ export default function App({ agentHost } = {}) {
     });
   }, []);
 
-  // Reordering/deleting/duplicating pages rebuilds the PDF from copied pages.
-  // pdf-lib does not carry outlines or AcroForm data through that rebuild, so
-  // make sure the user knows before that becomes a saved change.
+  // Kept as a single gate for future non-preserving operations.  The page
+  // operations currently handled by buildEditedPdf retain document structures.
   const guardStructureLoss = useCallback((action) => {
     const kinds = lossyStructureKinds(docRef.current, editRef.current);
     if (!kinds) {
@@ -2125,6 +2188,7 @@ export default function App({ agentHost } = {}) {
       ...state,
       pages: state.pages.filter((page) => page.id !== id),
       annotations: state.annotations.filter((ann) => ann.page !== id),
+      bookmarks: (state.bookmarks || []).filter((bookmark) => bookmark.pageId !== id),
     }));
     currentPageIdRef.current = nextPage.id;
     setCurrentPageId(nextPage.id);
@@ -2222,6 +2286,386 @@ export default function App({ agentHost } = {}) {
     const index = edit.pages.findIndex((page) => page.id === currentPageId);
     setPageJump(String(index >= 0 ? index + 1 : 1));
   }, [edit, currentPageId]);
+
+  // ----- Document tools -----------------------------------------------------
+  const handleDocumentToolGoPage = useCallback((pageId) => {
+    if (!pageId || !editRef.current?.pages.some((page) => page.id === pageId)) return;
+    selectPage(pageId);
+    setDocumentToolsOpen(false);
+  }, [selectPage]);
+
+  const handleDocumentToolReview = useCallback((annotationId, status) => {
+    const nextStatus = ['approved', 'rejected', 'resolved'].includes(status) ? status : '';
+    commit((state) => ({
+      ...state,
+      annotations: state.annotations.map((annotation) => {
+        if (!String(annotation.comment || '').trim()) return annotation;
+        if (annotationId && annotation.id !== annotationId) return annotation;
+        if (nextStatus) return { ...annotation, reviewStatus: nextStatus };
+        if (!annotation.reviewStatus) return annotation;
+        const next = { ...annotation };
+        delete next.reviewStatus;
+        return next;
+      }),
+    }));
+  }, [commit]);
+
+  const handleDocumentToolAddSignature = useCallback(async (text) => {
+    const pageId = currentPageIdRef.current;
+    const currentEdit = editRef.current;
+    const currentPdf = pdfDocRef.current;
+    const value = String(text || '').trim();
+    if (!value) {
+      showToast('请先输入签名文字。', 'info');
+      return;
+    }
+    if (!pageId || !currentEdit || !currentPdf) return;
+    const page = currentEdit.pages.find((item) => item.id === pageId);
+    if (!page) return;
+    try {
+      const pdfPage = await currentPdf.getPage(page.srcIndex + 1);
+      const viewport = pdfPage.getViewport({ scale: 1 });
+      const width = Math.max(120, Math.min(280, viewport.width - 84));
+      const fontSize = 22;
+      const rotation = normalizeRotation(
+        (Number(pdfPage.rotate) || 0) + (Number(page.extraRotation) || 0),
+      );
+      const annotation = {
+        id: makeId('text'),
+        type: 'text',
+        page: pageId,
+        x: 42,
+        y: 62,
+        rot: rotation,
+        width,
+        text: value,
+        lines: layoutAnnotationText(value, fontSize, width, true),
+        fontSize,
+        bold: true,
+        color: '#111827',
+      };
+      addAnnotation(annotation, { focusText: true });
+      setDocumentToolsOpen(false);
+      showToast('已添加文字签名，可以继续拖动或在右侧调整。', 'success');
+    } catch (error) {
+      showToast(`无法在当前页添加签名：${describeError(error)}`, 'error');
+    }
+  }, [addAnnotation, showToast]);
+
+  const handleDocumentToolRedactSelected = useCallback((enabled) => {
+    patchSelected({ redact: Boolean(enabled) });
+  }, [patchSelected]);
+
+  const handleDocumentToolExportSanitized = useCallback(async () => {
+    const currentDoc = docRef.current;
+    const currentEdit = editRef.current;
+    if (!currentDoc || !currentEdit || busyRef.current) return;
+    const redactedPages = new Set(
+      currentEdit.pages
+        .filter((page) => currentEdit.annotations.some((ann) => ann.page === page.id && ann.redact))
+        .map((page) => page.id),
+    );
+    if (!redactedPages.size) {
+      showToast('当前没有脱敏标记。请先选中矩形或椭圆覆盖敏感内容，再点“标记为脱敏”。', 'info');
+      return;
+    }
+    beginBusy('saving');
+    let temporaryPdf = null;
+    try {
+      const output = await buildOutputFor(currentEdit, currentDoc);
+      temporaryPdf = await loadPdfjsDocument(output);
+      await loadPdfiumDocument(temporaryPdf, output);
+      const source = await PDFDocument.load(output);
+      if (source.getPageCount() !== currentEdit.pages.length) {
+        throw new Error('生成脱敏稿时页数不一致，已取消。');
+      }
+      // A redacted copy should not silently keep the original title/author in
+      // its document information dictionary or XMP metadata. Remove all
+      // original keys (including custom properties), not just the editable
+      // fields shown in the properties panel.
+      const info = source.getInfoDict();
+      for (const key of Array.from(info.keys())) info.delete(key);
+      source.catalog.delete(PDFName.of('Metadata'));
+      source.setTitle('');
+      source.setAuthor('');
+      source.setSubject('');
+      source.setKeywords([]);
+      source.setCreator('DSH 文献知识库（脱敏副本）');
+      source.setProducer('DSH 文献知识库');
+      const rasterScale = 2;
+      const replacements = [];
+      for (let index = 0; index < currentEdit.pages.length; index += 1) {
+        const page = currentEdit.pages[index];
+        if (!redactedPages.has(page.id)) continue;
+        const canvas = await renderPdfiumPage(temporaryPdf, index, rasterScale, 0, 0);
+        const png = await new Promise((resolve, reject) => {
+          canvas.toBlob((blob) => (
+            blob ? resolve(blob) : reject(new Error('无法读取脱敏页面图像。'))
+          ), 'image/png');
+        });
+        replacements.push({
+          pageIndex: index,
+          bytes: new Uint8Array(await png.arrayBuffer()),
+          width: canvas.width / rasterScale,
+          height: canvas.height / rasterScale,
+        });
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      const stats = await redactPdfPagesInPlace(source, replacements);
+      const bytes = await source.save({ updateMetadata: false, updateFieldAppearances: false });
+      downloadPdfBytes(bytes, `${safePdfStem(currentDoc.name)}-脱敏.pdf`);
+      setDocumentToolsOpen(false);
+      showToast(`已生成脱敏副本：${stats.redactedPages} 页已转为平面图像并清空文档元数据；其余页的书签、链接、表单和附件保留，原文件未修改。`, 'success');
+    } catch (error) {
+      showToast(`生成脱敏副本失败：${describeError(error)}`, 'error');
+    } finally {
+      if (temporaryPdf) {
+        destroyPdfiumDocument(temporaryPdf);
+        try { await destroyPdfjsDocument(temporaryPdf); } catch { /* best effort */ }
+      }
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, endBusy, showToast]);
+
+  const handleDocumentToolsMerge = useCallback(async (files) => {
+    const currentDoc = docRef.current;
+    const currentEdit = editRef.current;
+    if (!currentDoc || !currentEdit || busyRef.current) return;
+    const extraFiles = Array.from(files || []);
+    if (!extraFiles.length) {
+      showToast('请先选择要合并的 PDF 文件。', 'info');
+      return;
+    }
+    beginBusy('saving');
+    try {
+      const parts = [{
+        name: currentDoc.name,
+        bytes: await buildOutputFor(currentEdit, currentDoc),
+      }];
+      for (const file of extraFiles) {
+        parts.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
+      }
+      const merged = await mergePdfBytes(parts);
+      downloadPdfBytes(merged, `${safePdfStem(currentDoc.name)}-合并.pdf`);
+      showToast(`已按顺序合并 ${parts.length} 个 PDF 并下载副本，原文件未修改。`, 'success');
+    } catch (error) {
+      showToast(`合并 PDF 失败：${describeError(error)}`, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, endBusy, showToast]);
+
+  const handleDocumentToolsProtect = useCallback(async (options = {}) => {
+    const currentDoc = docRef.current;
+    const currentEdit = editRef.current;
+    if (!currentDoc || !currentEdit || busyRef.current) return;
+    const userPassword = String(options.userPassword || '');
+    const ownerPassword = String(options.ownerPassword || '').trim() || userPassword;
+    if (!userPassword) {
+      throw new Error('请先设置打开密码。');
+    }
+    const allowed = options.allowed || {};
+    beginBusy('saving');
+    try {
+      const output = await buildOutputFor(currentEdit, currentDoc);
+      const secured = await ProtectedPDFDocument.load(output, { updateMetadata: false });
+      secured.encrypt({
+        userPassword,
+        ownerPassword,
+        algorithm: 'AES-256',
+        permissions: {
+          printing: allowed.print === false ? false : 'highResolution',
+          modifying: Boolean(allowed.modify),
+          copying: Boolean(allowed.copy),
+          annotating: Boolean(allowed.annotate),
+          fillingForms: Boolean(allowed.forms),
+          contentAccessibility: true,
+          documentAssembly: Boolean(allowed.assemble),
+        },
+      });
+      const bytes = await secured.save();
+      downloadPdfBytes(bytes, `${safePdfStem(currentDoc.name)}-保护.pdf`);
+      setDocumentToolsOpen(false);
+      showToast('已生成受保护的 PDF 副本（AES-256）。请妥善保管打开密码；原文件未改动。', 'success');
+    } catch (error) {
+      showToast(`生成保护副本失败：${describeError(error)}`, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, endBusy, showToast]);
+
+  const handleDocumentToolsSignCertificate = useCallback(async (options = {}) => {
+    const currentDoc = docRef.current;
+    const currentEdit = editRef.current;
+    const certificateFile = options.certificateFile;
+    if (!currentDoc || !currentEdit || busyRef.current) return;
+    if (!certificateFile) {
+      showToast('请先选择 .p12 或 .pfx 数字证书文件。', 'info');
+      return;
+    }
+    if (certificateFile.size > 2 * 1024 * 1024) {
+      showToast('证书文件超过 2 MB，无法作为 PKCS#12 数字证书读取。', 'error');
+      return;
+    }
+    beginBusy('saving');
+    try {
+      const output = await buildOutputFor(currentEdit, currentDoc);
+      const form = new FormData();
+      form.append('pdf', new Blob([output], { type: 'application/pdf' }), `${safePdfStem(currentDoc.name)}.pdf`);
+      form.append('certificate', new Blob([await certificateFile.arrayBuffer()], { type: 'application/x-pkcs12' }), certificateFile.name);
+      form.append('passphrase', String(options.passphrase || ''));
+      form.append('reason', String(options.reason || ''));
+      form.append('location', '');
+      form.append('pageIndex', String(Math.max(0, Number(options.pageIndex) || 0)));
+      const response = await fetch(API_ROOT + '/sign-pdf', { method: 'POST', body: form });
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        throw new Error(detail.error || `本机证书签名服务返回了 HTTP ${response.status}`);
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      let signer = '证书签名者';
+      try {
+        signer = decodeURIComponent(response.headers.get('x-pdf-signer') || '') || signer;
+      } catch { /* keep fallback */ }
+      downloadPdfBytes(bytes, `${safePdfStem(currentDoc.name)}-证书签名.pdf`);
+      setDocumentToolsOpen(false);
+      const expired = response.headers.get('x-pdf-certificate-expired') === '1';
+      showToast(expired
+        ? `已嵌入数字证书签名（${signer}），但证书已过期，阅读器很可能提示签名不可信；已下载副本。`
+        : `已嵌入数字证书签名（${signer}）。请用 PDF 阅读器查看签名详情和证书信任状态；原文件未改动。`,
+      expired ? 'info' : 'success');
+    } catch (error) {
+      showToast(`添加证书签名失败：${describeError(error)}`, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, endBusy, showToast]);
+
+  const handleDocumentToolsSplit = useCallback(async (spec) => {
+    const currentDoc = docRef.current;
+    const currentEdit = editRef.current;
+    if (!currentDoc || !currentEdit || busyRef.current) return;
+    beginBusy('saving');
+    try {
+      const output = await buildOutputFor(currentEdit, currentDoc);
+      const outputs = await splitPdfBytes(output, spec);
+      const names = splitNames(currentDoc.name, outputs.length);
+      outputs.forEach((bytes, index) => downloadPdfBytes(bytes, names[index]));
+      showToast(`已按规则拆分为 ${outputs.length} 个 PDF 并下载，原文件未修改。`, 'success');
+    } catch (error) {
+      showToast(`拆分 PDF 失败：${describeError(error)}`, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [beginBusy, buildOutputFor, endBusy, showToast]);
+
+  const handleDocumentToolCreate = useCallback(async (request = {}) => {
+    if (busyRef.current) return;
+    const kind = String(request.kind || '').toLowerCase();
+    const labels = {
+      blank: '空白页', images: '图片', txt: '文本', md: 'Markdown',
+      docx: 'Word（DOCX）', doc: 'Word（DOC）', pptx: 'PowerPoint（PPTX）', ppt: 'PowerPoint（PPT）',
+    };
+    const label = labels[kind];
+    if (!label) {
+      showToast('请选择要创建 PDF 的来源类型。', 'info');
+      return;
+    }
+    const files = Array.from(request.files || []);
+    beginBusy('opening');
+    setOpeningName(`正在从${label}创建 PDF`);
+    let nextPdf = null;
+    let officeFallback = '';
+    let officeExported = false;
+    try {
+      const options = { kind, loadFont: loadFontBytes };
+      if (kind === 'txt' || kind === 'md') {
+        const text = String(request.text || '');
+        if (!text.trim()) throw new Error('请先输入要转换为 PDF 的文本。');
+        options.text = text;
+      } else if (kind === 'images') {
+        if (!files.length) throw new Error('请先选择至少一张图片。');
+        options.items = await Promise.all(files.map(async (file) => ({
+          name: file.name,
+          mime: file.type,
+          bytes: new Uint8Array(await file.arrayBuffer()),
+        })));
+      } else if (['docx', 'doc', 'pptx', 'ppt'].includes(kind)) {
+        if (!files[0]) throw new Error(`请先选择一个 .${kind} 文件。`);
+        options.bytes = new Uint8Array(await files[0].arrayBuffer());
+        options.title = files[0].name.replace(/\.[^.]+$/, '');
+      }
+      let bytes;
+      if (['docx', 'doc', 'pptx', 'ppt'].includes(kind)) {
+        // Prefer a real Office export: it keeps page layout, pictures,
+        // tables and charts instead of flattening the document to plain text.
+        try {
+          const response = await fetch(`${API_ROOT}/office-to-pdf?kind=${encodeURIComponent(kind)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': files[0].type || 'application/octet-stream' },
+            body: options.bytes,
+          });
+          if (response.ok) {
+            bytes = new Uint8Array(await response.arrayBuffer());
+            officeExported = true;
+          } else {
+            const detail = await response.json().catch(() => ({}));
+            officeFallback = detail.error || `Microsoft Office 返回了 HTTP ${response.status}`;
+          }
+        } catch (error) {
+          officeFallback = `无法连接本机 Microsoft Office 转换服务：${describeError(error)}`;
+        }
+      }
+      if (!bytes) {
+        if (kind === 'doc' || kind === 'ppt') {
+          throw new Error(officeFallback || '旧版 Word/PPT 需要本机 Microsoft Office 才能按原版式转换。');
+        }
+        bytes = await createImportPdf(options);
+      }
+      nextPdf = await loadPdfjsDocument(bytes);
+      const info = await inspectSourcePdf(bytes);
+      if (!info.pageCount) throw new Error('生成的 PDF 没有可显示的页面。');
+      const sourceStem = files[0]?.name ? files[0].name.replace(/\.[^.]+$/, '') : '';
+      const generatedNames = {
+        blank: '空白文档.pdf',
+        images: `${safePdfStem(sourceStem || '图片')}-图片.pdf`,
+        txt: `${safePdfStem(sourceStem || '文本')}-文本.pdf`,
+        md: `${safePdfStem(sourceStem || '笔记')}-Markdown.pdf`,
+        docx: `${safePdfStem(sourceStem || 'Word')}.pdf`,
+        pptx: `${safePdfStem(sourceStem || 'PPT')}.pdf`,
+        doc: `${safePdfStem(sourceStem || 'Word')}.pdf`,
+        ppt: `${safePdfStem(sourceStem || 'PPT')}.pdf`,
+      };
+      const name = generatedNames[kind];
+      await addDocumentTab({
+        bytes,
+        name,
+        path: null,
+        revision: null,
+        size: bytes.byteLength,
+        modifiedAt: new Date().toISOString(),
+      }, info, nextPdf);
+      nextPdf = null;
+      showLibraryRef.current = false;
+      setShowLibrary(false);
+      setDocumentToolsOpen(false);
+      if (officeExported) {
+        showToast(`已用 Microsoft Office 按原版式转换为 PDF：${name}`, 'success');
+      } else if (officeFallback) {
+        showToast(`${officeFallback}；已改用纯文本重建 PDF：${name}`, 'info');
+      } else {
+        showToast(`已从${label}创建 PDF：${name}`, 'success');
+      }
+    } catch (error) {
+      if (nextPdf) {
+        try { await destroyPdfjsDocument(nextPdf); } catch { /* best effort */ }
+      }
+      showToast(`创建 PDF 失败：${describeError(error)}`, 'error');
+    } finally {
+      endBusy();
+    }
+  }, [addDocumentTab, beginBusy, endBusy, showToast]);
 
   const pages = edit?.pages || [];
   const currentIndex = pages.findIndex((page) => page.id === currentPageId);
@@ -2511,6 +2955,9 @@ export default function App({ agentHost } = {}) {
               <button type="button" className="pdfs-btn pdfs-btn-ghost" onClick={() => void downloadCurrent()} disabled={Boolean(busy)} title="下载编辑后的 PDF 副本">
                 <Icon name="download" size={16} /><span className="pdfs-btn-label">下载</span>
               </button>
+              <button type="button" className="pdfs-btn pdfs-btn-ghost" onClick={() => setDocumentToolsOpen(true)} disabled={Boolean(busy)} title="书签、页面整理、审阅、表单与签名、脱敏和创建 PDF">
+                <Icon name="stack" size={16} /><span className="pdfs-btn-label">文档工具</span>
+              </button>
               <span className="pdfs-topbar-action-sep" aria-hidden="true" />
               <button type="button" className="pdfs-btn pdfs-btn-primary" onClick={saveCurrent} disabled={Boolean(busy) || !dirty} title="保存到原文件 (Ctrl+S)">
                 {busy === 'saving' ? <span className="pdfs-spinner pdfs-spinner-small" aria-hidden="true" /> : <Icon name="save" size={16} />}
@@ -2776,6 +3223,29 @@ export default function App({ agentHost } = {}) {
               />
             ) : null}
           </div>
+
+          {documentToolsOpen ? (
+            <DocumentTools
+              key={activeTabId}
+              doc={doc}
+              edit={edit}
+              currentPageId={currentPageId}
+              selectedId={selectedId}
+              busy={Boolean(busy)}
+              onClose={() => setDocumentToolsOpen(false)}
+              onGoPage={handleDocumentToolGoPage}
+              onCommit={commit}
+              onMerge={handleDocumentToolsMerge}
+              onSplit={handleDocumentToolsSplit}
+              onSetReview={handleDocumentToolReview}
+              onAddSignature={handleDocumentToolAddSignature}
+              onSignCertificate={handleDocumentToolsSignCertificate}
+              onRedactSelected={handleDocumentToolRedactSelected}
+              onExportSanitized={handleDocumentToolExportSanitized}
+              onProtect={handleDocumentToolsProtect}
+              onCreate={handleDocumentToolCreate}
+            />
+          ) : null}
 
           {dragActive ? (
             <div className="pdfs-drop-overlay" aria-hidden="true">

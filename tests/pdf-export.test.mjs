@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument, PDFName } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { inspectSourcePdf, buildEditedPdf } from '../src/pdf-export.js';
+import { inspectSourcePdf, buildEditedPdf, readPdfFormState } from '../src/pdf-export.js';
 
 const fontUrl = new URL('../assets/fonts/NotoSansSC-Regular.ttf', import.meta.url);
 
@@ -170,4 +170,55 @@ test('buildEditedPdf applies per-page extra rotation', async () => {
   const reloaded = await PDFDocument.load(out);
   assert.equal(reloaded.getPageCount(), 1);
   assert.equal(reloaded.getPage(0).getRotation().angle, 90);
+});
+
+test('buildEditedPdf writes editable form values and bookmarks', async () => {
+  const source = await PDFDocument.create();
+  const first = source.addPage([400, 500]);
+  source.addPage([400, 500]);
+  const form = source.getForm();
+  const name = form.createTextField('name');
+  name.addToPage(first, { x: 30, y: 410, width: 180, height: 24 });
+  const agree = form.createCheckBox('agree');
+  agree.addToPage(first, { x: 30, y: 370, width: 18, height: 18 });
+  const sourceBytes = await source.save();
+  const fontBytes = new Uint8Array(await readFile(fontUrl));
+
+  const read = await readPdfFormState(sourceBytes);
+  assert.deepEqual(read.map((field) => [field.name, field.type]), [['name', 'text'], ['agree', 'checkbox']]);
+
+  const out = await buildEditedPdf({
+    sourceBytes,
+    present: {
+      pages: [
+        { id: 'p1', srcIndex: 0, extraRotation: 0 },
+        { id: 'p2', srcIndex: 1, extraRotation: 0 },
+      ],
+      annotations: [],
+      meta: {},
+      formValues: { name: '王小明', agree: true },
+      bookmarks: [{ id: 'b1', title: '方法', pageId: 'p2' }],
+    },
+    loadFont: async () => fontBytes,
+  });
+  const reloaded = await PDFDocument.load(out);
+  assert.equal(reloaded.getForm().getTextField('name').getText(), '王小明');
+  assert.equal(reloaded.getForm().getCheckBox('agree').isChecked(), true);
+  const after = await readPdfFormState(out);
+  assert.deepEqual(after, [
+    { name: 'name', type: 'text', value: '王小明', multiline: false, readOnly: false },
+    { name: 'agree', type: 'checkbox', value: true, readOnly: false },
+  ]);
+
+  const loadingTask = pdfjs.getDocument({ data: out, useSystemFonts: false, verbosity: 0 });
+  const pdf = await loadingTask.promise;
+  const outline = await pdf.getOutline();
+  assert.equal(outline.length, 1);
+  assert.equal(outline[0].title, '方法');
+  const destination = Array.isArray(outline[0].dest)
+    ? outline[0].dest
+    : await pdf.getDestination(outline[0].dest);
+  const targetPage = await pdf.getPage(2);
+  assert.equal(destination[0].num, targetPage.ref.num);
+  await loadingTask.destroy();
 });

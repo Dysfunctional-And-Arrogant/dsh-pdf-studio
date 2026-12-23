@@ -10,6 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as libraries from './library.js';
+import { convertOfficeToPdf } from './office-convert.js';
+import { parseMultipartFormData, signPdfWithP12 } from './sign-pdf.js';
 import {
   getRagStatus, selectRagCandidates, indexRagDocument, searchRagFullText, buildRagContext, RAG_DEFAULT_LIMIT,
 } from './rag.js';
@@ -193,11 +195,18 @@ async function readLibraryImportFile(rawPath) {
   return { real, stat, buffer, name: displayName(real) };
 }
 
-async function readRequestBuffer(req) {
+async function readRequestBuffer(req, maxBytes = 0, tooLargeCode = 'REQUEST_TOO_LARGE', tooLargeMessage = '请求内容过大，无法处理。') {
+  const declared = Number(req.headers?.['content-length']);
+  if (maxBytes && Number.isFinite(declared) && declared > maxBytes) {
+    throw new HttpError(413, tooLargeCode, tooLargeMessage);
+  }
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
+    if (maxBytes && total > maxBytes) {
+      throw new HttpError(413, tooLargeCode, tooLargeMessage);
+    }
     chunks.push(chunk);
   }
   return Buffer.concat(chunks, total);
@@ -1236,6 +1245,70 @@ async function dispatch(req, res, context = {}) {
   }
   if (action === '/libraries' || action.startsWith('/libraries/')) {
     await handleLibraryRequest(req, res, url, method, context);
+    return;
+  }
+  if (action === '/office-to-pdf') {
+    if (method !== 'POST') throw new HttpError(405, 'METHOD_NOT_ALLOWED', '此接口只接受 POST。');
+    const kind = url.searchParams.get('kind') || '';
+    const bytes = await readRequestBuffer(
+      req,
+      200 * 1024 * 1024,
+      'OFFICE_FILE_TOO_LARGE',
+      'Office 文件超过 200 MB，无法进行版式转换。',
+    );
+    try {
+      const pdf = await convertOfficeToPdf(kind, bytes);
+      res.writeHead(200, {
+        'content-type': 'application/pdf',
+        'content-length': pdf.length,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      });
+      res.end(pdf);
+    } catch (error) {
+      throw new HttpError(error?.status || 422, error?.code || 'OFFICE_CONVERSION_FAILED',
+        error?.message || 'Microsoft Office 版式转换失败。');
+    }
+    return;
+  }
+  if (action === '/sign-pdf') {
+    if (method !== 'POST') throw new HttpError(405, 'METHOD_NOT_ALLOWED', '此接口只接受 POST。');
+    const body = await readRequestBuffer(
+      req,
+      280 * 1024 * 1024,
+      'SIGN_REQUEST_TOO_LARGE',
+      '签名请求超过 280 MB，无法处理。',
+    );
+    const form = parseMultipartFormData(body, req.headers?.['content-type']);
+    const pdfBytes = form.pdf;
+    const certificateBytes = form.certificate;
+    if (!Buffer.isBuffer(pdfBytes) || !Buffer.isBuffer(certificateBytes)) {
+      throw new HttpError(400, 'INVALID_SIGN_REQUEST', '签名请求缺少 PDF 或证书文件。');
+    }
+    try {
+      const signed = await signPdfWithP12({
+        pdfBytes,
+        certificateBytes,
+        passphrase: typeof form.passphrase === 'string' ? form.passphrase : '',
+        reason: typeof form.reason === 'string' ? form.reason : '',
+        location: typeof form.location === 'string' ? form.location : '',
+        pageIndex: Number(form.pageIndex) || 0,
+      });
+      res.writeHead(200, {
+        'content-type': 'application/pdf',
+        'content-length': signed.bytes.length,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+        'x-pdf-signer': encodeURIComponent(signed.signerName),
+        'x-pdf-fingerprint': signed.fingerprint.replace(/:/g, ''),
+        'x-pdf-signature-time': signed.signedAt,
+        'x-pdf-certificate-expired': signed.expired ? '1' : '0',
+      });
+      res.end(signed.bytes);
+    } catch (error) {
+      throw new HttpError(error?.status || 422, error?.code || 'PDF_SIGNING_FAILED',
+        error?.message || '证书签名失败。');
+    }
     return;
   }
   if (action === '/summary') {

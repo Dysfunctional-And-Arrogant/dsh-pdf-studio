@@ -2543,3 +2543,118 @@
 .mdn-table th { border-bottom: 1px solid var(--mdn-border-strong); background: color-mix(in srgb, var(--mdn-layer2) 72%, transparent); font-weight: 650; white-space: nowrap; }
 .mdn-table tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--mdn-border) 80%, transparent); }
 .mdn-table tbody tr:hover td { background: color-mix(in srgb, var(--mdn-brand) 4%, transparent); }
+
+/* ----- Document tools ---------------------------------------------------- */
+.pdfs-dt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(17, 17, 17, .36);
+  backdrop-filter: blur(4px);
+}
+.pdfs-dt-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, calc(100vw - 36px));
+  max-height: min(760px, calc(100vh - 40px));
+  overflow: hidden;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 16px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  box-shadow: var(--pdfs-shadow);
+}
+.pdfs-dt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: none;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--pdfs-border);
+}
+.pdfs-dt-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pdfs-dt-head strong { color: var(--pdfs-text); font-family: var(--pdfs-display); font-size: 19px; }
+.pdfs-dt-head span { overflow: hidden; color: var(--pdfs-text3); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.pdfs-dt-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: none;
+  padding: 9px 18px 0;
+  border-bottom: 1px solid var(--pdfs-border);
+  background: var(--pdfs-surface-2);
+}
+.pdfs-dt-tabs button {
+  height: 35px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--pdfs-text2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.pdfs-dt-tabs button:hover { color: var(--pdfs-text); }
+.pdfs-dt-tabs button.is-active { border-bottom-color: var(--pdfs-accent-strong); color: var(--pdfs-text); }
+.pdfs-dt-body { flex: 1; min-height: 0; overflow: auto; padding: 18px 20px 24px; }
+.pdfs-dt-pane { display: flex; flex-direction: column; gap: 11px; }
+.pdfs-dt-pane h4 { margin: 0; color: var(--pdfs-text); font-size: 13px; font-weight: 700; }
+.pdfs-dt-pane hr { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--pdfs-border); }
+.pdfs-dt-pane code { padding: 1px 4px; border-radius: 4px; background: var(--pdfs-surface-2); font-family: var(--pdfs-mono); font-size: 11px; }
+.pdfs-dt-help { margin: 0; color: var(--pdfs-text2); font-size: 12px; line-height: 1.7; }
+.pdfs-dt-empty { margin: 12px 0; padding: 20px 16px; border: 1px dashed var(--pdfs-border-strong); border-radius: 10px; color: var(--pdfs-text3); font-size: 12px; line-height: 1.7; text-align: center; }
+.pdfs-dt-error { margin: 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--pdfs-danger) 30%, var(--pdfs-border)); border-radius: 8px; background: var(--pdfs-danger-soft); color: var(--pdfs-danger); font-size: 12px; }
+.pdfs-dt-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pdfs-dt-row > input[type="file"], .pdfs-dt-pane > input[type="file"] { max-width: 100%; font-size: 12px; }
+.pdfs-dt-list { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.pdfs-dt-item { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 9px 10px; border: 1px solid var(--pdfs-border); border-radius: 9px; background: var(--pdfs-surface-2); }
+.pdfs-dt-item .pdfs-input { flex: 1 1 180px; min-width: 100px; }
+.pdfs-dt-ord { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--pdfs-accent-soft); color: var(--pdfs-accent-ink); font-size: 10px; font-weight: 700; }
+.pdfs-dt-comment { align-items: flex-start; }
+.pdfs-dt-comment > div { display: flex; flex: 1 1 240px; flex-direction: column; gap: 3px; min-width: 0; }
+.pdfs-dt-comment strong { color: var(--pdfs-text); font-size: 11px; }
+.pdfs-dt-comment span { color: var(--pdfs-text3); font-size: 10px; }
+.pdfs-dt-comment p { margin: 3px 0 0; color: var(--pdfs-text2); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pdfs-dt-comment select { height: 31px; border: 1px solid var(--pdfs-border-strong); border-radius: 7px; background: var(--pdfs-surface); color: var(--pdfs-text); font-size: 11px; }
+.pdfs-dt-form { display: flex; flex-direction: column; gap: 10px; }
+.pdfs-dt-field { display: flex; flex-direction: column; gap: 5px; color: var(--pdfs-text2); font-size: 11px; }
+.pdfs-dt-field em { color: var(--pdfs-text3); font-style: normal; font-weight: 400; }
+.pdfs-dt-field input, .pdfs-dt-field textarea, .pdfs-dt-field select, .pdfs-dt-textarea, .pdfs-dt-pane .pdfs-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 33px;
+  padding: 7px 9px;
+  border: 1px solid var(--pdfs-border-strong);
+  border-radius: 7px;
+  background: var(--pdfs-surface);
+  color: var(--pdfs-text);
+  font: 12px/1.55 var(--pdfs-ui);
+}
+.pdfs-dt-textarea { resize: vertical; }
+.pdfs-dt-check { flex-direction: row; align-items: center; gap: 7px; }
+.pdfs-dt-check input { width: auto; min-height: 0; }
+.pdfs-dt-permissions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--pdfs-border);
+  border-radius: 8px;
+  color: var(--pdfs-text2);
+  font-size: 12px;
+}
+.pdfs-dt-permissions legend { padding: 0 4px; color: var(--pdfs-text3); font-size: 11px; }
+.pdfs-dt-permissions label { display: flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; }
+.pdfs-dt-permissions input { width: auto; min-height: 0; padding: 0; }
+@media (max-width: 760px) {
+  .pdfs-dt-backdrop { padding: 10px; }
+  .pdfs-dt-modal { width: calc(100vw - 20px); max-height: calc(100vh - 20px); border-radius: 12px; }
+  .pdfs-dt-head, .pdfs-dt-body { padding-left: 14px; padding-right: 14px; }
+  .pdfs-dt-tabs { padding-left: 10px; padding-right: 10px; }
+}

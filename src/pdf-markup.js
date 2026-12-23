@@ -181,6 +181,13 @@ export function addTextMarkupAnnotation(doc, page, ann, { now = new Date(), auth
   if (ann.id !== undefined) annotation.set(PDFName.of('CreationDate'), PDFString.of(pdfDate(now)));
   const comment = String(ann.comment ?? '').trim();
   if (comment) annotation.set(PDFName.of('Contents'), PDFHexString.fromText(comment));
+  // Standard PDF review state (ISO 32000 Table 170). Other readers can show
+  // an Accepted / Rejected / Completed decision made in the editor.
+  const reviewState = { approved: 'Accepted', rejected: 'Rejected', resolved: 'Completed' }[ann.reviewStatus];
+  if (reviewState) {
+    annotation.set(PDFName.of('StateModel'), PDFString.of('Review'));
+    annotation.set(PDFName.of('State'), PDFString.of(reviewState));
+  }
 
   // The page reference is required by some editors to place a popup correctly.
   if (page.ref) annotation.set(PDFName.of('P'), page.ref);
@@ -234,6 +241,11 @@ export function annotationFromPdfjs(item, pageId) {
     : '404040';
   const title = typeof item.titleObj?.str === 'string' ? item.titleObj.str : (item.title || '');
   const contents = typeof item.contentsObj?.str === 'string' ? item.contentsObj.str : (item.contents || '');
+  const state = String(item.state?.name || item.state || '').toLowerCase();
+  const stateModel = String(item.stateModel?.name || item.stateModel || '').toLowerCase();
+  const reviewStatus = stateModel === 'review'
+    ? ({ accepted: 'approved', rejected: 'rejected', completed: 'resolved' }[state] || '')
+    : '';
   return {
     id: item.id || `import-${pageId}-${Math.random().toString(36).slice(2, 9)}`,
     type: 'markup',
@@ -245,6 +257,7 @@ export function annotationFromPdfjs(item, pageId) {
     strokeWidth: Number.isFinite(item.borderStyle?.width) ? Math.max(0.4, item.borderStyle.width) : 1.4,
     comment: contents,
     author: title,
+    ...(reviewStatus ? { reviewStatus } : {}),
     imported: true,
   };
 }

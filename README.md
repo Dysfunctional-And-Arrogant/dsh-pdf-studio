@@ -6,10 +6,10 @@
 
 **在 DeepSeek Harness 里，把读过的文献收进本地知识库，也让每一页 PDF 都能批注、整理和带走。**
 
-在一个本地 SQLite 知识库里导入、收藏 PDF 文献、Markdown 笔记和其他文件，按分组和标签整理，保存符合科研进展简报风格的文章总结并检索；Markdown 可直接在知识库里编辑、分栏和预览。知识库列表每页 25 条、滚动加载并只渲染可见行。分组 AI 对话会在每轮提问时从当前分组的 PDF 原文切片中检索证据，给出篇名、页码与短引用，而不是把整组文献或整篇全文塞给模型。也可以直接打开 PDF，用临时知识库完成批注、页面整理与保存，关闭页面后临时库自动删除。支持原文选字、高亮与评论、手写、文本框、形状、页面整理、多标签，以及内嵌对话。
+在一个本地 SQLite 知识库里导入、收藏 PDF 文献、Markdown 笔记和其他文件，按分组和标签整理，保存符合科研进展简报风格的文章总结并检索；Markdown 可直接在知识库里编辑、分栏和预览。知识库列表每页 25 条、滚动加载并只渲染可见行。分组 AI 对话会在每轮提问时从当前分组的 PDF 原文切片中检索证据，给出篇名、页码与短引用，而不是把整组文献或整篇全文塞给模型。也可以直接打开 PDF，用临时知识库完成批注、页面整理与保存，关闭页面后临时库自动删除。支持原文选字、高亮与评论、手写、文本框、形状、页面整理、书签、合并与拆分、表单与文字签名、PKCS#12 数字证书签名、评论审批、密码保护与不可恢复的脱敏副本，并在合并、拆分和页面重排时保留可映射的书签、表单域、附件与页内链接；可从空白页、图片、文本、Markdown 创建 PDF，或在 Windows 上用 Word/PPT 按原版式转换生成 PDF；同时保留多标签与内嵌对话。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22a06b.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.9.4-4f7cff.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-0.11.0-4f7cff.svg)](package.json)
 [![DSH plugin](https://img.shields.io/badge/DSH-local%20plugin-4b5563.svg)](cordis.patch.yml)
 
 [功能特性](#功能特性) · [本地知识库](#本地知识库) · [界面预览](#界面预览) · [隐私与数据边界](#隐私与数据边界) · [安装](#安装) · [开发与测试](#开发与测试)
@@ -29,6 +29,7 @@
 - **原文选字与四种文字标记**：用 PDFium 字符几何索引按真实字形范围拖选，可跨页。选区工具栏提供**高亮、下划线、波浪线、删除线**；标记作为 PDF 原生注释写入，带 12 色、不透明度、线条粗细和评论。多行选区按各页文本基线归并，下划线不会整段“拍平”。
 - **自由批注**：文本框、自由画笔、半透明荧光笔、矩形和椭圆。文字框可改宽度、字号、粗细与颜色；形状可移动、缩放、旋转；画笔支持多段重绘。文本标记位置固定在原文字上，避免拖动后与原文脱节。
 - **页面整理**：用缩略图选择页面，旋转、上移/下移、复制或删除；支持“保原文件保存”“另存为”和下载。文献的题名、作者、期刊、DOI 等元数据统一在知识库的文献详情中维护，不再放在 PDF 编辑器的属性面板。
+- **文档工具**：编辑器顶栏的「文档工具」把书签、页面组织、评论与批准、表单与签名、保护与脱敏、新建 PDF 集中在一起。书签可在当前页添加、跳转、改名、删除，也会读取源 PDF 的现有大纲；表单会读取已有 AcroForm 字段并在保存或导出时写入填写的值；文字标记批注可标记为「批准 / 驳回 / 已解决」并写入 PDF 注释的标准评审状态。**数字证书签名**在「表单与签名」页读取带密码保护的 PKCS#12（`.p12` / `.pfx`）证书和私钥，把 PKCS#7/CMS 分离签名与签名外观嵌入 `-证书签名.pdf` 副本；原文件不改，证书和密码仅在本机内存中用于签名。页面组织可从当前编辑结果继续追加其它 PDF 合并，或按 `1-2;3-5` 这样的页组拆分并下载多个副本；**合并、拆分、纯页面重排以及保留页的复制/删除会保留可映射的顶层书签（层级会扁平化）、顶层 AcroForm 字段、嵌入式附件和页内链接**，指向被删页的失效项会被移除。脱敏导出只替换含脱敏标记的页面并清理其旧内容流、批注和该页的交互表单域，其他页面及其可映射的书签、表单、附件和页内链接保留，并清空文档元数据；仍可把当前内容另存为带 **AES-256 打开密码**、所有者密码和操作权限的加密副本。新建 PDF 可从空白页、PNG/JPEG 图片、TXT、Markdown 生成；在安装 Microsoft Office 的 Windows 上，Word `.docx` / `.doc` 或 PowerPoint `.pptx` / `.ppt` 会交给本机 Word/PowerPoint 按原版式转换为 PDF（保留图片、表格和幻灯片版式），转换不可用时 `.docx` / `.pptx` 回退为纯文字排版。创建后作为新的未命名 PDF 标签打开。
 - **保存、冲突检测与恢复**：保存回原文件前比对文件修订，避免两个窗口相互覆盖。切出侧栏再回来可恢复各标签的草稿；关闭有未保存更改的标签前会提示。另存/保存后的文件是可被其他 PDF 阅读器打开的普通 PDF，不依赖本插件才能查看。
 - **文章总结**：从可提取正文生成 1–2 段、通常约 180–300 汉字的中文概述。对可识别的学术论文采用“科研进展简报”叙述：以团队与期刊、论文标题、研究思路、关键发现和意义为线索，在正文中用**蓝色加粗正体**标出论文标题、**黑色加粗**标出主要作者、**红色加粗**标出关键创新点；非研究文档仍采用中性说明，旧版无标记文本也照常显示。知识库导入 PDF 后会在后台自动完成 PubMed 信息补全，并在同一任务里接着生成文章总结，保存到本地 SQLite，无需先打开文档。**后台最多同时处理 10 篇，其余显示排队并依次接续；同时会按系统可用内存、Node/Chromium 堆内存和当前大文件估算自动减少并发或暂停新任务，内存缓和后再继续**，不会一次性把几百篇全发给模型，也不会无条件为大量超大 PDF 各开完整渲染。再次打开直接显示，不重复调用模型；只有手动刷新才重新生成。正文过长时按每页首尾节选；摘要不写入 PDF。示例：[全文概述与内嵌 Agent](docs/screenshots/summary.png)、[新版高亮样式（合成示例）](docs/screenshots/summary-style.png)。
 - **内嵌 Agent、当前分组对话与原文 RAG**：每个 PDF 标签有独立的 DSH 对话会话，可让 Agent 针对当前文档文本摘录回答问题；“询问 AI”会把选区文本和页码引用带进输入框，由你决定是否发送。对话第一句发送后，会话出现在 DSH 普通对话栏，标题为 `PDF · 文件名`。在知识库中未选文献时，同一个右栏会显示当前分组的“AI 对话”：它使用当前 DSH 默认模型。**打开当前分组对话时会自动补齐缺失的原文索引，不需要手动点按钮**；顶部只显示「原文索引 NN%」和一条细进度条。**每轮提问前**，宿主只在当前分组的原文切片中做混合检索（本地 SQLite FTS5 trigram，加上存在 MiniMax 凭据时的 `embo-01` 云端向量），只把最相关的少量分块（默认 8 段、总计约 7,200 字符）连同篇名、第 N 页和 `[S1]` 这类来源编号交给模型；不会把整组文献的摘要或整篇 PDF 塞进上下文。索引未完成、没有文字层或检索不到时，界面与模型都会如实说明。右栏的“本轮检索来源”会保留这一轮实际给出的来源编号；展开后可点击任一条，在 PDF 编辑器中打开对应文献并跳到被引用的那一页，不需要重新询问模型。点击某篇文献后右栏切回该文献详情与文章总结；点右上角的 `<<<`（或“关闭详情页”）回到原分组对话。每个分组有独立会话，切换分组后自动接上对应会话。**在显示分组 AI 对话时关闭知识库，会同时关闭（归档）该分组的 DSH 会话**；重新打开知识库时会得到一个全新的分组对话。
@@ -79,6 +80,8 @@
 | 新建/打开知识库、导入文件、修改元数据与标签 | `library.sqlite` 以及 `pdfs/`、`notes/`、`files/` 中的副本保存在你选择的本机目录；原文件不被改动。 |
 | 直接打开 PDF 时使用的临时知识库 | 位于本机系统临时目录；关闭最后一个临时文档或页面退出后删除。 |
 | 打开、编辑、整理、保存、另存、下载 | PDF 字节和批注留在本机；只会写入库内副本、你打开的原文件或你选择的保存位置。 |
+| Word/PPT 按原版式转换 | 在 Windows 上调用本机安装的 Microsoft Office（Word/PowerPoint COM），在系统临时目录生成 PDF 后返回并清理临时目录；不向本插件之外的服务器上传文件（Office 自身遥测依其设置）。 |
+| 数字证书签名 | 生成的 PDF、PKCS#12 文件和证书密码只经本机 loopback 插件接口送到本机 host 内存中处理，输出 `-证书签名.pdf` 下载；不保存证书或密码，也不上传到证书机构、时间戳或 OCSP 服务。 |
 | 全文摘要与文章总结 | 首次打开新文档、将 PDF 导入知识库或刷新摘要时，把从 PDF 提取的正文摘录交给 **当前 DSH 默认模型**。客户端摘录上限为 48,000 字符，长文按每页首尾节选；知识库文献的文章总结和模型名写入本地 `library.sqlite`，再次打开不重复请求。摘要不写入 PDF。 |
 | 当前分组的 AI 对话 | 未选中文献时，每轮提问只检索当前分组的原文切片：默认最多 8 段、总计约 7,200 字符的短摘录，以及篇名、页码和来源编号，会作为本轮上下文交给 DSH 当前默认模型；不会发送整组摘要或整篇全文。回答后，本机的“本轮检索来源”列表可用于打开原文并跳页，该列表不会再次发送给模型。检索问题本身会在配置了 `MINIMAX_CN_API_KEY` 时发给 MiniMax 生成查询向量。切换分组会使用独立会话。 |
 | 分组原文索引与 embedding | PDF 文字提取、切片和 FTS5 全文索引在本机 SQLite 完成。若 DSH 凭据中存在 `MINIMAX_CN_API_KEY`（或设置了同名环境变量），后台会把分块文字（最多约 1,800 字符/块）和提问发给 **MiniMax `embo-01`**（`https://api.minimax.chat/v1/embeddings`）生成 1536 维向量并保存到本机 `library.sqlite`；没有凭据时只做本地 FTS5 检索。可自行用 `DSH_PDF_EMBEDDING_URL` / `DSH_PDF_EMBEDDING_MODEL` 覆盖接口和模型。该向量调用不是 DSH 默认对话模型。 |
@@ -95,6 +98,7 @@
 
 - **DeepSeek Harness（DSH）桌面应用**，并带有本地插件 bundle 安装能力。
 - **Node.js ≥ 22.13.0** 与 npm（从源码安装时使用；当前开发与验证环境是 Node 24.15.0）。
+- **Office 保版式导入**需要 Windows 上已安装 Microsoft Office 桌面版（Word 与 PowerPoint）；没有 Office 时 `.docx` / `.pptx` 仍可回退为纯文字创建 PDF，旧版 `.doc` / `.ppt` 需要 Office 才能转换。数字证书签名需要密码保护的 PKCS#12（`.p12` / `.pfx`）证书。
 - 如需运行浏览器回归测试，还需本机 Edge 或 Chromium（见[开发与测试](docs/DEVELOPMENT.md)）。
 
 ### 从源码安装
@@ -158,9 +162,9 @@ npm run build
 ## 技术架构
 
 - **Client（`src/main.jsx` → `client.js`）**：React 界面、知识库首页与工作区、连续长卷、选区与属性面板、多标签及草稿。知识库界面位于 `src/library-ui.jsx`，Markdown 编辑器与预览位于 `src/markdown-editor.jsx`、`src/markdown.js`、`src/markdown-preview.jsx`；单篇与当前分组的 Agent 对话位于 `src/agent-dock.jsx`、`src/group-agent-dock.jsx`，PubMed→总结合并队列与内存预算位于 `src/app.jsx`、`src/summary-queue.js`、`src/memory-budget.js`。通过 DSH 的 `window.__ModuleLoader__` 插件机制加载；`build.mjs` 用 esbuild 打包。
-- **Host（`index.js` / `host.js` / `library.js` / `rag.js` / `rag-embedding.js`）**：注册 DSH 插件入口、本地 PDF 文件 API、知识库 API、摘要、分组原文索引与 Agent 检索上下文；`library.js` 使用 Node 内置 SQLite 管理知识库目录、文献记录、标签、文章总结与 RAG 表。`rag.js` 负责按页切块、SQLite FTS5 trigram、向量读取与融合；`rag-embedding.js` 调用可选云端 embedding。`index.js` 在 DSH 的 `agent/pre-step` 钩子中为当前用户问题临时追加检索证据。`/api/pdf-studio/*` 只服务本机 loopback，并校验 Host 头。
+- **Host（`index.js` / `host.js` / `library.js` / `rag.js` / `rag-embedding.js` / `office-convert.js` / `sign-pdf.js`）**：注册 DSH 插件入口、本地 PDF 文件 API、知识库 API、摘要、分组原文索引与 Agent 检索上下文；`library.js` 使用 Node 内置 SQLite 管理知识库目录、文献记录、标签、文章总结与 RAG 表。`rag.js` 负责按页切块、SQLite FTS5 trigram、向量读取与融合；`rag-embedding.js` 调用可选云端 embedding。`office-convert.js` 通过本机 Word/PowerPoint COM 做版式转换；`sign-pdf.js` 解析 PKCS#12、生成 CMS/PKCS#7 分离签名并嵌入 PDF。`index.js` 在 DSH 的 `agent/pre-step` 钩子中为当前用户问题临时追加检索证据。`/api/pdf-studio/*` 只服务本机 loopback，并校验 Host 头。
 - **渲染与文字几何**：`@hyzyla/pdfium` 的 WASM 在独立 Worker 中栅格化页面、提取每个字符的矩形，因此文字索引不阻塞主线程。渲染缓存按像素预算做 LRU，页面槽位保持尺寸稳定。
-- **读取与写出**：`pdfjs-dist` 用于链接、元数据、已有注释回读与导出协同；`pdf-lib` + `@pdf-lib/fontkit` 写出页面、文字与批注，嵌入随仓库提供的 Noto Sans SC（已精简 GSUB 表）。文字标记以 PDF 原生注释写入，其他批注以页面内容流绘制。
+- **读取与写出**：`pdfjs-dist` 用于链接、元数据、已有注释回读与导出协同；`pdf-lib` + `@pdf-lib/fontkit` 写出页面、文字与批注，嵌入随仓库提供的 Noto Sans SC（已精简 GSUB 表）。文字标记以 PDF 原生注释写入，其他批注以页面内容流绘制。`src/pdf-structure.js` 在页面复制、合并、拆分与脱敏时复制并重新映射书签、顶层 AcroForm 字段、嵌入式附件和页内链接；`@cantoo/pdf-lib` 写 AES-256 加密，`@signpdf/*` + `node-forge` 写证书签名。
 - **AI**：全文摘要由 host 转发给当前 DSH 默认模型，只使用按页首尾截断的文本摘录；单篇 Agent 仍用该文档的文本摘录。分组 Agent 只接收按用户问题检索出的原文分块与页码，检索证据通过 `agent/pre-step` 临时追加，不持久写入对话历史；Agent 会话通过 DSH 的会话接口按标签独立维护。
 
 更详细的目录、数据流、测试方法和发布前核查见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
@@ -168,9 +172,11 @@ npm run build
 ## 已知限制
 
 - 这是**批注与页面整理工具**，不能直接改写 PDF 里已有的正文、表格或矢量。需要修改原文字句时，请先在源文档或专业工具中完成。
-- 不包含 OCR、翻译、手写识别、表单填写、加密/签名；扫描图片型 PDF 没有文字层，不能选字或生成正文摘要。
-- 密码保护、损坏或不被 PDFium/pdf-lib 正常解析的文件可能无法打开或保存。PDF 与通用文件已取消 **200 MB 的固定大小上限**，但单个文件仍会被整份读入内存；特别大的 PDF（例如数百 MB 或更大）可能受系统可用内存限制而导入、打开或保存失败。后台信息补全与文章总结默认最多 10 并发，并按可用内存自动降到更低的并发或暂停；这降低但不消除内存不足的风险。
-- 页面结构保持不变时，已有书签、表单域等通常可保留；重排、复制或删除含这些结构的页面前会有提示，继续可能导致部分结构失效。
+- 不包含 OCR、翻译或手写识别；扫描图片型 PDF 没有文字层，不能选字或生成正文摘要。表单填写只针对 PDF 里**已有**的 AcroForm 字段，不会新建交互式字段；文字签名仍是放在页面上的可编辑文字，**数字证书签名**另在「表单与签名」页提供。证书签名只支持带密码保护的 PKCS#12（`.p12` / `.pfx`），输出带签名副本；不联系时间戳或 OCSP 服务、不认证证书链，请用可信 PDF 阅读器核验签名与证书有效性。签名使任何后续修改都可能检测为无效，请先完成内容编辑再签名。
+- 合并、拆分、页面重排、保留页复制/删除与脱敏会保留能映射到当前输出页的**顶层**书签、顶层 AcroForm 字段、嵌入式附件和页内链接；书签层级会扁平化，若有重复字段名或损坏的结构可能被重新命名或跳过。可选内容图层、标签结构、文章线程、命名动作、源文件已有数字签名、PDF 附件的目录元数据等结构没有同等保证；对结构复杂的 PDF，请先备份原文件并用阅读器核对输出。拆分结果按页组顺序下载，浏览器可能会询问是否允许一次下载多个文件。
+- 加密导出使用 `@cantoo/pdf-lib` 的 AES-256 写入，密码和操作权限不会上传；PDF 的权限位由阅读器遵守，不是防截屏或转存的 DRM。受保护副本的打开密码无法找回，请先妥善保存。
+- 密码保护、损坏或不被 PDFium/pdf-lib 正常解析的文件可能无法打开或保存。PDF 与通用文件已取消 **200 MB 的固定大小上限**，但单个文件仍会被整份读入内存；特别大的 PDF（例如数百 MB 或更大）可能受系统可用内存限制而导入、打开或保存失败。Office 保版式转换路径有 **200 MB 源文件上限**，超过或转换失败时 `.docx` / `.pptx` 会回退到纯文字创建。后台信息补全与文章总结默认最多 10 并发，并按可用内存自动降到更低的并发或暂停；这降低但不消除内存不足的风险。
+- Office 保版式转换依赖本机 Word/PowerPoint，效果取决于源文件与 Office 版本；它不是版式编辑器，转换后仍可继续批注、页面整理或另存。宏、嵌入对象和外部链接不会执行。转换失败或未安装 Office 时，`.docx` / `.pptx` 只提取正文（不保留图片、表格排版）；旧版 `.doc` / `.ppt` 仅支持 Office 转换。自动回归覆盖 Windows 上的真实 `.docx` / `.pptx` 转换，未覆盖所有 Office 版本或复杂版式。
 - 摘要与 Agent 依赖可提取文字和当前 DSH 模型；摘要或单篇摘录的节选上限之外的内容可能被遗漏，摘要不写回 PDF。内嵌 Agent 需要匹配版本的 DSH 会话接口，缺接口时会显示不可用，但本地编辑不受影响。分组原文检索只覆盖有文字层的 PDF；扫描图片型 PDF 没有 OCR，不会出现在检索证据里。FTS5 的 trigram 对中文短词（不足 3 个汉字）的召回有限，配置了云端 embedding 时由混合检索补足。
 - 知识库一次打开一个本地库；可导入 PDF、Markdown 和其他格式文件。Markdown 支持编辑、分栏和预览；Word、Excel 等其他文件目前只保存库内副本与基本信息，不在内嵌编辑器中打开。普通搜索框按文件名、标题、作者、期刊、DOI、文章总结与标签查询；PDF 正文检索目前只用于分组 AI 对话，不是独立的全库全文搜索页。没有跨库管理或多人同步。删除知识库目录会连同其中的文件副本、文章总结与 RAG 索引一起删除，请自行备份。PubMed 匹配是可选联网能力：断网、NCBI 限流或没有匹配时会保留已有信息并提示，不会把不确定的数据写入数据库。
 - 切出侧栏重挂载后可恢复标签和草稿；完整刷新/重启页面不会恢复未保存草稿。关闭标签前若存在未保存修改会提醒，仍请养成手动保存的习惯。
@@ -186,6 +192,8 @@ npm run test:ui:summary-queue  # 12 篇 PDF 的后台 PubMed→总结队列：�
 npm run test:ui:library-scale  # 60 篇列表：25 条分页、虚拟滚动、滚动加载、分组
 npm run test:ui:agent  # 单篇 PDF 的内嵌 Agent 与上下文
 npm run test:ui:group-agent  # 当前分组对话：未选文献时显示，选中文献切回详情，`<<<` 返回分组
+npm run test:ui:document-tools  # 书签、合并拆分、审阅、表单与文字签名、证书签名、脱敏、AES-256 密码保护、从各种来源创建 PDF
+npm run test:ui:office  # Windows/Microsoft Office：Word 与 PowerPoint 保版式创建 PDF 的浏览器回归
 ```
 
 UI 回归测试通过 `tests/ui-harness.mjs` 启动本地夹具，再由各 `tests/e2e-*.mjs` 使用 Playwright Core 驱动 Edge。浏览器不在默认 PATH 时，可通过 `PDF_STUDIO_BROWSER` 指定可执行文件。测试脚本、可选数据集和调试方法见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
@@ -198,7 +206,8 @@ UI 回归测试通过 `tests/ui-harness.mjs` 启动本地夹具，再由各 `tes
 
 - **Noto Sans SC**：SIL Open Font License 1.1，原文见 [assets/fonts/LICENSE.txt](assets/fonts/LICENSE.txt)。
 - **PDFium / @hyzyla/pdfium**：MIT 及第三方声明，见 [docs/licenses/hyzyla-pdfium-LICENSE.md](docs/licenses/hyzyla-pdfium-LICENSE.md) 与 [THIRD_PARTY_NOTICES.md](docs/licenses/hyzyla-pdfium-THIRD_PARTY_NOTICES.md)。
-- **pdf-lib**：MIT，见 [docs/licenses/pdf-lib-LICENSE.md](docs/licenses/pdf-lib-LICENSE.md)；**@pdf-lib/fontkit**：MIT。
+- **pdf-lib**：MIT，见 [docs/licenses/pdf-lib-LICENSE.md](docs/licenses/pdf-lib-LICENSE.md)；**@pdf-lib/fontkit**：MIT；**@cantoo/pdf-lib**：MIT，见 [docs/licenses/cantoo-pdf-lib-LICENSE.md](docs/licenses/cantoo-pdf-lib-LICENSE.md)。
+- **@signpdf/* 4.1.0**：MIT，见 [docs/licenses/signpdf-LICENSE.md](docs/licenses/signpdf-LICENSE.md)；**node-forge 1.4.5**：按 `BSD-3-Clause OR GPL-2.0` 选用 BSD-3-Clause，见 [docs/licenses/node-forge-LICENSE.txt](docs/licenses/node-forge-LICENSE.txt)。
 - **PDF.js（pdfjs-dist）**：Apache-2.0，见 [assets/pdfjs/LICENSE](assets/pdfjs/LICENSE)。
 
 文献知识库（原显示名 PDF Studio）是独立的社区项目，不隶属于 DeepSeek。DeepSeek Harness 及相关名称为其权利人所有。

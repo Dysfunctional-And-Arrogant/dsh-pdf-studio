@@ -8,7 +8,10 @@ PDF Studio 的原创源代码以 [MIT License](LICENSE) 许可（Copyright © 20
 | --- | --- | --- | --- |
 | `@hyzyla/pdfium` | 3.0.1 | MIT（包装层）；WebAssembly 内含组件见其第三方声明 | 包装层：[docs/licenses/hyzyla-pdfium-LICENSE.md](docs/licenses/hyzyla-pdfium-LICENSE.md)；`assets/pdfium.wasm` 及 Worker 中打包的胶水代码。完整清单与文本：[docs/licenses/hyzyla-pdfium-THIRD_PARTY_NOTICES.md](docs/licenses/hyzyla-pdfium-THIRD_PARTY_NOTICES.md)（包括 PDFium、pdfium-lib、FreeType、HarfBuzz、ICU、Abseil 等）。 |
 | `pdf-lib` | 1.17.1 | MIT | 见 [docs/licenses/pdf-lib-LICENSE.md](docs/licenses/pdf-lib-LICENSE.md)；其传递依赖（如 `@pdf-lib/standard-fonts`、`@pdf-lib/upng`、`pako`、`tslib`）在其 npm 包中附有许可证。 |
+| `@cantoo/pdf-lib` | 2.11.1 | MIT | PDF 密码保护写入使用；见 [docs/licenses/cantoo-pdf-lib-LICENSE.md](docs/licenses/cantoo-pdf-lib-LICENSE.md)。`client.js` 中打包其加密实现。 |
 | `@pdf-lib/fontkit` | 1.1.1 | MIT | 随 `client.js` 打包；npm 包的 `package.json` 标注 `license: MIT`。 |
+| `@signpdf/placeholder-pdf-lib`、`@signpdf/signer-p12`、`@signpdf/signpdf`、`@signpdf/utils` | 4.1.0 | MIT | 数字证书签名：添加签名占位、读取 PKCS#12 签名与生成 PKCS#7 签名；见 [docs/licenses/signpdf-LICENSE.md](docs/licenses/signpdf-LICENSE.md)。 |
+| `node-forge` | 1.4.5 | BSD-3-Clause（从 `BSD-3-Clause OR GPL-2.0` 中选用 BSD-3-Clause） | 在 host 端解析并解密 PKCS#12 证书、核对证书与私钥；见 [docs/licenses/node-forge-LICENSE.txt](docs/licenses/node-forge-LICENSE.txt)。 |
 | `pdfjs-dist`（PDF.js） | 6.5.438 | Apache-2.0 | 见 [assets/pdfjs/LICENSE](assets/pdfjs/LICENSE)；CMaps、标准字体子目录有各自的 `LICENSE*` 文件。 |
 | Noto Sans SC（随仓库提供的精简字体） | 见字体文件 | SIL Open Font License 1.1 | 见 [assets/fonts/LICENSE.txt](assets/fonts/LICENSE.txt)；字体文件位于 `assets/fonts/`。已移除未使用的 GSUB 表以缩小产物。 |
 | React / React DOM | 18.x（由 DSH 提供，`client.js` 外部化不打包） | MIT | 运行时由 DSH 宿主注入；对应 npm 包内附 LICENSE。 |

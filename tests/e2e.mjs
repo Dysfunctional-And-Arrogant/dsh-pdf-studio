@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { PDFDocument, PDFName } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString } from 'pdf-lib';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(dir);
@@ -114,7 +114,11 @@ async function makeProtectedPdf(file) {
   doc.context.assign(outlinesRef, doc.context.obj({
     Type: 'Outlines', First: itemRef, Last: itemRef, Count: 1,
   }));
-  doc.context.assign(itemRef, doc.context.obj({ Title: 'Chapter 1', Parent: outlinesRef }));
+  doc.context.assign(itemRef, doc.context.obj({
+    Title: PDFString.of('Chapter 1'),
+    Parent: outlinesRef,
+    Dest: doc.context.obj([page.ref, PDFName.of('Fit')]),
+  }));
   doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
   await fs.writeFile(file, await doc.save());
 }
@@ -425,7 +429,7 @@ try {
   await page.waitForTimeout(200);
   if (await page.locator('.pdfs-app').count()) throw new Error('discarding the close prompt should not restore the draft');
 
-  step('warn before rebuilding a PDF that contains bookmarks and form fields');
+  step('copy a page with bookmarks and form fields without losing the mapped structures');
   const page2 = await context.newPage();
   await page2.goto(base + '/');
   await page2.waitForSelector('.pdfs-welcome');
@@ -434,17 +438,29 @@ try {
   await page2.waitForFunction(() => document.querySelectorAll('.pdfs-thumb').length === 1);
   await page2.locator('.pdfs-page-op[title="复制这一页"]').click();
   await page2.waitForFunction(() => document.querySelectorAll('.pdfs-thumb').length === 2);
-  await page2.locator('.pdfs-topbar button', { hasText: '下载' }).click();
-  const warning = page2.locator('.pdfs-modal');
-  await warning.waitFor();
-  const warningText = await warning.innerText();
-  if (!warningText.includes('重新生成 PDF 会丢失部分结构') || !warningText.includes('书签') || !warningText.includes('表单域')) {
-    throw new Error('the structure-loss warning did not mention bookmarks and form fields: ' + warningText);
-  }
   const protectedDownload = page2.waitForEvent('download', { timeout: 180000 });
-  await warning.locator('button', { hasText: '我已知晓，继续保存' }).click();
+  await page2.locator('.pdfs-topbar button', { hasText: '下载' }).click();
   const protectedFile = await protectedDownload;
   if (!/\.pdf$/i.test(protectedFile.suggestedFilename())) throw new Error('protected sample did not download as PDF');
+  if (await page2.locator('.pdfs-modal').count()) {
+    throw new Error('the obsolete structure-loss warning is still shown for a mapped page copy');
+  }
+  const copiedBytes = await fs.readFile(await protectedFile.path());
+  const copiedDocument = await PDFDocument.load(copiedBytes);
+  if (copiedDocument.getPageCount() !== 2) throw new Error('the copied page should be present in the downloaded PDF');
+  if (!copiedDocument.getForm().getFields().some((field) => field.getName() === 'customer.name')) {
+    throw new Error('the form field on a retained source page should survive a page copy');
+  }
+  const copiedTask = pdfjs.getDocument({ data: new Uint8Array(copiedBytes), verbosity: 0 });
+  const copiedPdf = await copiedTask.promise;
+  try {
+    const outline = await copiedPdf.getOutline();
+    if (!outline?.some((item) => item.title === 'Chapter 1')) {
+      throw new Error('the bookmark should survive a page copy and still be readable');
+    }
+  } finally {
+    await copiedTask.destroy();
+  }
   await page2.close();
 
   if (errors.length) throw new Error('browser console errors: ' + errors.join(' | '));

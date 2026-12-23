@@ -3,7 +3,14 @@
 // originally opened bytes and re-applies the current set of annotations.
 import {
   PDFDocument,
+  PDFHexString,
+  PDFNumber,
   PDFName,
+  PDFOptionList,
+  PDFCheckBox,
+  PDFDropdown,
+  PDFRadioGroup,
+  PDFTextField,
   degrees,
   rgb,
   LineCapStyle,
@@ -28,6 +35,7 @@ import {
 } from './geometry.js';
 import { wrapText } from './text-layout.js';
 import { addTextMarkupAnnotation, removeTextMarkupAnnotations } from './pdf-markup.js';
+import { copyPagesWithStructure, reorderDocumentPagesInPlace } from './pdf-structure.js';
 
 const META_FIELDS = ['title', 'author', 'subject', 'keywords', 'creator', 'producer'];
 
@@ -152,7 +160,7 @@ function pageHasOriginalOrder(pages, sourcePageCount) {
   );
 }
 
-async function readFonts(annotations, loadFont) {
+async function readFonts(annotations, loadFont, needsFormFont = false) {
   let needsRegular = false;
   let needsBold = false;
   for (const ann of annotations) {
@@ -160,6 +168,7 @@ async function readFonts(annotations, loadFont) {
     if (ann.bold) needsBold = true;
     else needsRegular = true;
   }
+  if (needsFormFont && loadFont) needsRegular = true;
   const fonts = { regular: null, bold: null };
   if (needsRegular) fonts.regular = await loadFont('regular');
   if (needsBold) fonts.bold = await loadFont('bold');
@@ -218,6 +227,23 @@ function drawShape(page, ann) {
     height: Math.max(0, Number(ann.height) || 0),
   };
   if (rect.width < 0.2 || rect.height < 0.2) return;
+  // A redaction is deliberately not just another translucent shape. It is
+  // always opaque black with no border; the caller can additionally make an
+  // image-flattened copy so the original text is not left underneath.
+  if (ann.redact) {
+    if (ann.type === 'rect') {
+      page.drawRectangle({ x: rect.x, y: rect.y, width: rect.width, height: rect.height, color: rgb(0, 0, 0) });
+    } else if (ann.type === 'ellipse') {
+      page.drawEllipse({
+        x: rect.x + rect.width / 2,
+        y: rect.y + rect.height / 2,
+        xScale: rect.width / 2,
+        yScale: rect.height / 2,
+        color: rgb(0, 0, 0),
+      });
+    }
+    return;
+  }
   const stroke = asPdfColor(ann.stroke, '#000000');
   const fill = ann.fill ? asPdfColor(ann.fill, '#ffffff') : undefined;
   const borderWidth = Math.max(0.4, Number(ann.strokeWidth) || 1.5);
@@ -387,13 +413,23 @@ export async function buildEditedPdf({
     // structures that a copyPages rebuild does not carry over.
     outDoc = sourceDoc;
     targetPages = sourcePages;
+  } else if (
+    pages.length === sourcePageCount
+    && new Set(pages.map((page) => page.srcIndex)).size === pages.length
+  ) {
+    // A pure reorder can stay inside the parsed PDF.  Keeping the same page
+    // refs is what preserves GoTo destinations, link annotations and form
+    // widget page pointers.
+    outDoc = sourceDoc;
+    targetPages = reorderDocumentPagesInPlace(outDoc, pages.map((page) => page.srcIndex));
   } else {
     outDoc = await PDFDocument.create();
-    const copied = await outDoc.copyPages(
+    const copied = await copyPagesWithStructure(
+      outDoc,
       sourceDoc,
       pages.map((page) => page.srcIndex),
     );
-    targetPages = copied.map((page) => outDoc.addPage(page));
+    targetPages = copied.pages;
   }
 
   outDoc.registerFontkit(fontkit);
@@ -419,7 +455,12 @@ export async function buildEditedPdf({
   outDoc.setKeywords(splitKeywords(meta.keywords));
   outDoc.setModificationDate(now);
 
-  const fontBytes = await readFonts(annotations, loadFont);
+  const hasFormValues = Boolean(
+    present?.formValues
+    && typeof present.formValues === 'object'
+    && Object.keys(present.formValues).length > 0,
+  );
+  const fontBytes = await readFonts(annotations, loadFont, hasFormValues);
   // The caller may have started this while the font was being fetched; awaiting
   // an already-running promise makes the common path free of extra latency.
   const compressedFonts = new Map();
@@ -473,11 +514,20 @@ export async function buildEditedPdf({
     }
   }
 
+  // Form values and bookmarks are real PDF structures.  Only touch them when
+  // the caller supplied the corresponding editable model; existing exports and
+  // tests that pass the old present shape keep their original behaviour.
+  if (present?.formValues) applyFormValues(outDoc, present.formValues, regularFont);
+  applyBookmarks(outDoc, present?.bookmarks, targetPages, pageIndexById);
+
   // pdf-lib embeds text fonts lazily during save(), after the text glyphs have
   // been encoded into the font. Keep the precompressed-font lookup installed
   // for that flush, then restore the prototype method for all other streams.
   try {
-    return await outDoc.save();
+    // We explicitly refresh appearances for the form fields we changed above.
+    // Letting pdf-lib refresh every field again would use its built-in
+    // WinAnsi Helvetica fallback and break fields containing CJK text.
+    return await outDoc.save({ updateFieldAppearances: false });
   } finally {
     if (compressedFonts.size > 0) context.flateStream = originalFlateStream;
   }
@@ -490,4 +540,133 @@ function describeAnnotation(ann) {
   const kinds = { highlight: '文字高亮', underline: '下划线', wavy: '波浪线', strike: '删除线' };
   if (ann?.type === 'markup') return kinds[ann.kind] || names.markup;
   return names[ann?.type] || '未知';
+}
+
+function fieldValue(field) {
+  if (field instanceof PDFTextField) return { type: 'text', value: field.getText() || '', multiline: field.isMultiline() };
+  if (field instanceof PDFCheckBox) return { type: 'checkbox', value: field.isChecked() };
+  if (field instanceof PDFDropdown) return { type: 'dropdown', value: field.getSelected() || [], options: field.getOptions() || [] };
+  if (field instanceof PDFRadioGroup) return { type: 'radio', value: field.getSelected() || '', options: field.getOptions() || [] };
+  if (field instanceof PDFOptionList) return { type: 'optionlist', value: field.getSelected() || [], options: field.getOptions() || [] };
+  return { type: 'other', value: '' };
+}
+
+/**
+ * Read interactive AcroForm fields without changing the document.  The UI uses
+ * this only when the user opens the document-tools panel; ordinary opening and
+ * summarisation do not pay for this extra parse.
+ */
+export async function readPdfFormState(sourceBytes) {
+  let doc;
+  try {
+    doc = await PDFDocument.load(sourceBytes, { updateMetadata: false });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error || '');
+    if (/is encrypted/i.test(message)) return [];
+    throw error;
+  }
+  const fields = [];
+  let form;
+  try { form = doc.getForm(); } catch { return []; }
+  for (const field of form.getFields()) {
+    try {
+      const info = fieldValue(field);
+      if (info.type === 'other') continue;
+      fields.push({
+        name: field.getName(),
+        ...info,
+        readOnly: typeof field.isReadOnly === 'function' ? field.isReadOnly() : false,
+      });
+    } catch {
+      // A damaged individual field must not hide the rest of the form.
+    }
+  }
+  return fields;
+}
+
+function applyFormValues(outDoc, values, font) {
+  if (!values || typeof values !== 'object' || Object.keys(values).length === 0) return;
+  let form;
+  try { form = outDoc.getForm(); } catch { throw new Error('PDF 表单结构损坏，无法填写字段。'); }
+  let applied = 0;
+  for (const field of form.getFields()) {
+    const name = field.getName();
+    if (!Object.prototype.hasOwnProperty.call(values, name)) continue;
+    const value = values[name];
+    try {
+      if (field instanceof PDFTextField) {
+        let text = value == null ? '' : String(value);
+        if (!field.isMultiline()) text = text.replace(/[\r\n]+/g, ' ');
+        field.setText(text);
+      } else if (field instanceof PDFCheckBox) {
+        if (value === true || value === 'true' || value === 'on' || value === 1) field.check();
+        else field.uncheck();
+      } else if (field instanceof PDFDropdown) {
+        const picked = Array.isArray(value) ? value.map(String) : (value ? [String(value)] : []);
+        if (picked.length > 0) field.select(picked);
+        else field.clear();
+      } else if (field instanceof PDFRadioGroup) {
+        if (value != null && String(value)) field.select(String(value));
+        else field.clear();
+      } else if (field instanceof PDFOptionList) {
+        const picked = Array.isArray(value) ? value.map(String) : (value ? [String(value)] : []);
+        if (picked.length > 0) field.select(picked);
+        else field.clear();
+      } else {
+        continue;
+      }
+      applied += 1;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`无法填写表单字段「${name}」：${reason}`);
+    }
+  }
+  // Write the visible appearance at the same time as the field value. With
+  // the embedded CJK font supplied by buildEditedPdf, this also supports
+  // Chinese field contents without asking pdf-lib to fall back to WinAnsi.
+  if (applied > 0) {
+    try { form.updateFieldAppearances(font); } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Error(`无法更新表单字段的显示外观：${reason}`);
+    }
+  }
+}
+
+function applyBookmarks(outDoc, bookmarks, targetPages, pageIndexById) {
+  if (!Array.isArray(bookmarks)) return;
+  const list = bookmarks
+    .filter((item) => item && pageIndexById.has(item.pageId))
+    .map((item) => ({ title: String(item.title || '').trim() || '未命名书签', pageId: item.pageId }));
+  if (list.length === 0) {
+    outDoc.catalog.delete(PDFName.of('Outlines'));
+    return;
+  }
+  const ctx = outDoc.context;
+  const outlinesRef = ctx.nextRef();
+  const outlines = ctx.obj({ Type: 'Outlines', Count: PDFNumber.of(list.length) });
+  ctx.assign(outlinesRef, outlines);
+  let first = null;
+  let last = null;
+  let previous = null;
+  for (const bookmark of list) {
+    const index = pageIndexById.get(bookmark.pageId);
+    const itemRef = ctx.nextRef();
+    const item = ctx.obj({
+      Title: PDFHexString.fromText(bookmark.title),
+      Parent: outlinesRef,
+      Dest: ctx.obj([targetPages[index].ref, PDFName.of('Fit')]),
+    });
+    ctx.assign(itemRef, item);
+    if (previous) {
+      last.set(PDFName.of('Next'), itemRef);
+      item.set(PDFName.of('Prev'), previous);
+    } else {
+      first = itemRef;
+    }
+    previous = itemRef;
+    last = item;
+  }
+  outlines.set(PDFName.of('First'), first);
+  outlines.set(PDFName.of('Last'), previous);
+  outDoc.catalog.set(PDFName.of('Outlines'), outlinesRef);
 }
