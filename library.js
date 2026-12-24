@@ -816,23 +816,10 @@ export function getLibraryConnection(rawId) {
   return requireLibrary(rawId);
 }
 
-export async function importDocument(rawId, input) {
-  const lib = requireLibrary(rawId);
-  const buffer = input?.buffer;
-  if (!Buffer.isBuffer(buffer) || buffer.length < 5 || buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
-    throw new LibraryError(415, 'NOT_PDF_DATA', '这个文件没有有效的 PDF 文件头，可能已损坏或不是 PDF。');
-  }
-  const digest = sha256(buffer);
-  const existing = lib.db.prepare(
-    'SELECT d.*, s.document_id IS NOT NULL AS has_summary FROM documents d LEFT JOIN summaries s ON s.document_id = d.id WHERE d.sha256 = ? ORDER BY d.added_at LIMIT 1',
-  ).get(digest);
-  if (existing) {
-    return { ...rowToDocument(existing, documentTags(lib, existing.id)), duplicate: true };
-  }
-  let info;
+async function inspectReadablePdf(buffer) {
   try {
     const { inspectSourcePdf } = await import('./src/pdf-export.js');
-    info = await inspectSourcePdf(buffer);
+    return await inspectSourcePdf(buffer);
   } catch {
     // Some publisher PDFs contain a malformed cross-reference table that
     // pdf-lib rejects while PDF.js can still read them normally. Keep the
@@ -849,7 +836,7 @@ export async function importDocument(rawId, input) {
       });
       try {
         const pdf = await loadingTask.promise;
-        info = { pageCount: pdf.numPages, meta: {} };
+        return { pageCount: pdf.numPages, meta: {} };
       } finally {
         try { await loadingTask.destroy(); } catch { /* noop */ }
       }
@@ -857,6 +844,22 @@ export async function importDocument(rawId, input) {
       throw new LibraryError(422, 'INVALID_PDF', '无法读取这份 PDF，可能已损坏或被加密。');
     }
   }
+}
+
+export async function importDocument(rawId, input) {
+  const lib = requireLibrary(rawId);
+  const buffer = input?.buffer;
+  if (!Buffer.isBuffer(buffer) || buffer.length < 5 || buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
+    throw new LibraryError(415, 'NOT_PDF_DATA', '这个文件没有有效的 PDF 文件头，可能已损坏或不是 PDF。');
+  }
+  const digest = sha256(buffer);
+  const existing = lib.db.prepare(
+    'SELECT d.*, s.document_id IS NOT NULL AS has_summary FROM documents d LEFT JOIN summaries s ON s.document_id = d.id WHERE d.sha256 = ? ORDER BY d.added_at LIMIT 1',
+  ).get(digest);
+  if (existing) {
+    return { ...rowToDocument(existing, documentTags(lib, existing.id)), duplicate: true };
+  }
+  const info = await inspectReadablePdf(buffer);
   const originalName = cleanSingleLine(input.originalName || '未命名.pdf', 260) || '未命名.pdf';
   const fallbackTitle = originalName.replace(/\.pdf$/i, '') || '未命名文献';
   const title = cleanSingleLine(info.meta?.title || fallbackTitle, MAX_TITLE_CHARS) || fallbackTitle;
@@ -877,6 +880,58 @@ export async function importDocument(rawId, input) {
     throw mapLibraryFsError(error);
   }
   return { ...rowToDocument({ ...requireDocument(lib, id), has_summary: false }, []), duplicate: false };
+}
+
+/**
+ * Attach a real PDF to an existing citation-only record without replacing the
+ * record. Keeping the same document id preserves its tags, groups and the
+ * bibliographic metadata imported from the citation file.
+ */
+export async function attachDocumentPdf(rawId, rawDocId, input = {}) {
+  const lib = requireLibrary(rawId);
+  const row = requireDocument(lib, rawDocId);
+  if (row.pdf_present !== 0) {
+    throw new LibraryError(409, 'PDF_ALREADY_ATTACHED', '这条文献已经有 PDF 了，无需重复添加。');
+  }
+  if (row.source !== 'citation') {
+    throw new LibraryError(409, 'NOT_CITATION_ONLY', '只有仅引用记录可以补挂 PDF。');
+  }
+  const buffer = input?.buffer;
+  if (!Buffer.isBuffer(buffer) || buffer.length < 5 || buffer.subarray(0, 5).toString('latin1') !== '%PDF-') {
+    throw new LibraryError(415, 'NOT_PDF_DATA', '这个文件没有有效的 PDF 文件头，可能已损坏或不是 PDF。');
+  }
+  const digest = sha256(buffer);
+  const existing = lib.db.prepare(
+    'SELECT id, title FROM documents WHERE sha256 = ? AND id <> ? LIMIT 1',
+  ).get(digest, row.id);
+  if (existing) {
+    throw new LibraryError(409, 'PDF_ALREADY_IN_LIBRARY', `这个 PDF 已在知识库中（《${existing.title || '已有文献'}》），没有重复挂载。`);
+  }
+  const info = await inspectReadablePdf(buffer);
+  const originalName = cleanSingleLine(input.originalName || '未命名.pdf', 260) || '未命名.pdf';
+  const pageCount = Math.max(0, Math.trunc(Number(info.pageCount) || 0));
+  if (!pageCount) {
+    throw new LibraryError(422, 'INVALID_PDF', '这份 PDF 没有可读取的页面。');
+  }
+  const fileName = `${row.id}.pdf`;
+  const target = path.join(lib.path, 'pdfs', fileName);
+  try {
+    await fsp.writeFile(target, buffer, { flag: 'wx' });
+    const changed = lib.db.prepare(
+      `UPDATE documents
+          SET original_name = ?, file_name = ?, page_count = ?, sha256 = ?, size_bytes = ?,
+              mime_type = 'application/pdf', pdf_present = 1, source = 'pdf'
+        WHERE id = ? AND pdf_present = 0`,
+    ).run(originalName, fileName, pageCount, digest, buffer.length, row.id);
+    if (changed.changes !== 1) {
+      await fsp.rm(target, { force: true }).catch(() => {});
+      throw new LibraryError(409, 'PDF_ALREADY_ATTACHED', '这条文献已经有 PDF 了，无需重复添加。');
+    }
+  } catch (error) {
+    await fsp.rm(target, { force: true }).catch(() => {});
+    throw mapLibraryFsError(error);
+  }
+  return { document: documentsWithRelations(lib, [requireDocument(lib, row.id)])[0], duplicate: false };
 }
 
 export async function importFile(rawId, input) {

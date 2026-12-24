@@ -301,3 +301,107 @@ test('library imports Markdown and generic files, and keeps Markdown edits safe'
     await fsp.rm(root, { recursive: true, force: true });
   }
 });
+
+test('citation-only records can attach a PDF while keeping tags, groups and metadata', async () => {
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-pdf-library-test-'));
+  setTempRoot(root);
+  let library;
+  try {
+    const {
+      addDocumentToGroup,
+      attachDocumentPdf,
+      createGroup,
+      importCitations,
+      importDocument,
+      importFile,
+    } = await import('../library.js');
+    library = await createTemporaryLibrary();
+    const citation = importCitations(library.id, {
+      fileName: 'pubmed-export.ris',
+      text: `TY  - JOUR
+TI  - Neuroimmune crosstalk in inflammatory pain
+AU  - Chen, Xinhong
+AU  - Gradinaru, Viviana
+JO  - Neuron
+PY  - 2024
+DO  - 10.1016/j.neuron.2024.01.001
+VL  - 112
+IS  - 2
+SP  - 100
+EP  - 110
+UR  - https://pubmed.ncbi.nlm.nih.gov/12345678/
+ER  -
+`,
+    }).documents[0];
+    assert.equal(citation.source, 'citation');
+    assert.equal(citation.hasPdf, false);
+    addDocumentTag(library.id, citation.id, '神经免疫');
+    const group = createGroup(library.id, '待读文献');
+    addDocumentToGroup(library.id, citation.id, group.id);
+
+    const bytes = await makePdf({ title: 'Neuroimmune crosstalk in inflammatory pain' });
+    const attached = await attachDocumentPdf(library.id, citation.id, {
+      buffer: bytes,
+      originalName: 'neuroimmune-fulltext.pdf',
+    });
+    assert.equal(attached.document.id, citation.id);
+    assert.equal(attached.document.source, 'pdf');
+    assert.equal(attached.document.hasPdf, true);
+    assert.equal(attached.document.originalName, 'neuroimmune-fulltext.pdf');
+    assert.equal(attached.document.pageCount, 1);
+    assert.equal(attached.document.sizeBytes, bytes.length);
+    assert.equal(attached.document.title, citation.title);
+    assert.equal(attached.document.authors, citation.authors);
+    assert.equal(attached.document.doi, citation.doi);
+    assert.equal(attached.document.pmid, citation.pmid);
+    assert.equal(attached.document.journal, 'Neuron');
+    assert.deepEqual(attached.document.tags, ['神经免疫']);
+    assert.deepEqual(attached.document.groups.map((item) => item.name), ['待读文献']);
+    assert.equal(listDocuments(library.id).length, 1);
+    assert.equal((await readDocumentFile(library.id, citation.id)).buffer.subarray(0, 5).toString(), '%PDF-');
+    assert.ok(fs.existsSync(path.join(library.path, 'pdfs', attached.document.fileName)));
+
+    const pdfDoc = await importDocument(library.id, {
+      buffer: await makePdf({ title: 'A separately imported PDF' }),
+      originalName: 'other.pdf',
+    });
+    await assert.rejects(
+      attachDocumentPdf(library.id, pdfDoc.id, { buffer: bytes, originalName: 'paper.pdf' }),
+      /已经有 PDF/,
+    );
+    const note = await importFile(library.id, {
+      buffer: Buffer.from('# 阅读笔记\n\n这不是引文，也不是 PDF。\n', 'utf8'),
+      originalName: '笔记.md',
+      mimeType: 'text/markdown',
+    });
+    await assert.rejects(
+      attachDocumentPdf(library.id, note.document.id, { buffer: bytes, originalName: 'paper.pdf' }),
+      /只有仅引用记录可以补挂 PDF/,
+    );
+    await assert.rejects(
+      attachDocumentPdf(library.id, citation.id, { buffer: bytes, originalName: 'paper.pdf' }),
+      /已经有 PDF/,
+    );
+
+    const second = importCitations(library.id, {
+      fileName: 'second.ris',
+      text: 'TY  - JOUR\nTI  - Second citation without a PDF\nAU  - Solo, Ada\nPY  - 2025\nER  -\n',
+    }).documents[0];
+    await assert.rejects(
+      attachDocumentPdf(library.id, second.id, { buffer: Buffer.from('not a pdf'), originalName: 'fake.pdf' }),
+      /没有有效的 PDF 文件头/,
+    );
+    await assert.rejects(
+      attachDocumentPdf(library.id, second.id, { buffer: bytes, originalName: 'duplicate.pdf' }),
+      /已在知识库中/,
+    );
+    const untouched = listDocuments(library.id, { q: 'Second citation' })[0];
+    assert.equal(untouched.hasPdf, false);
+    assert.equal(untouched.source, 'citation');
+    assert.equal(fs.readdirSync(path.join(library.path, 'pdfs')).filter((name) => name === `${second.id}.pdf`).length, 0);
+  } finally {
+    if (library) await closeLibrary(library.id).catch(() => {});
+    await cleanupTempLibraries();
+    await fsp.rm(root, { recursive: true, force: true });
+  }
+});

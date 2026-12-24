@@ -135,6 +135,7 @@ try {
   assert(allSession.startsWith('pdfkb-group-'), `expected a deterministic group session id, got ${allSession}`);
   let request = await waitForContext('PUT', allSession);
   assert(request.body?.kind === 'group' && request.body?.groupId === 'all', 'the initial group chat should attach the "all documents" context');
+  assert(request.body?.searchMode === 'auto', 'the group chat should start in auto search mode');
   let title = await page.locator('.pdfs-kb-group-chat .pdfs-agent-inline').innerText();
   assert(title.includes('已关联当前分组「全部文献」 · 0 篇文献'), `the empty group chat should name the group and count: ${title}`);
   assert(await page.locator('.pdfs-kb-detail').count() === 1, 'the group chat should reuse the detail column styling');
@@ -179,6 +180,7 @@ try {
   await waitUntil(async () => (
     (await page.locator('.pdfs-kb-group-chat .pdfs-agent-inline').innerText()).includes('已关联当前分组「NK细胞」 · 1 篇文献')
   ), 15000, 'the group subtitle to report one document');
+  await page.waitForFunction(() => document.querySelectorAll('.pdfs-kb-card').length === 1, null, { timeout: 30000 });
   assert(await page.locator('.pdfs-kb-card').count() === 1, 'the selected group should show its one document');
   const ragBar = page.locator('.pdfs-kb-rag');
   await ragBar.waitFor({ state: 'visible' });
@@ -205,6 +207,8 @@ try {
   evidenceStub = {
     ok: true,
     evidence: {
+      turn: 1,
+      step: 1,
       query: 'perforin granule trafficking',
       sources: [{
         id: 'S1', chunkId: 'e2e-source-chunk', documentId: listed[0].id,
@@ -284,32 +288,156 @@ try {
   const clearedAgain = await groupSessionId();
   assert(clearedAgain === clearedSession, `returning to the group should reuse ${clearedSession}, got ${clearedAgain}`);
 
+  // Retrieval mode is a per-group choice. Auto stays conservative for normal
+  // questions; method discovery is explicit and sends the chosen mode to the
+  // group context before the next question.
+  const modeButtons = page.locator('.pdfs-kb-search-mode-button');
+  assert(await modeButtons.count() === 3, 'the group chat should expose auto, targeted and discovery search modes');
+  assert(await modeButtons.nth(0).getAttribute('aria-pressed') === 'true',
+    'auto mode should be selected by default for a fresh group');
+  assert((await page.locator('.pdfs-kb-search-mode-hint').innerText()).includes('定向检索'),
+    'the selected mode should have a visible explanation');
+  await modeButtons.filter({ hasText: '方法发现' }).click();
+  await waitUntil(async () => contextRequests.some((entry) => (
+    entry.method === 'PUT' && entry.sessionId === clearedAgain && entry.body?.searchMode === 'discovery'
+  )), 10000, 'switching to method-discovery search mode to update the group context');
+  assert(await modeButtons.filter({ hasText: '方法发现' }).getAttribute('aria-pressed') === 'true',
+    'the method-discovery button should be pressed after switching');
+  evidenceStub.evidence.searchMode = 'discovery';
+  evidenceStub.evidence.requestedMode = 'discovery';
+  evidenceStub.evidence.discovery = {
+    requestedMode: 'discovery',
+    mode: 'discovery',
+    candidateCount: 16,
+    queryCount: 4,
+    extraction: 'model',
+    warning: '',
+    methods: [{
+      label: 'IL-12 + IL-18 联合刺激',
+      action: '用 IL-12 与 IL-18 联合刺激 NK 细胞',
+      context: '体外原代 NK 细胞',
+      result: 'IFN-γ 与细胞毒性升高',
+      evidence: ['S1'],
+    }],
+  };
+  const discoveryDetails = page.locator('.pdfs-kb-rag-discovery');
+  await discoveryDetails.waitFor({ state: 'visible', timeout: 15000 });
+  assert((await discoveryDetails.locator('summary').innerText())
+    .includes('方法发现 · 1 个候选方法族 · 扫描 16 个片段'),
+  'the group chat should show a discovery summary with the candidate count');
+  await discoveryDetails.locator('summary').click();
+  const discoveryItem = discoveryDetails.locator('.pdfs-kb-rag-discovery-item');
+  await discoveryItem.waitFor({ state: 'visible' });
+  const discoveryItemText = await discoveryItem.innerText();
+  assert(discoveryItemText.includes('IL-12 + IL-18 联合刺激')
+    && discoveryItemText.includes('操作：') && discoveryItemText.includes('证据：[S1]'),
+  'the discovery summary should show the method family, conditions and source badges');
+  await page.screenshot({ path: path.join(artifacts, 'kb-group-agent-discovery.png') });
+  assert(await page.evaluate((key) => (
+    localStorage.getItem(`dsh-pdf-studio.group-search-mode.v1:${key}`)
+  ), `${latestLibraryId}:${nkGroupId}`) === 'discovery',
+  'the group search mode should persist in local browser storage');
+  console.log('Method-discovery mode and candidate method summary are visible');
+
   // The evidence list is the shortcut from an answer back to its cited page.
-  await page.waitForSelector('.pdfs-kb-rag-evidence', { timeout: 15000 });
-  assert((await page.locator('.pdfs-kb-rag-evidence summary').innerText()).includes('本轮检索来源 · 1 个原文片段'),
+  const evidenceDetails = page.locator('.pdfs-kb-rag-evidence:not(.pdfs-kb-rag-discovery)');
+  await evidenceDetails.waitFor({ state: 'visible', timeout: 15000 });
+  assert((await evidenceDetails.locator('summary').innerText()).includes('本轮检索来源 · 1 个原文片段'),
     'the group chat should surface the last retrieval sources');
-  await page.locator('.pdfs-kb-rag-evidence summary').click();
+  await evidenceDetails.locator('summary').click();
   const evidenceItem = page.locator('.pdfs-kb-rag-evidence-item');
   await evidenceItem.waitFor({ state: 'visible' });
   const evidenceItemText = await evidenceItem.innerText();
   assert(evidenceItemText.includes('[S1]') && evidenceItemText.includes('第 2 页')
     && evidenceItemText.includes('结果'), 'the source item should show its citation badge, page and section');
   await page.screenshot({ path: path.join(artifacts, 'kb-group-agent-evidence.png') });
-  await evidenceItem.click();
+
+  // An answer's plain [S#] citations are real links too. The harness appends
+  // the same assistant-step DOM shape DSH produces (with its turn marker).
+  const insertedAnswer = await page.evaluate(() => {
+    const slot = document.querySelector('.mock-agent-slot');
+    if (!slot) return false;
+    const answer = document.createElement('div');
+    answer.setAttribute('data-chat-flow-kind', 'assistant-step');
+    answer.setAttribute('data-chat-turn', '1');
+    answer.textContent = '模拟回答：囊泡转运 [S1, 第 2 页] 支持这一结论；[S9] 没有对应来源。';
+    slot.appendChild(answer);
+    return true;
+  });
+  assert(insertedAnswer, 'the group chat should still contain the mock DSH transcript');
+  const answerCitation = page.locator('.mock-agent-slot [data-chat-flow-kind="assistant-step"] a.pdfs-rag-citation');
+  await answerCitation.waitFor({ state: 'visible', timeout: 10000 });
+  assert(await answerCitation.count() === 1, 'a matching S# citation should be the only linkified source label');
+  assert((await answerCitation.innerText()) === '[S1, 第 2 页]',
+    'the link text should retain the source number and cited page');
+  assert((await answerCitation.getAttribute('href'))?.startsWith('dsh-pdf-studio://source?'),
+    'the citation should use the in-app PDF source link scheme');
+  assert((await page.locator('.mock-agent-slot [data-chat-flow-kind="assistant-step"]').innerText()).includes('[S9]'),
+    'an S# label without a retrieved source must stay plain text');
+  await page.screenshot({ path: path.join(artifacts, 'kb-group-agent-citation-link.png') });
+  await answerCitation.click();
   await page.waitForSelector('.pdfs-app', { timeout: 20000 });
   await page.waitForFunction(() => (
     document.querySelector('input[aria-label="当前页码"]')?.value === '2'
   ), null, { timeout: 20000 });
   assert(await page.locator('.pdfs-page-canvas').count() >= 1,
-    'clicking a source should open the real PDF viewer');
+    'clicking an answer citation should open the real PDF viewer at the cited page');
   await page.screenshot({ path: path.join(artifacts, 'kb-group-agent-source-page.png') });
-  console.log('Evidence source opened the cited PDF at page 2');
+  console.log('Citation link opened the cited PDF at page 2');
+  const pdfTabSession = await page.locator('.pdfs-app .pdfs-agent-inline').getAttribute('data-agent-session');
+  assert(pdfTabSession, 'the opened PDF tab should have its own DSH conversation session');
 
-  // Closing the library while its group chat is visible also closes that
-  // conversation. A conversation that already has activity must not be
-  // revisited as an archived session; reopening the group gets a fresh one.
-  await page.locator('.pdfs-tab.is-active .pdfs-tab-close').click();
+  // Going back to the library is not closing the tab. Keep the PDF open in
+  // the background, then close the library from the library list/groupe chat.
+  // It must close the PDF tab itself and archive its DSH conversation too.
+  await page.locator('.pdfs-props-return').click();
   await page.waitForSelector('.pdfs-kb-group-chat', { timeout: 15000 });
+
+  // A later retrieval round must not repoint an older answer's plain [S1].
+  // Update the stubbed latest evidence to another page, then give turn 1 and
+  // turn 2 the same source label. Each label resolves to its own round.
+  evidenceStub = {
+    ok: true,
+    evidence: {
+      turn: 2,
+      step: 1,
+      query: 'new context',
+      sources: [{
+        id: 'S1', chunkId: 'e2e-source-turn-2', documentId: listed[0].id,
+        title: listed[0].title, page: '第 1 页', pageStart: 1, pageEnd: 1,
+        section: '首页', retrieval: 'fulltext', channels: ['fts5'], text: 'Another excerpt.',
+      }],
+      usedChars: 600, at: Date.now(), indexPending: false, reason: '', warning: '',
+    },
+  };
+  await page.waitForFunction(() => (
+    document.querySelector('.pdfs-kb-rag-evidence-item')?.textContent?.includes('第 1 页')
+  ), null, { timeout: 15000 });
+  await page.evaluate(() => {
+    const slot = document.querySelector('.mock-agent-slot');
+    // This mock is only the static transcript shell; reset it before giving
+    // it the two turns needed for the isolation check.
+    slot.replaceChildren();
+    for (const [turn, text] of [['1', '旧回答 [S1]'], ['2', '新回答 [S1]']]) {
+      const answer = document.createElement('div');
+      answer.setAttribute('data-chat-flow-kind', 'assistant-step');
+      answer.setAttribute('data-chat-turn', turn);
+      answer.textContent = text;
+      slot.appendChild(answer);
+    }
+  });
+  await page.waitForFunction(() => (
+    document.querySelectorAll('.mock-agent-slot [data-chat-flow-kind="assistant-step"] a.pdfs-rag-citation').length === 2
+  ), null, { timeout: 10000 });
+  const turnCitationHrefs = await page.evaluate(() => (
+    [...document.querySelectorAll('.mock-agent-slot [data-chat-flow-kind="assistant-step"] a.pdfs-rag-citation')]
+      .map((anchor) => anchor.getAttribute('href'))
+  ));
+  assert(turnCitationHrefs[0].includes('page=2') && turnCitationHrefs[1].includes('page=1'),
+    `each turn's citation should point to its own sources, got ${JSON.stringify(turnCitationHrefs)}`);
+  await page.screenshot({ path: path.join(artifacts, 'kb-group-agent-citation-turns.png') });
+  console.log('Old and new answers kept their own turn-specific citation links');
+
   await page.evaluate((sessionId) => window.__dshPDFTest.agent.acceptFirstPrompt(sessionId), clearedSession);
   await waitUntil(() => page.evaluate((sessionId) => (
     window.__dshPDFTest.agent.unarchived.some((entry) => entry.sessionId === sessionId)
@@ -325,6 +453,15 @@ try {
   ));
   assert(archivedOnClose === clearedSession,
     `closing the library should retire the visible group conversation, got ${archivedOnClose}`);
+  const archivedAfterClose = await page.evaluate(() => (
+    window.__dshPDFTest.agent.archived.map((entry) => entry.sessionId)
+  ));
+  assert(archivedAfterClose.includes(pdfTabSession),
+    `closing the library should also archive the PDF tab conversation, got ${pdfTabSession}`);
+  assert(await page.locator('.pdfs-app .pdfs-tabs').count() === 0,
+    'closing the library should close the background PDF tab, not only hide the library');
+  await waitUntil(() => page.workers().filter((worker) => /pdf\.worker/i.test(worker.url())).length === 0,
+    10000, 'closing the library to release background PDF.js workers');
   let generations = await page.evaluate(() => (
     JSON.parse(localStorage.getItem('dsh-pdf-studio.group-session-generations.v1') || '{}')
   ));

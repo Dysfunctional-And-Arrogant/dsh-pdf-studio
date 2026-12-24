@@ -549,19 +549,6 @@ export default function App({ agentHost } = {}) {
     return result.library;
   }, [rememberLibrary, showToast]);
 
-  const closeLocalLibrary = useCallback(async () => {
-    const current = libraryRef.current;
-    if (!current) {
-      rememberLibrary(null, false);
-      return;
-    }
-    try {
-      await libraryFetch('/libraries/close', jsonOptions('POST', { id: current.id }));
-    } finally {
-      rememberLibrary(null, false);
-    }
-  }, [rememberLibrary]);
-
   // Summary and Agent context both need the same page-by-page extraction.
   // Share one promise per loaded PDF so opening a file only walks its text
   // layer once, while retries still use the last complete extraction.
@@ -1222,6 +1209,29 @@ export default function App({ agentHost } = {}) {
     }
     setCloseDialog(tabId);
   }, [closeTabNow, isDirty, switchTab]);
+
+  const closeLocalLibrary = useCallback(async () => {
+    const current = libraryRef.current;
+    if (!current) {
+      rememberLibrary(null, false);
+      return;
+    }
+    try {
+      await libraryFetch('/libraries/close', jsonOptions('POST', { id: current.id }));
+    } finally {
+      // Switching the PDF sidebar away only hides this workspace. Explicitly
+      // closing a library is different: every PDF tab opened from that library,
+      // including its PDF-scoped Agent conversation and document context, must
+      // be disposed even if the user is currently looking at the library list.
+      const libraryTabIds = tabsRef.current
+        .filter((tab) => tab.doc?.libraryId === current.id)
+        .map((tab) => tab.id);
+      rememberLibrary(null, false);
+      for (const tabId of libraryTabIds) {
+        closeTabNow(tabId, `已关闭知识库「${current.name}」及关联的 PDF 标签。`);
+      }
+    }
+  }, [closeTabNow, rememberLibrary]);
 
   // Restore all open tabs that were live when DSH unmounted this panel to show
   // a different sidebar destination. Bytes, PDF.js docs and undo histories

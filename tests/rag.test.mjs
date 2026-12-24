@@ -97,6 +97,36 @@ test('RAG chunks retain PDF page provenance and the evidence block cites the pag
   }
 });
 
+test('RAG context shares one S number across pages of a document and keeps page-specific links', () => {
+  const hit = (documentId, page, text) => ({
+    documentId,
+    chunkId: `${documentId}-page-${page}`,
+    title: `Paper ${documentId}`,
+    pageStart: page,
+    pageEnd: page,
+    text,
+    retrieval: 'fts',
+    channels: ['fts'],
+  });
+  const context = buildRagContext({
+    query: 'page grouping',
+    groupLabel: 'NK细胞',
+    groupCount: 2,
+    budget: 100000,
+    results: [
+      hit('doc-a', 1, 'The first page of the shared-document evidence.'),
+      hit('doc-b', 2, 'The second document is evidence for a different claim.'),
+      hit('doc-a', 3, 'The third page is another passage from the same document.'),
+    ],
+  });
+  assert.deepEqual(context.sources.map((source) => source.id), ['S1', 'S2', 'S1']);
+  assert.deepEqual(context.sources.map((source) => source.pageStart), [1, 2, 3]);
+  assert.match(context.text, /可点击引用：\[S1, 第 1 页\]\(dsh-pdf-studio:\/\/source\?doc=doc-a&page=1&s=S1\)/);
+  assert.match(context.text, /可点击引用：\[S2, 第 2 页\]\(dsh-pdf-studio:\/\/source\?doc=doc-b&page=2&s=S2\)/);
+  assert.match(context.text, /可点击引用：\[S1, 第 3 页\]\(dsh-pdf-studio:\/\/source\?doc=doc-a&page=3&s=S1\)/);
+  assert.match(context.text, /同一篇文献的不同页片段共用同一个来源编号/);
+});
+
 test('RAG search is limited to the selected group and blank PDFs are recorded as empty', async () => {
   const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-pdf-rag-group-test-'));
   setTempRoot(root);
@@ -358,6 +388,8 @@ test('the group Agent message retrieves only original-paper evidence for the use
     assert.equal(lastEvidence.sources[0].pageStart, 2, 'the UI needs a numeric page to jump to');
     assert.equal(lastEvidence.sources[0].pageEnd, 2);
     assert.match(lastEvidence.query, /perforin granule trafficking/);
+    assert.equal(lastEvidence.searchMode, 'targeted',
+      'a focused mechanism question should stay on the original targeted retrieval path');
 
     // Retrieval-only context messages are never mistaken for a new question.
     assert.equal(await buildAgentGroupRagMessage(sessionId, [{
@@ -368,6 +400,100 @@ test('the group Agent message retrieves only original-paper evidence for the use
       'evidence-only messages must not clear the source list shown to the user');
   } finally {
     deleteAgentDocumentContext(sessionId);
+    if (oldKey !== undefined) process.env.MINIMAX_CN_API_KEY = oldKey;
+    await closeLibrary(library.id);
+    await fsp.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('discovery mode widens recall and lets the selected DSH model merge method families', async () => {
+  const root = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-pdf-rag-discovery-test-'));
+  setTempRoot(root);
+  const library = await createTemporaryLibrary();
+  const oldKey = process.env.MINIMAX_CN_API_KEY;
+  delete process.env.MINIMAX_CN_API_KEY;
+  const sessionId = 'rag-discovery-test-session';
+  const noModelSessionId = 'rag-discovery-no-model-session';
+  try {
+    const group = createGroup(library.id, 'NK细胞');
+    const doc = await importDocument(library.id, {
+      buffer: await makePdf('IL-12 and IL-18 activate NK cells', [
+        ['NK cells were activated with IL-12 and IL-18. Perforin and granzyme B increased.'],
+        ['IL-12 plus IL-18 is a cytokine stimulation method for NK-cell activation.'],
+      ]),
+      originalName: 'nk-activation.pdf',
+    });
+    addDocumentToGroup(library.id, doc.id, group.id);
+    await indexRagDocument(library.id, doc.id);
+    putAgentGroupContext(sessionId, { libraryId: library.id, groupId: group.id, searchMode: 'discovery' });
+    putAgentGroupContext(noModelSessionId, { libraryId: library.id, groupId: group.id, searchMode: 'discovery' });
+
+    assert.match(readAgentDocumentContext(sessionId), /方法发现/);
+    let extractionCalls = 0;
+    let seenPrompt = '';
+    const mockLlm = {
+      async prepareCall(selection) {
+        return {
+          config: { model: selection.model },
+          stream: async function* (options) {
+            extractionCalls += 1;
+            seenPrompt = options.messages[0].content[0].text;
+            yield {
+              type: 'text-delta',
+              text: JSON.stringify({ methods: [{
+                name: 'IL-12 + IL-18 联合刺激',
+                action: '用 IL-12 和 IL-18 刺激 NK 细胞',
+                context: '体外 NK 细胞',
+                result: '穿孔素和颗粒酶 B 升高',
+                evidence: ['S1'],
+              }] }),
+            };
+            yield { type: 'finish', reason: { kind: 'completed' } };
+          },
+        };
+      },
+    };
+    const evidence = await buildAgentGroupRagMessage(sessionId, [{
+      id: 'discovery-question', role: 'user', source: { kind: 'user' },
+      content: [{ type: 'text', text: 'How can NK cells be activated with IL-12 and IL-18?' }],
+    }], {
+      getCredentials: () => ({ resolve: async () => null }),
+      getDefaultModel: () => ({ currentSelection: () => ({ provider: 'mock', model: 'mock-model' }) }),
+      getLlm: () => mockLlm,
+      turn: 7,
+      step: 1,
+    });
+
+    assert.equal(extractionCalls, 1, 'discovery mode should make one bounded extractor call');
+    assert.match(seenPrompt, /候选原文片段/);
+    assert.match(seenPrompt, /IL-12 and IL-18 activate NK cells/);
+    assert.match(evidence, /\[方法发现摘要\]/);
+    assert.match(evidence, /IL-12 \+ IL-18 联合刺激/);
+    assert.match(evidence, /dsh-pdf-studio:\/\/source\?/);
+    const last = getAgentGroupRagEvidence(sessionId);
+    assert.equal(last.searchMode, 'discovery');
+    assert.equal(last.requestedMode, 'discovery');
+    assert.equal(last.turn, 7);
+    assert.ok(last.discovery.candidateCount > 0);
+    assert.ok(last.discovery.queryCount > 1, 'discovery should run more than the original question');
+    assert.equal(last.discovery.extraction, 'model');
+    assert.equal(last.discovery.methods.length, 1);
+    assert.deepEqual(last.discovery.methods[0].evidence, ['S1']);
+
+    const fallback = await buildAgentGroupRagMessage(noModelSessionId, [{
+      id: 'discovery-no-model', role: 'user', source: { kind: 'user' },
+      content: [{ type: 'text', text: 'How can NK cells be activated with IL-12 and IL-18?' }],
+    }], { getCredentials: () => ({ resolve: async () => null }) });
+    assert.match(fallback, /\[文献知识库检索证据\]/);
+    assert.match(fallback, /当前没有可用的 DSH 默认模型/);
+    assert.match(fallback, /IL-12 and IL-18/);
+    const missing = getAgentGroupRagEvidence(noModelSessionId);
+    assert.equal(missing.searchMode, 'discovery');
+    assert.equal(missing.discovery.extraction, 'unavailable');
+    assert.equal(missing.sources.length > 0, true, 'extractor availability must not discard retrieval');
+  } finally {
+    deleteAgentDocumentContext(sessionId);
+    deleteAgentDocumentContext(noModelSessionId);
     if (oldKey !== undefined) process.env.MINIMAX_CN_API_KEY = oldKey;
     await closeLibrary(library.id);
     await fsp.rm(root, { recursive: true, force: true });
@@ -482,6 +608,13 @@ test('the DSH pre-step hook appends retrieved evidence only for the current grou
     assert.match(decision.messages[1].content[0].text, /\[S1\]/);
     assert.match(decision.messages[1].content[0].text, /第 2 页/);
     assert.match(decision.messages[1].content[0].text, /mitochondrial calcium/i);
+    assert.match(decision.messages[1].content[0].text,
+      /可点击引用：\[S1, 第 2 页\]\(dsh-pdf-studio:\/\/source\?doc=[^)]+&page=2&s=S1\)/,
+      'the evidence should carry a real Markdown link to the cited PDF page');
+    const latestEvidence = getAgentGroupRagEvidence(sessionId);
+    assert.equal(latestEvidence.turn, 1, 'pre-step evidence should retain its DSH turn');
+    assert.equal(latestEvidence.step, 1);
+    assert.match(latestEvidence.sources[0].citationUrl, /^dsh-pdf-studio:\/\/source\?/);
 
     const aborted = new AbortController();
     aborted.abort();

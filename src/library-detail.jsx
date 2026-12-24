@@ -34,8 +34,10 @@ export default function DocumentDetailPanel({
   summaryState,
   lookupState,
   working = false,
+  attaching = false,
   onOpen,
   onEdit,
+  onAttachPdf,
   onRetrySummary,
   onClose,
 }) {
@@ -125,7 +127,17 @@ export default function DocumentDetailPanel({
           ) : isCitation ? (
             <div>
               <strong>仅引用记录</strong>
-              <p>这条文献是从引用文件导入的，知识库尚未附带真正的 PDF 文件。</p>
+              <p>这条文献是从引用文件导入的，知识库尚未附带真正的 PDF 文件。可从本机选择对应的 PDF 补挂到这条记录；原有标签、分组和文献信息都会保留。</p>
+              {onAttachPdf ? (
+                <button
+                  type="button"
+                  className="pdfs-btn pdfs-btn-primary pdfs-btn-small pdfs-kb-detail-attach-pdf"
+                  onClick={onAttachPdf}
+                  disabled={working || attaching}
+                >
+                  <Icon name="plus" size={14} />{attaching ? '正在添加 PDF…' : '添加 PDF'}
+                </button>
+              ) : null}
             </div>
           ) : (
             <div>

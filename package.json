@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pdf-studio",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "type": "module",
   "description": "文献知识库 — 在 DeepSeek Harness 中管理本地文献、Markdown 笔记与文章总结，并阅读、批注和保存 PDF。",
   "license": "MIT",
@@ -34,6 +34,7 @@
     "host.js",
     "library.js",
     "rag.js",
+    "rag-discovery.js",
     "rag-embedding.js",
     "office-convert.js",
     "sign-pdf.js",

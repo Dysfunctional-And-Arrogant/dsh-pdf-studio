@@ -622,6 +622,8 @@ export function LibraryWorkspace({
   const [viewportHeight, setViewportHeight] = useState(560);
   const autoPipelineIds = useRef(new Set());
   const listScrollRef = useRef(null);
+  const attachInputRef = useRef(null);
+  const attachTargetRef = useRef(null);
   const loadMoreLockRef = useRef(false);
   const PAGE_SIZE = 25;
   const ROW_HEIGHT = 114;
@@ -807,6 +809,57 @@ export function LibraryWorkspace({
     onChanged?.();
   }, [onChanged, reload]);
 
+  const chooseAttachPdf = useCallback((document) => {
+    if (workingId || !document || document.hasPdf !== false) return;
+    attachTargetRef.current = document.id;
+    if (attachInputRef.current) {
+      attachInputRef.current.value = '';
+      attachInputRef.current.click();
+    }
+  }, [workingId]);
+
+  const handleAttachPdfFile = useCallback(async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    const targetId = attachTargetRef.current;
+    attachTargetRef.current = null;
+    if (!file || !targetId) return;
+    if (!/\.pdf$/i.test(file.name || '') && file.type !== 'application/pdf') {
+      setError('请选择 PDF 文件（.pdf）。');
+      return;
+    }
+    setWorkingId(`attach:${targetId}`);
+    setError('');
+    try {
+      const query = new URLSearchParams({
+        id: library.id,
+        documentId: targetId,
+        filename: file.name || '未命名.pdf',
+      });
+      const response = await fetch(`${API_ROOT}/libraries/attach-pdf?${query.toString()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/pdf' },
+        body: await file.arrayBuffer(),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.ok || !body.document) {
+        throw new Error(body.error || `添加 PDF 失败（HTTP ${response.status}）。`);
+      }
+      const updated = body.document;
+      setDocuments((previous) => previous.map((item) => (
+        item.id === targetId ? { ...item, ...updated } : item
+      )));
+      if (updated.hasSummary !== true) {
+        void onEnsureSummary?.(library.id, updated);
+      }
+      onChanged?.();
+    } catch (err) {
+      setError(errorText(err, '无法为这条引文添加 PDF。'));
+    } finally {
+      setWorkingId('');
+    }
+  }, [library.id, onChanged, onEnsureSummary]);
+
   const openDocument = useCallback(async (document, options = {}) => {
     if (workingId) return;
     if (document.source === 'markdown') {
@@ -963,6 +1016,14 @@ export function LibraryWorkspace({
     <>
     <div className="pdfs-view-slot" hidden={Boolean(editingMarkdown) && showMarkdownView}>
     <main className="pdfs-kb" aria-label="文献知识库">
+      <input
+        ref={attachInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        className="pdfs-kb-attach-pdf-input pdfs-visually-hidden"
+        aria-label="选择要补挂的 PDF 文件"
+        onChange={(event) => void handleAttachPdfFile(event)}
+      />
       <header className="pdfs-kb-toolbar">
         <div className="pdfs-brand">
           <span className="pdfs-brand-mark"><Icon name="file" size={18} /></span>
@@ -1241,9 +1302,11 @@ export function LibraryWorkspace({
           summaryState={panelSummaryState}
           lookupState={lookupState.documentId === selectedDoc.id ? lookupState : { status: 'idle', message: '' }}
           working={workingId === selectedDoc.id}
+          attaching={workingId === `attach:${selectedDoc.id}`}
           onClose={() => setSelectedId(null)}
           onOpen={() => void openDocument(selectedDoc)}
           onEdit={() => setEditingDoc(selectedDoc)}
+          onAttachPdf={() => chooseAttachPdf(selectedDoc)}
           onRetrySummary={() => {
             void onEnsureSummary?.(library.id, selectedDoc);
           }}

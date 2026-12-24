@@ -1,8 +1,30 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentDock } from './agent-dock.jsx';
 import { attachGroupAgentContext, detachAgentDocumentContext } from './document-summary.js';
+import { createRagCitationLinker } from './rag-citation-links.js';
+import { normalizeGroupSearchMode } from '../rag-discovery.js';
 
 const LIBRARY_API = '/api/pdf-studio/libraries';
+const SEARCH_MODE_STORAGE_KEY = 'dsh-pdf-studio.group-search-mode.v1';
+const SEARCH_MODES = [
+  { value: 'auto', label: '自动判断', hint: '把具体事实问题按定向检索处理，开放式方法问题用方法发现。' },
+  { value: 'targeted', label: '定向检索', hint: '直接查找最相关的原文片段，适合一个明确、有限的事实问题。' },
+  { value: 'discovery', label: '方法发现', hint: '扩大候选范围，先整理方法族，再组织成有出处的综合回答。' },
+];
+
+function searchModeStorageKey(libraryId, groupId) {
+  return `${SEARCH_MODE_STORAGE_KEY}:${libraryId}:${groupId ?? 'all'}`;
+}
+
+function readSearchMode(libraryId, groupId) {
+  try {
+    return normalizeGroupSearchMode(globalThis.localStorage?.getItem(searchModeStorageKey(libraryId, groupId)));
+  } catch { return 'auto'; }
+}
+
+function saveSearchMode(libraryId, groupId, mode) {
+  try { globalThis.localStorage?.setItem(searchModeStorageKey(libraryId, groupId), mode); } catch { /* storage is optional */ }
+}
 
 async function ragRequest(path, options = {}) {
   const response = await fetch(`${LIBRARY_API}${path}`, options);
@@ -43,8 +65,26 @@ export default function GroupAgentDock({
   const [ragError, setRagError] = useState('');
   const [ragNonce, setRagNonce] = useState(0);
   const [evidence, setEvidence] = useState(null);
+  const [searchMode, setSearchMode] = useState(() => readSearchMode(libraryId, groupId));
   const ragBusyRef = useRef(false);
   const autoIndexAttemptsRef = useRef(new Set());
+  const appliedSearchModeRef = useRef(null);
+  const asideRef = useRef(null);
+  const evidenceRef = useRef(null);
+  const onOpenSourceRef = useRef(onOpenSource);
+  const citationLinkerRef = useRef(null);
+  evidenceRef.current = evidence;
+  onOpenSourceRef.current = onOpenSource;
+
+  useEffect(() => {
+    setSearchMode(readSearchMode(libraryId, groupId));
+  }, [groupId, libraryId]);
+
+  const changeSearchMode = useCallback((mode) => {
+    const next = normalizeGroupSearchMode(mode);
+    setSearchMode(next);
+    saveSearchMode(libraryId, groupId, next);
+  }, [groupId, libraryId]);
 
   const startRagIndex = useCallback(async () => {
     if (ragBusyRef.current || !libraryId) return;
@@ -74,17 +114,19 @@ export default function GroupAgentDock({
     if (!readyRef.current) {
       setSync((previous) => ({ ...previous, status: 'loading', error: '' }));
     }
-    const delay = readyRef.current ? 450 : 0;
+    const delay = readyRef.current && appliedSearchModeRef.current === searchMode ? 450 : 0;
     const timer = window.setTimeout(async () => {
       try {
         const result = await attachGroupAgentContext({
           sessionId,
           libraryId,
           groupId,
+          searchMode,
           signal: controller.signal,
         });
         if (!active) return;
         readyRef.current = true;
+        appliedSearchModeRef.current = searchMode;
         setSync({
           status: 'ready',
           error: '',
@@ -107,7 +149,7 @@ export default function GroupAgentDock({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [attempt, groupId, libraryId, revision, sessionId]);
+  }, [attempt, groupId, libraryId, revision, searchMode, sessionId]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -195,6 +237,26 @@ export default function GroupAgentDock({
     };
   }, [groupId, libraryId, sessionId]);
 
+  // Citations in the real DSH transcript are intercepted inside this aside.
+  // The host keeps only the latest round for the visible source list, so the
+  // linker also remembers tiny per-turn source metadata for plain [S#] text.
+  useEffect(() => {
+    const linker = createRagCitationLinker(asideRef.current, {
+      sessionId,
+      getEvidence: () => evidenceRef.current,
+      onOpenSource: (source) => onOpenSourceRef.current?.(source),
+    });
+    citationLinkerRef.current = linker;
+    return () => {
+      linker.destroy();
+      if (citationLinkerRef.current === linker) citationLinkerRef.current = null;
+    };
+  }, [sessionId]);
+
+  useEffect(() => {
+    citationLinkerRef.current?.refresh();
+  }, [evidence]);
+
   const total = sync.status === 'ready' && Number.isFinite(sync.total) ? sync.total : documentCount;
   const subtitle = `已关联当前分组「${groupLabel}」 · ${total} 篇文献`;
   const ragEmbeddingAvailable = Boolean(rag?.embedding?.available);
@@ -204,9 +266,12 @@ export default function GroupAgentDock({
   const ragPercent = rag && rag.total > 0
     ? Math.min(100, Math.floor((ragComplete / rag.total) * 100))
     : 0;
+  const modeDescription = SEARCH_MODES.find((item) => item.value === searchMode)?.hint || '';
+  const discovery = evidence?.discovery || null;
+  const discoveryMethods = Array.isArray(discovery?.methods) ? discovery.methods : [];
 
   return (
-    <aside className="pdfs-kb-detail pdfs-kb-group-chat" aria-label="分组 AI 对话">
+    <aside ref={asideRef} className="pdfs-kb-detail pdfs-kb-group-chat" aria-label="分组 AI 对话">
       {rag && rag.total > 0 ? (
         <div className="pdfs-kb-rag" role="status" aria-live="polite">
           <div className="pdfs-kb-rag-row">
@@ -216,7 +281,54 @@ export default function GroupAgentDock({
           <div className="pdfs-kb-rag-progress" aria-hidden="true"><span style={{ width: `${ragPercent}%` }} /></div>
         </div>
       ) : null}
+      <div className="pdfs-kb-search-mode">
+        <div className="pdfs-kb-search-mode-title">检索方式</div>
+        <div className="pdfs-kb-search-mode-buttons" role="group" aria-label="检索方式">
+          {SEARCH_MODES.map((mode) => (
+            <button
+              key={mode.value}
+              type="button"
+              className={`pdfs-kb-search-mode-button${searchMode === mode.value ? ' is-active' : ''}`}
+              aria-pressed={searchMode === mode.value}
+              title={mode.hint}
+              onClick={() => changeSearchMode(mode.value)}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+        <div className="pdfs-kb-search-mode-hint">{modeDescription}</div>
+      </div>
       {ragError ? <div className="pdfs-kb-rag-note is-error" role="alert">{ragError}</div> : null}
+      {discovery ? (
+        <details className="pdfs-kb-rag-evidence pdfs-kb-rag-discovery">
+          <summary>
+            方法发现 · {discoveryMethods.length} 个候选方法族 · 扫描 {discovery.candidateCount} 个片段
+          </summary>
+          {discovery.warning ? <div className="pdfs-kb-rag-note is-warning">{discovery.warning}</div> : null}
+          {discoveryMethods.length ? (
+            <div className="pdfs-kb-rag-discovery-list">
+              {discoveryMethods.map((method, index) => (
+                <div className="pdfs-kb-rag-discovery-item" key={`${method.label}-${index}`}>
+                  <div className="pdfs-kb-rag-discovery-name">{index + 1}. {method.label}</div>
+                  {method.action ? <div className="pdfs-kb-rag-discovery-detail">操作：{method.action}</div> : null}
+                  {method.context ? <div className="pdfs-kb-rag-discovery-detail">条件：{method.context}</div> : null}
+                  {method.result ? <div className="pdfs-kb-rag-discovery-detail">原文结果：{method.result}</div> : null}
+                  {method.evidence?.length ? (
+                    <div className="pdfs-kb-rag-discovery-sources">证据：{method.evidence.map((id) => `[${id}]`).join(' ')}</div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="pdfs-kb-rag-note">
+              {discovery.extraction === 'no-hits'
+                ? '本轮没有找到可用的原文片段。'
+                : '本轮没有整理出有来源支撑的方法族；仍可查看下面的原文证据。'}
+            </div>
+          )}
+        </details>
+      ) : null}
       {evidence ? (
         evidence.sources?.length ? (
           <details className="pdfs-kb-rag-evidence">

@@ -48,7 +48,7 @@ export function apply(ctx) {
     console.error('[dsh-pdf-studio] systemPrompt injection failed:', error);
   }
   try {
-    ctx.on('agent/pre-step', async ({ agent, messages, signal }, next) => {
+    ctx.on('agent/pre-step', async ({ agent, messages, signal, turn, step }, next) => {
       const sessionId = agent?.session?.id;
       let releasedProvisional = false;
       let archivedRegistry = null;
@@ -84,6 +84,10 @@ export function apply(ctx) {
         const evidence = await buildAgentGroupRagMessage(sessionId, messages, {
           getCredentials: () => ctx.get('credentials'),
           getDefaultModel: () => ctx.get('agentDefaultModel'),
+          getLlm: () => ctx.get('llm'),
+          signal,
+          turn,
+          step,
         });
         if (!evidence || signal?.aborted) return decision;
         const message = Object.freeze({

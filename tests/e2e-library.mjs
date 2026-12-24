@@ -7,6 +7,7 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PDFDocument } from 'pdf-lib';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const artifacts = path.join(__dirname, 'artifacts');
@@ -17,6 +18,13 @@ const testRoot = await fsp.mkdtemp(path.join(os.tmpdir(), 'dsh-pdf-library-e2e-'
 const libraryDir = path.join(testRoot, '神经免疫文献');
 const citationPath = path.join(testRoot, 'pubmed-export.ris');
 const markdownPath = path.join(testRoot, '阅读笔记.md');
+const citationPdfPath = path.join(testRoot, 'neuroimmune-crosstalk-fulltext.pdf');
+{
+  const citationPdf = await PDFDocument.load(await fsp.readFile(demoPath));
+  citationPdf.setTitle('Neuroimmune crosstalk in inflammatory pain');
+  citationPdf.setSubject('Full text attached to an imported PubMed citation');
+  await fsp.writeFile(citationPdfPath, await citationPdf.save());
+}
 await fsp.writeFile(citationPath, `TY  - JOUR
 TI  - Neuroimmune crosstalk in inflammatory pain
 AU  - Chen, Xinhong
@@ -336,6 +344,50 @@ try {
   await waitUntil(() => enrichRequests >= 1, 15000, 'automatic PubMed enrichment request');
   assert(enrichRequests >= 1, 'importing a citation-only record should automatically call enrichment');
   await page.screenshot({ path: path.join(artifacts, 'kb-citation-detail.png') });
+
+  // A PubMed citation can later receive its own PDF without creating a second
+  // record or losing the citation metadata.
+  const attachButton = citationDetail.locator('.pdfs-kb-detail-attach-pdf');
+  assert(await attachButton.count() === 1, 'a citation-only record should offer an add-PDF control');
+  const attachChooserPromise = page.waitForEvent('filechooser');
+  await attachButton.click();
+  const attachChooser = await attachChooserPromise;
+  const attachResponsePromise = page.waitForResponse((response) => (
+    response.request().method() === 'POST'
+    && response.url().includes('/api/pdf-studio/libraries/attach-pdf')
+  ));
+  await attachChooser.setFiles(citationPdfPath);
+  const attachResponse = await attachResponsePromise;
+  assert(attachResponse.status() === 200, `attaching a citation PDF should return 200, got ${attachResponse.status()}`);
+  const attachedResult = await attachResponse.json();
+  assert(attachedResult.ok === true && attachedResult.document?.source === 'pdf' && attachedResult.document?.hasPdf === true,
+    'the attach response should turn the citation into a real PDF record');
+  await page.waitForFunction(() => {
+    const card = [...document.querySelectorAll('.pdfs-kb-card')].find((item) => (
+      item.innerText.includes('Neuroimmune crosstalk in inflammatory pain')
+    ));
+    return Boolean(card && !card.classList.contains('is-citation')
+      && card.querySelector('.pdfs-kb-summary-badge.is-ready'));
+  }, null, { timeout: 30000 });
+  assert(summaryPosts === 2, `the attached citation PDF should receive one background summary, got ${summaryPosts}`);
+  await page.waitForSelector('.pdfs-kb-detail-open', { timeout: 15000 });
+  assert(await citationDetail.locator('.pdfs-kb-detail-no-pdf').count() === 0,
+    'the citation detail should no longer show the missing-PDF state after attaching');
+  const attachedDetailText = await citationDetail.innerText();
+  assert(attachedDetailText.includes('Neuroimmune crosstalk in inflammatory pain')
+    && attachedDetailText.includes('Chen, Xinhong') && attachedDetailText.includes('Neuron')
+    && attachedDetailText.includes('2024') && attachedDetailText.includes('10.1016/j.neuron.2024.01.001')
+    && attachedDetailText.includes('12345678'),
+    'attaching the PDF should keep the original citation metadata');
+  await citationDetail.locator('.pdfs-kb-detail-open').click();
+  await page.waitForSelector('.pdfs-sheet', { timeout: 15000 });
+  await page.waitForSelector('.pdfs-props .pdfs-summary-text', { timeout: 15000 });
+  await page.waitForSelector('.pdfs-props-return');
+  await page.screenshot({ path: path.join(artifacts, 'kb-citation-attached.png') });
+  await page.locator('.pdfs-tab.is-active .pdfs-tab-close').click();
+  await page.waitForSelector('.pdfs-kb-detail', { timeout: 15000 });
+  await waitUntil(() => pdfjsWorkers().length === 0, 10000,
+    'attached citation PDF to release its worker after closing its tab');
   await citationDetail.locator('.pdfs-kb-detail-close').click();
   await page.waitForSelector('.pdfs-kb-detail', { state: 'detached' });
 
